@@ -1,10 +1,11 @@
 # ==============================================================================
 # Nexus Platform — Docker Compose Stack
-# Optimized for 16 GB DDR3 / 20+ concurrent users
+# Optimized for Nivel A (Ultra-Minimalist ~67 MiB RAM default)
 #
-# Base stack:    docker compose --env-file .env.docker up -d --build
-# Scale profile: docker compose --env-file .env.docker --profile scale up -d
-# Tunnel:        docker compose --env-file .env.docker --profile tunnel up -d
+# Base stack (Nivel A): docker compose --env-file .env.docker up -d --build
+# Automation (n8n):     docker compose --env-file .env.docker --profile automation up -d
+# Scale profile:        docker compose --env-file .env.docker --profile automation --profile scale up -d
+# Tunnel:               docker compose --env-file .env.docker --profile tunnel up -d
 # ==============================================================================
 
 services:
@@ -20,8 +21,6 @@ services:
     depends_on:
       nexus-app:
         condition: service_healthy
-      nexus-n8n:
-        condition: service_started
     mem_limit: 128m
     networks:
       - nexus_net
@@ -55,10 +54,15 @@ services:
     networks:
       - nexus_net
 
+  # ----------------------------------------------------------------------------
+  # Profile: automation (n8n + PostgreSQL)
+  # ----------------------------------------------------------------------------
   nexus-n8n-db:
     image: postgres:17-alpine
     container_name: nexus-n8n-db
     restart: unless-stopped
+    profiles:
+      - automation
     environment:
       POSTGRES_USER: ${N8N_DB_USER:-n8n}
       POSTGRES_PASSWORD: ${N8N_DB_PASSWORD:-n8n_change_me}
@@ -80,6 +84,8 @@ services:
     image: docker.n8n.io/n8nio/n8n:latest
     container_name: nexus-n8n
     restart: unless-stopped
+    profiles:
+      - automation
     ports:
       - "5678:5678"
     env_file:

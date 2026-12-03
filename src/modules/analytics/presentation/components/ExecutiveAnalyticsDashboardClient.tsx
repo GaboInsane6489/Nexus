@@ -12,7 +12,6 @@ import {
   Award,
   CheckCircle2,
   ArrowUpRight,
-  Database,
 } from 'lucide-react';
 import type { ExecutiveAnalyticsSnapshot } from '../../domain/entities';
 
@@ -23,211 +22,239 @@ interface ExecutiveAnalyticsDashboardClientProps {
 export function ExecutiveAnalyticsDashboardClient({
   snapshot,
 }: ExecutiveAnalyticsDashboardClientProps) {
+  const formattedTuition = snapshot.commercialAndCohorts.estimatedCohortTuitionUsd.toLocaleString(
+    'en-US',
+  );
+  const revokedLabel =
+    snapshot.gamificationAndCerts.revokedCertificates === 1 ? 'revocado' : 'revocados';
+
   return (
     <div className="space-y-7 animate-reveal">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-900/10 text-[11px] font-semibold text-[#090B0F] mb-2 shadow-xs">
-            <Activity className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.75} />
-            <span>
-              MÓDULO ANALYTICS · NIVEL 4 (RPC fn_get_executive_analytics_snapshot)
-            </span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-[11px] font-semibold text-[var(--nexus-ink)] mb-2 shadow-xs">
+            <Activity className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+            <span>Analítica institucional</span>
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-[#090B0F] tracking-tight">
-            Centro de Comando Ejecutivo y Auditoría de Base de Datos
+          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+            Panel ejecutivo institucional
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Métricas consolidadas en tiempo real sobre las 28 tablas con Row Level Security
-            en Supabase PostgreSQL 17.
+          <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">
+            Resumen de ingresos, ocupación de secciones y avance académico
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-600/25 text-emerald-800 text-xs font-mono font-semibold self-start">
-          <Database className="w-3.5 h-3.5" />
-          <span>28 Tablas RLS Activas · us-east-1</span>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50/95 border border-emerald-600/25 text-emerald-900 text-xs font-semibold self-start">
+          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <span>Datos en tiempo real</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 @sm/workspace:grid-cols-2 @2xl/workspace:grid-cols-4 gap-4">
-        <div className="card-glass rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Facturación Estimada Cohortes</span>
-            <DollarSign className="w-4 h-4 text-amber-600" />
+        <div className="card-glass bg-[var(--nexus-surface)]/90 rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[var(--nexus-ink)]/70">
+            <span>Ingresos estimados de secciones</span>
+            <DollarSign className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-[#090B0F] font-mono">
-            ${snapshot.commercialAndCohorts.estimatedCohortTuitionUsd.toLocaleString('en-US')}{' '}
-            <span className="text-xs font-normal text-slate-500">USD</span>
+          <div className="text-2xl sm:text-3xl font-bold text-[var(--nexus-ink)] font-mono">
+            ${formattedTuition}{' '}
+            <span className="text-xs font-normal text-[var(--nexus-ink)]/70">USD</span>
           </div>
-          <p className="text-[11px] text-emerald-700 font-mono font-semibold">
-            {snapshot.commercialAndCohorts.openCohorts} cohortes activas en 2027-I
+          <p className="text-[11px] text-[var(--nexus-ink)]/70 font-medium">
+            {snapshot.commercialAndCohorts.openCohorts}{' '}
+            {snapshot.commercialAndCohorts.openCohorts === 1
+              ? 'sección activa'
+              : 'secciones activas'}{' '}
+            en el período vigente
           </p>
         </div>
 
-        <div className="card-glass rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Ocupación Global de Cupos</span>
-            <Users className="w-4 h-4 text-[#090B0F]" />
+        <div className="card-glass bg-[var(--nexus-surface)]/90 rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[var(--nexus-ink)]/70">
+            <span>Ocupación global de cupos</span>
+            <Users className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-[#090B0F] font-mono">
+          <div className="text-2xl sm:text-3xl font-bold text-[var(--nexus-ink)] font-mono">
             {snapshot.commercialAndCohorts.globalOccupancyPct}%
           </div>
-          <p className="text-[11px] text-slate-600 font-mono">
+          <p className="text-[11px] text-[var(--nexus-ink)]/70">
             {snapshot.commercialAndCohorts.totalSeatsEnrolled} de{' '}
-            {snapshot.commercialAndCohorts.totalSeatsCapacity} asientos ocupados
+            {snapshot.commercialAndCohorts.totalSeatsCapacity} cupos ocupados
           </p>
         </div>
 
-        <div className="card-glass rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Malla Curricular & Grafo DAG</span>
-            <GitBranch className="w-4 h-4 text-[#090B0F]" />
+        <div className="card-glass bg-[var(--nexus-surface)]/90 rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[var(--nexus-ink)]/70">
+            <span>Plan de estudios y rutas</span>
+            <GitBranch className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-[#090B0F] font-mono">
+          <div className="text-2xl sm:text-3xl font-bold text-[var(--nexus-ink)] font-mono">
             {snapshot.curricular.publishedPaths} Rutas ·{' '}
             {snapshot.curricular.publishedCourses} Cursos
           </div>
-          <p className="text-[11px] text-amber-700 font-mono font-semibold">
-            {snapshot.curricular.dagPrerequisiteEdges} aristas DAG verificadas sin ciclos
+          <p className="text-[11px] text-[var(--nexus-ink)]/70 font-medium">
+            {snapshot.curricular.dagPrerequisiteEdges} materias previas configuradas ·{' '}
+            {snapshot.curricular.activeLessons} lecciones activas
           </p>
         </div>
 
-        <div className="card-glass rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Certificados SHA-256 & Insignias</span>
-            <ShieldCheck className="w-4 h-4 text-[#090B0F]" />
+        <div className="card-glass bg-[var(--nexus-surface)]/90 rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[var(--nexus-ink)]/70">
+            <span>Certificados e insignias</span>
+            <ShieldCheck className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-[#090B0F] font-mono">
-            {snapshot.gamificationAndCerts.validCertificatesSha256} Válidos
+          <div className="text-2xl sm:text-3xl font-bold text-[var(--nexus-ink)] font-mono">
+            {snapshot.gamificationAndCerts.validCertificatesSha256} Vigentes
           </div>
-          <p className="text-[11px] text-slate-600 font-mono">
-            {snapshot.gamificationAndCerts.revokedCertificates} revocado ·{' '}
+          <p className="text-[11px] text-[var(--nexus-ink)]/70">
+            {snapshot.gamificationAndCerts.revokedCertificates} {revokedLabel} ·{' '}
             {snapshot.gamificationAndCerts.catalogBadges} insignias en catálogo
           </p>
         </div>
       </div>
 
-      <div className="card-glass rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-900/10 pb-3.5">
+      <div className="card-glass bg-[var(--nexus-surface)]/90 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--nexus-ink)]/10 pb-3.5">
           <div>
-            <h2 className="font-serif text-xl text-[#090B0F]">
-              Estado de los 5 Niveles Arquitectónicos de NEXUS (Fases 1 a 7)
+            <h2 className="font-serif text-xl text-[var(--nexus-ink)]">
+              Estado operativo de la plataforma
             </h2>
-            <p className="text-xs text-slate-500">
-              Jerarquía estricta de dependencias (DAG de módulos) y estado empírico en
-              PostgreSQL
+            <p className="text-xs text-[var(--nexus-ink)]/70">
+              Accesos directos a la gestión académica, inscripciones, evaluaciones y verificación
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[#090B0F] text-white font-mono font-bold text-xs">
-            100% Operativo
+          <span className="px-3 py-1 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-semibold text-xs self-start sm:self-auto">
+            100% operativo
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
           <Link
             href="/admin/users"
-            className="p-4 rounded-2xl bg-white/80 hover:bg-white border border-slate-900/[0.08] hover:border-slate-900/25 transition space-y-1.5 group"
+            className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 transition space-y-1.5 group"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-slate-500 uppercase">
-                Nivel 0 · IAM & Core
+              <span className="text-[11px] text-[var(--nexus-ink)]/70 font-semibold uppercase tracking-wide">
+                Usuarios y roles
               </span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#090B0F]" />
+              <ArrowUpRight
+                className="w-3.5 h-3.5 text-[var(--nexus-ink)]/60 group-hover:text-[var(--nexus-ink)]"
+                strokeWidth={1.75}
+              />
             </div>
-            <h3 className="text-sm font-bold text-[#090B0F]">
-              Gobierno RBAC Multi-Rol y Auditoría
+            <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+              Directorio institucional y permisos
             </h3>
-            <p className="text-slate-600">
-              Tablas: profiles, user_roles, audit_logs con triggers JWT.
+            <p className="text-[var(--nexus-ink)]/70">
+              Administra cuentas de estudiantes, docentes, coordinación y administración.
             </p>
           </Link>
 
           <Link
             href="/paths"
-            className="p-4 rounded-2xl bg-white/80 hover:bg-white border border-slate-900/[0.08] hover:border-slate-900/25 transition space-y-1.5 group"
+            className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 transition space-y-1.5 group"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-amber-700 font-semibold uppercase">
-                Nivel 1 · Catalog & DAG
+              <span className="text-[11px] text-[var(--nexus-accent)] font-semibold uppercase tracking-wide">
+                Catálogo y programas
               </span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#090B0F]" />
+              <ArrowUpRight
+                className="w-3.5 h-3.5 text-[var(--nexus-ink)]/60 group-hover:text-[var(--nexus-ink)]"
+                strokeWidth={1.75}
+              />
             </div>
-            <h3 className="text-sm font-bold text-[#090B0F]">
-              Malla Curricular y Prerrequisitos Acíclicos
+            <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+              Plan de estudios y requisitos previos
             </h3>
-            <p className="text-slate-600">
-              Trigger recursivo CTE trg_enforce_dag_no_cycles activo.
+            <p className="text-[var(--nexus-ink)]/70">
+              Organiza rutas de aprendizaje, cursos publicados y orden de materias.
             </p>
           </Link>
 
           <Link
             href="/commerce"
-            className="p-4 rounded-2xl bg-white/80 hover:bg-white border border-slate-900/[0.08] hover:border-slate-900/25 transition space-y-1.5 group"
+            className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 transition space-y-1.5 group"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-emerald-700 font-semibold uppercase">
-                Nivel 2 · Commerce
+              <span className="text-[11px] text-[var(--nexus-ink)]/70 font-semibold uppercase tracking-wide">
+                Inscripciones y pagos
               </span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#090B0F]" />
+              <ArrowUpRight
+                className="w-3.5 h-3.5 text-[var(--nexus-ink)]/60 group-hover:text-[var(--nexus-ink)]"
+                strokeWidth={1.75}
+              />
             </div>
-            <h3 className="text-sm font-bold text-[#090B0F]">
-              Cohortes 2027-I, Cupones y Matrículas
+            <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+              Secciones abiertas y recaudación
             </h3>
-            <p className="text-slate-600">
-              RPC fn_check_cohort_enrollment_eligibility en tiempo real.
+            <p className="text-[var(--nexus-ink)]/70">
+              Gestiona matrículas, cupones de descuento y disponibilidad de cupos.
             </p>
           </Link>
 
           <Link
             href="/erp"
-            className="p-4 rounded-2xl bg-white/80 hover:bg-white border border-slate-900/[0.08] hover:border-slate-900/25 transition space-y-1.5 group"
+            className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 transition space-y-1.5 group"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-[#090B0F] font-semibold uppercase">
-                Nivel 3 · Academic ERP
+              <span className="text-[11px] text-[var(--nexus-ink)] font-semibold uppercase tracking-wide">
+                Gestión académica
               </span>
-              <BookOpen className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#090B0F]" />
+              <BookOpen
+                className="w-3.5 h-3.5 text-[var(--nexus-ink)]/60 group-hover:text-[var(--nexus-ink)]"
+                strokeWidth={1.75}
+              />
             </div>
-            <h3 className="text-sm font-bold text-[#090B0F]">
-              {snapshot.academicErp.scheduledSessions} Sesiones y{' '}
-              {snapshot.academicErp.weightedEvaluationItems} Rubros Ponderados
+            <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+              {snapshot.academicErp.scheduledSessions} sesiones y{' '}
+              {snapshot.academicErp.weightedEvaluationItems} evaluaciones
             </h3>
-            <p className="text-slate-600">
-              Invariante SUM(w_i) = 100% y bloqueo de actas cerradas.
+            <p className="text-[var(--nexus-ink)]/70">
+              Control de asistencia, ponderación al 100% y cierre oficial de actas.
             </p>
           </Link>
 
           <Link
             href="/verify"
-            className="p-4 rounded-2xl bg-white/80 hover:bg-white border border-slate-900/[0.08] hover:border-slate-900/25 transition space-y-1.5 group"
+            className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 transition space-y-1.5 group"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-[#090B0F] font-semibold uppercase">
-                Nivel 4 · Gamification & Certs
+              <span className="text-[11px] text-[var(--nexus-ink)] font-semibold uppercase tracking-wide">
+                Reconocimientos
               </span>
-              <Award className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#090B0F]" />
+              <Award
+                className="w-3.5 h-3.5 text-[var(--nexus-ink)]/60 group-hover:text-[var(--nexus-ink)]"
+                strokeWidth={1.75}
+              />
             </div>
-            <h3 className="text-sm font-bold text-[#090B0F]">
-              Ledger XP Anti-Farming y Firma SHA-256
+            <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+              Puntos de avance y certificados
             </h3>
-            <p className="text-slate-600">
-              Verificador público O(log N) en /verify/[code].
+            <p className="text-[var(--nexus-ink)]/70">
+              Emisión de insignias y validación pública de certificados institucionales.
             </p>
           </Link>
 
-          <div className="p-4 rounded-2xl bg-[#090B0F] text-white space-y-1.5 shadow-md">
+          <Link
+            href="/settings"
+            className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/15 hover:border-[var(--nexus-ink)]/30 transition space-y-1.5 group"
+          >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-amber-400 uppercase">
-                Verificación Deductiva
+              <span className="text-[11px] text-[var(--nexus-accent)] font-semibold uppercase tracking-wide">
+                Respaldo y control
               </span>
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <CheckCircle2
+                className="w-3.5 h-3.5 text-[var(--nexus-accent)]"
+                strokeWidth={1.75}
+              />
             </div>
-            <h3 className="text-sm font-bold text-white">
-              28 Tablas + Políticas RLS Optimizadas
+            <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+              Identidad, escala de notas y pagos
             </h3>
-            <p className="text-slate-300">
-              InitPlan (SELECT auth.uid()), índices cubrientes INCLUDE y GIN Trigram.
+            <p className="text-[var(--nexus-ink)]/70">
+              Configura la marca institucional, métodos de pago aceptados y reglas de aprobación.
             </p>
-          </div>
+          </Link>
         </div>
       </div>
     </div>

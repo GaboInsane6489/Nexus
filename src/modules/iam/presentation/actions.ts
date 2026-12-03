@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/shared/types/action-result';
 import type { AppRole } from '../domain/entities';
 import { canAssignTargetRole } from '../domain/rules';
@@ -240,4 +241,13 @@ export async function registerStudentAccountAction(
     data: { redirectTo: '/' },
     message: 'Expediente estudiantil creado exitosamente.',
   };
+}
+
+export async function signOutAction(): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+  }
+  revalidatePath('/', 'layout');
+  redirect('/login');
 }

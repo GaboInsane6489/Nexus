@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CreditCard,
@@ -62,24 +62,60 @@ const ORDER_STATUS_STYLES: Record<
 > = {
   paid: {
     label: 'Pagada',
-    className: 'bg-emerald-500/15 text-emerald-800 border-emerald-600/25',
+    className: 'bg-emerald-500/15 text-[var(--nexus-ink)] border-emerald-500/35',
   },
   pending: {
     label: 'Pendiente',
-    className: 'bg-amber-500/15 text-amber-800 border-amber-500/30',
+    className: 'bg-amber-500/15 text-[var(--nexus-ink)] border-amber-500/35',
   },
   under_review: {
-    label: 'En Revisión',
-    className: 'bg-amber-500/15 text-amber-800 border-amber-500/30',
+    label: 'En revisión',
+    className: 'bg-amber-500/15 text-[var(--nexus-ink)] border-amber-500/35',
   },
   failed: {
     label: 'Fallida',
-    className: 'bg-red-500/15 text-red-800 border-red-500/30',
+    className: 'bg-red-500/15 text-[var(--nexus-ink)] border-red-500/35',
   },
   refunded: {
     label: 'Reembolsada',
-    className: 'bg-slate-500/15 text-slate-700 border-slate-500/25',
+    className: 'bg-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/80 border-[var(--nexus-ink)]/20',
   },
+};
+
+const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  stripe: 'Tarjeta en línea',
+  mercadopago: 'Pago en línea',
+  bank_transfer: 'Transferencia / Pago Móvil',
+  scholarship: 'Beca',
+};
+
+const ELIGIBILITY_BLOCKED_COPY: Record<
+  Exclude<CohortEligibilityResult['reason'], 'OK'>,
+  { title: string; detail: string }
+> = {
+  COHORT_NOT_FOUND: {
+    title: 'Sección no disponible',
+    detail: 'No se encontró la sección seleccionada.',
+  },
+  COHORT_CLOSED: {
+    title: 'Inscripciones cerradas',
+    detail: 'Esta sección ya cerró su período de inscripción.',
+  },
+  COHORT_FULL: {
+    title: 'Sin cupos disponibles',
+    detail: 'Esta sección alcanzó el límite de estudiantes.',
+  },
+  PREREQUISITES_MISSING: {
+    title: 'Requisitos previos pendientes',
+    detail: 'Para inscribirte en esta sección necesitas aprobar primero:',
+  },
+};
+
+const ROLE_LABELS: Record<string, string> = {
+  super_admin: 'Administrador',
+  coordinator: 'Coordinación',
+  instructor: 'Docente',
+  student: 'Estudiante',
 };
 
 export function CommerceCheckoutExplorerClient({
@@ -95,9 +131,9 @@ export function CommerceCheckoutExplorerClient({
   const isStaff =
     currentUserRole === 'coordinator' || currentUserRole === 'super_admin';
 
-  const [selectedCohort, setSelectedCohort] = useState<
-    CohortOfferingEntity | undefined
-  >(cohorts[0]);
+  const [selectedCohortId, setSelectedCohortId] = useState<string | null>(
+    () => cohorts[0]?.id ?? null
+  );
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<CouponEntity | null>(null);
   const [couponFeedback, setCouponFeedback] = useState<{
@@ -106,8 +142,16 @@ export function CommerceCheckoutExplorerClient({
   } | null>(null);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('stripe');
   const [receiptUrl, setReceiptUrl] = useState('');
-  const [rpcEligibility, setRpcEligibility] =
-    useState<CohortEligibilityResult | null>(null);
+  const [eligibilityState, setEligibilityState] = useState<{
+    cohortId: string;
+    refreshKey: number;
+    result: CohortEligibilityResult | null;
+    error: string | null;
+  } | null>(null);
+  const [eligibilityRefreshKey, setEligibilityRefreshKey] = useState(0);
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [isStaffPending, setIsStaffPending] = useState(false);
   const [orderResult, setOrderResult] = useState<{
     orderId: string;
     enrollmentId: string | null;
@@ -145,31 +189,103 @@ export function CommerceCheckoutExplorerClient({
   const [newCouponMaxUses, setNewCouponMaxUses] = useState('100');
   const [newCouponValidUntil, setNewCouponValidUntil] = useState('');
 
-  const [isPending, startTransition] = useTransition();
+  const effectiveSelectedCohortId = useMemo(() => {
+    if (selectedCohortId && cohorts.some((c) => c.id === selectedCohortId)) {
+      return selectedCohortId;
+    }
+    return cohorts[0]?.id ?? null;
+  }, [cohorts, selectedCohortId]);
+
+  const selectedCohort = useMemo(
+    () => cohorts.find((c) => c.id === effectiveSelectedCohortId),
+    [cohorts, effectiveSelectedCohortId]
+  );
 
   const pricing = calculateOrderPricing(
     selectedCohort?.coursePrice ?? 0,
     appliedCoupon?.discountPct ?? 0
   );
 
+  const activeEligibilityEntry =
+    effectiveSelectedCohortId &&
+    eligibilityState?.cohortId === effectiveSelectedCohortId &&
+    eligibilityState.refreshKey === eligibilityRefreshKey
+      ? eligibilityState
+      : null;
+
+  const isCheckingEligibility =
+    Boolean(effectiveSelectedCohortId) && activeEligibilityEntry === null;
+  const rpcEligibility = activeEligibilityEntry?.result ?? null;
+  const eligibilityError = activeEligibilityEntry?.error ?? null;
+
+  useEffect(() => {
+    if (!effectiveSelectedCohortId) return;
+
+    let cancelled = false;
+    const targetCohortId = effectiveSelectedCohortId;
+    const targetRefreshKey = eligibilityRefreshKey;
+
+    verifyCohortEligibilityAction({ cohortId: targetCohortId })
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success) {
+          setEligibilityState({
+            cohortId: targetCohortId,
+            refreshKey: targetRefreshKey,
+            result: res.data,
+            error: null,
+          });
+        } else {
+          setEligibilityState({
+            cohortId: targetCohortId,
+            refreshKey: targetRefreshKey,
+            result: null,
+            error: res.error.message,
+          });
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setEligibilityState({
+          cohortId: targetCohortId,
+          refreshKey: targetRefreshKey,
+          result: null,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'No se pudo verificar la elegibilidad para esta sección.',
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveSelectedCohortId, eligibilityRefreshKey]);
+
   const handleSelectCohort = (cohort: CohortOfferingEntity) => {
-    setSelectedCohort(cohort);
     setOrderResult(null);
     setOrderError(null);
-    startTransition(async () => {
-      const res = await verifyCohortEligibilityAction({ cohortId: cohort.id });
-      if (res.success) {
-        setRpcEligibility(res.data);
-      } else {
-        setOrderError(res.error.message);
-      }
-    });
+    setSelectedCohortId(cohort.id);
+    if (cohort.id === effectiveSelectedCohortId) {
+      setEligibilityRefreshKey((prev) => prev + 1);
+    }
   };
 
-  const handleApplyCoupon = (codeToApply?: string) => {
+  const handleApplyCoupon = async (codeToApply?: string) => {
     const code = (codeToApply ?? couponInput).trim().toUpperCase();
     setCouponFeedback(null);
-    startTransition(async () => {
+
+    if (!code) {
+      setAppliedCoupon(null);
+      setCouponFeedback({
+        type: 'err',
+        text: 'Ingresa un código de cupón o beca válido.',
+      });
+      return;
+    }
+
+    setIsApplyingCoupon(true);
+    try {
       const res = await validateCouponCodeAction({ code });
       if (!res.success) {
         setAppliedCoupon(null);
@@ -180,16 +296,28 @@ export function CommerceCheckoutExplorerClient({
       setCouponInput(res.data.coupon.code);
       setCouponFeedback({
         type: 'ok',
-        text: `${res.data.coupon.code}: -${res.data.coupon.discountPct}% verificado en public.coupons.`,
+        text: `Código ${res.data.coupon.code} aplicado: ${res.data.coupon.discountPct}% de descuento.`,
       });
-    });
+    } catch (err) {
+      setAppliedCoupon(null);
+      setCouponFeedback({
+        type: 'err',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'No se pudo validar el código de descuento.',
+      });
+    } finally {
+      setIsApplyingCoupon(false);
+    }
   };
 
-  const handleSubmitOrder = () => {
+  const handleSubmitOrder = async () => {
     if (!selectedCohort) return;
     setOrderError(null);
     setOrderResult(null);
-    startTransition(async () => {
+    setIsSubmittingOrder(true);
+    try {
       const res = await submitOrderAndEnrollAction({
         cohortId: selectedCohort.id,
         paymentMethod: selectedMethod,
@@ -207,13 +335,21 @@ export function CommerceCheckoutExplorerClient({
 
       setOrderResult(res.data);
       setReceiptUrl('');
+      setEligibilityRefreshKey((prev) => prev + 1);
       router.refresh();
-    });
+    } catch (err) {
+      setOrderError(
+        err instanceof Error ? err.message : 'No se pudo procesar la inscripción.'
+      );
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
-  const handleApproveOrder = (orderId: string) => {
+  const handleApproveOrder = async (orderId: string) => {
     setStaffFeedback(null);
-    startTransition(async () => {
+    setIsStaffPending(true);
+    try {
       const res = await approvePendingOrderAction({ orderId });
       if (!res.success) {
         setStaffFeedback({ type: 'err', text: res.error.message });
@@ -221,16 +357,24 @@ export function CommerceCheckoutExplorerClient({
       }
       setStaffFeedback({
         type: 'ok',
-        text: `Orden ${res.data.orderId} aprobada (${res.data.status}).`,
+        text: 'Pago aprobado e inscripción activada.',
       });
       router.refresh();
-    });
+    } catch (err) {
+      setStaffFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo aprobar el pago.',
+      });
+    } finally {
+      setIsStaffPending(false);
+    }
   };
 
-  const handleCreateCohort = (e: React.FormEvent) => {
+  const handleCreateCohort = async (e: React.FormEvent) => {
     e.preventDefault();
     setStaffFeedback(null);
-    startTransition(async () => {
+    setIsStaffPending(true);
+    try {
       const res = await createCohortAction({
         courseId: cohortCourseId,
         termId: cohortTermId,
@@ -248,19 +392,28 @@ export function CommerceCheckoutExplorerClient({
 
       setStaffFeedback({
         type: 'ok',
-        text: res.message ?? `Cohorte ${cohortCode.toUpperCase()} creada.`,
+        text: res.message ?? `Sección ${cohortCode.toUpperCase()} creada.`,
       });
+      setSelectedCohortId(res.data.id);
       setCohortCode('');
       setCohortName('');
       setCohortSchedule('');
       router.refresh();
-    });
+    } catch (err) {
+      setStaffFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo crear la sección.',
+      });
+    } finally {
+      setIsStaffPending(false);
+    }
   };
 
-  const handleCreateCoupon = (e: React.FormEvent) => {
+  const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     setStaffFeedback(null);
-    startTransition(async () => {
+    setIsStaffPending(true);
+    try {
       const res = await createCouponAction({
         code: newCouponCode,
         discountType: newCouponType,
@@ -276,44 +429,51 @@ export function CommerceCheckoutExplorerClient({
 
       setStaffFeedback({
         type: 'ok',
-        text: res.message ?? `Cupón ${newCouponCode.toUpperCase()} creado.`,
+        text:
+          res.message ??
+          `Código ${newCouponCode.toUpperCase()} creado.`,
       });
       setNewCouponCode('');
       setNewCouponValidUntil('');
       router.refresh();
-    });
+    } catch (err) {
+      setStaffFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo crear el código.',
+      });
+    } finally {
+      setIsStaffPending(false);
+    }
   };
 
   return (
     <div className="pt-2 sm:pt-3 space-y-7 animate-reveal">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-900/10 text-[11px] font-semibold text-[#090B0F] mb-2 shadow-xs">
-            <CreditCard className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.75} />
-            <span>MÓDULO COMMERCE · NIVEL 2 (COHORTES, CHECKOUT & TESORERÍA)</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-[11px] font-semibold text-[var(--nexus-ink)] mb-2 shadow-xs">
+            <CreditCard className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+            <span>Inscripciones y pagos</span>
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-[#090B0F] tracking-tight">
-            Apertura de Cohortes, Checkout de Pago Único y Becas
+          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+            Inscripción a secciones disponibles
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Selecciona una cohorte real para verificar elegibilidad con{' '}
-            <code className="text-[#090B0F] font-semibold">
-              fn_check_cohort_enrollment_eligibility
-            </code>{' '}
-            y registrar tu orden en Supabase PostgreSQL.
+          <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">
+            Elige una sección para confirmar tus requisitos previos, cupos
+            disponibles y completar tu pago.
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
         <div className="@3xl/workspace:col-span-7 space-y-3.5">
-          <h2 className="text-sm sm:text-base font-bold text-[#090B0F]">
-            1. Selecciona tu Cohorte Académica (public.cohorts)
+          <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+            1. Secciones disponibles
           </h2>
 
           {cohorts.length === 0 ? (
-            <div className="card-glass rounded-2xl p-6 text-xs text-slate-500">
-              No hay cohortes disponibles en este momento.
+            <div className="card-glass rounded-2xl p-6 text-xs text-[var(--nexus-ink)]/70">
+              No hay secciones abiertas en este momento. Vuelve pronto o
+              consulta con coordinación.
             </div>
           ) : (
             <div className="space-y-3">
@@ -326,68 +486,69 @@ export function CommerceCheckoutExplorerClient({
                 const hasPrereqs = cohort.requiredPrerequisites.length > 0;
 
                 return (
-                  <div
+                  <button
                     key={cohort.id}
+                    type="button"
                     onClick={() => handleSelectCohort(cohort)}
-                    className={`rounded-2xl p-4 sm:p-5 transition cursor-pointer border ${
+                    className={`w-full text-left rounded-2xl p-4 sm:p-5 transition cursor-pointer border ${
                       isSelected
-                        ? 'bg-white border-[#090B0F] shadow-[0_14px_34px_-10px_rgba(9,11,15,0.16)]'
+                        ? 'bg-[var(--nexus-surface)] text-[var(--nexus-ink)] border-[var(--nexus-ink)] shadow-[0_14px_34px_-10px_rgba(9,11,15,0.16)]'
                         : 'card-glass'
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-[#090B0F] text-[11px] font-mono font-bold text-white">
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)] text-[11px] font-mono font-bold text-[var(--nexus-surface)]">
                             {cohort.code}
                           </span>
-                          <span className="text-[11px] font-mono text-amber-700 font-semibold">
+                          <span className="text-[11px] font-mono text-[var(--nexus-accent)] font-semibold">
                             Período {cohort.academicTermCode}
                           </span>
-                          <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                          <span className="text-[11px] text-[var(--nexus-ink)]/70 flex items-center gap-1">
                             <Calendar className="w-3 h-3" />
                             {cohort.scheduleLabel}
                           </span>
                         </div>
 
-                        <h3 className="text-sm font-bold text-[#090B0F] leading-snug">
+                        <h3 className="text-sm font-bold text-[var(--nexus-ink)] leading-snug">
                           {cohort.name}
                         </h3>
 
                         {hasPrereqs ? (
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-amber-800">
-                            <Lock className="w-3 h-3 shrink-0" />
-                            <span>Prerrequisito DAG en PostgreSQL:</span>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-[var(--nexus-ink)]/80">
+                            <Lock className="w-3 h-3 shrink-0 text-[var(--nexus-accent)]" />
+                            <span>Requisitos previos:</span>
                             {cohort.requiredPrerequisites.map((req) => (
                               <span
                                 key={req.requiredCourseId}
-                                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 font-mono font-semibold"
+                                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-[var(--nexus-ink)] font-mono font-semibold"
                               >
                                 {req.code} (≥{req.minGradeRequired} pts)
                               </span>
                             ))}
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1.5 pt-1 text-[11px] text-emerald-700 font-medium">
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[var(--nexus-ink)]/80 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
                             <span>
-                              Sin prerrequisitos previos · Ingreso directo habilitado
+                              Sin requisitos previos · Ingreso directo
                             </span>
                           </div>
                         )}
                       </div>
 
-                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-900/[0.06] shrink-0">
-                        <span className="text-lg font-bold text-[#090B0F] font-mono">
+                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--nexus-ink)]/10 shrink-0">
+                        <span className="text-lg font-bold text-[var(--nexus-ink)] font-mono">
                           ${cohort.coursePrice.toFixed(2)}
                         </span>
-                        <span className="text-[11px] font-mono text-slate-500 flex items-center gap-1">
-                          <Users className="w-3 h-3 text-slate-400" />
-                          {cohort.availableSeats} cupos libres ({occupancyPct}% lleno)
+                        <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70 flex items-center gap-1">
+                          <Users className="w-3 h-3 text-[var(--nexus-ink)]/50" />
+                          {cohort.availableSeats} cupos libres ({occupancyPct}% ocupado)
                         </span>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -396,85 +557,123 @@ export function CommerceCheckoutExplorerClient({
 
         <div className="@3xl/workspace:col-span-5 space-y-5">
           <div className="card-glass rounded-3xl p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-900/10 pb-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#090B0F]">
-                <Sparkles className="w-4 h-4 text-amber-600" strokeWidth={1.75} />
-                <span>Dictamen Pre-Compra (RPC PostgreSQL)</span>
+            <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
+                <Sparkles className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+                <span>Verificación de requisitos</span>
               </div>
-              <span className="text-[10px] font-mono text-slate-500">
+              <span className="text-[10px] font-mono text-[var(--nexus-ink)]/70">
                 {selectedCohort?.code ?? '—'}
               </span>
             </div>
 
-            {rpcEligibility === null ? (
-              <div className="p-3.5 rounded-xl bg-slate-900/[0.04] border border-slate-900/10 flex items-start gap-2.5 text-xs text-slate-600">
+            {!selectedCohort ? (
+              <div className="p-3.5 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/10 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]/75">
                 <Sparkles
-                  className="w-4 h-4 shrink-0 mt-0.5 text-slate-500"
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[var(--nexus-ink)]/60"
                   strokeWidth={1.75}
                 />
                 <span>
-                  Selecciona una cohorte para verificar elegibilidad, cupos y
-                  prerrequisitos en PostgreSQL.
+                  Selecciona una sección para revisar los cupos disponibles y
+                  tus requisitos previos.
                 </span>
               </div>
-            ) : rpcEligibility.eligible ? (
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-600/25 flex items-start gap-2.5 text-xs text-emerald-900">
-                <ShieldCheck
-                  className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700"
-                  strokeWidth={2}
+            ) : isCheckingEligibility ? (
+              <div className="p-3.5 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/10 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]/75">
+                <Sparkles
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[var(--nexus-accent)] animate-pulse"
+                  strokeWidth={1.75}
                 />
-                <div>
-                  <span className="font-bold block">
-                    ELEGIBLE PARA MATRÍCULA INMEDIATA (reason: OK)
-                  </span>
-                  <span>
-                    Cupos verificados en PostgreSQL:{' '}
-                    <strong>{rpcEligibility.availableSeats} asientos disponibles</strong>{' '}
-                    y prerrequisitos cumplidos.
-                  </span>
-                </div>
+                <span>
+                  Verificando cupos disponibles y requisitos previos para{' '}
+                  <strong className="font-mono text-[var(--nexus-ink)]">
+                    {selectedCohort.code}
+                  </strong>
+                  ...
+                </span>
               </div>
-            ) : (
-              <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-start gap-2.5 text-xs text-amber-900">
+            ) : eligibilityError ? (
+              <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]">
                 <AlertTriangle
-                  className="w-4 h-4 shrink-0 mt-0.5 text-amber-700"
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[var(--nexus-accent)]"
                   strokeWidth={2}
                 />
                 <div className="space-y-1">
                   <span className="font-bold block">
-                    MATRÍCULA BLOQUEADA POR REGLA ACADÉMICA ({rpcEligibility.reason})
+                    No se pudo verificar la elegibilidad
+                  </span>
+                  <p>{eligibilityError}</p>
+                </div>
+              </div>
+            ) : rpcEligibility === null ? (
+              <div className="p-3.5 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/10 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]/75">
+                <Sparkles
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[var(--nexus-ink)]/60"
+                  strokeWidth={1.75}
+                />
+                <span>
+                  Selecciona una sección para revisar los cupos disponibles y
+                  tus requisitos previos.
+                </span>
+              </div>
+            ) : rpcEligibility.eligible ? (
+              <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]">
+                <ShieldCheck
+                  className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500"
+                  strokeWidth={2}
+                />
+                <div>
+                  <span className="font-bold block">Requisitos al día</span>
+                  <span>
+                    Tienes todo al día para inscribirte. Hay{' '}
+                    <strong>{rpcEligibility.availableSeats} cupos disponibles</strong>.
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]">
+                <AlertTriangle
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[var(--nexus-accent)]"
+                  strokeWidth={2}
+                />
+                <div className="space-y-1">
+                  <span className="font-bold block">
+                    {rpcEligibility.reason !== 'OK'
+                      ? ELIGIBILITY_BLOCKED_COPY[rpcEligibility.reason].title
+                      : 'Inscripción no disponible'}
                   </span>
                   <p>
-                    La función PostgreSQL{' '}
-                    <code className="font-semibold">
-                      fn_check_cohort_enrollment_eligibility
-                    </code>{' '}
-                    detectó que aún no tienes registrada un acta completed en:
+                    {rpcEligibility.reason !== 'OK'
+                      ? ELIGIBILITY_BLOCKED_COPY[rpcEligibility.reason].detail
+                      : 'No puedes inscribirte en esta sección en este momento.'}
                   </p>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {rpcEligibility.missingPrerequisites?.map((m) => (
-                      <span
-                        key={m.code}
-                        className="px-2 py-0.5 rounded-md bg-white border border-amber-500/35 font-mono text-[#090B0F] font-semibold"
-                      >
-                        {m.code}: {m.title} (Mín. {m.minGrade} pts)
-                      </span>
-                    ))}
-                  </div>
+                  {rpcEligibility.missingPrerequisites &&
+                    rpcEligibility.missingPrerequisites.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {rpcEligibility.missingPrerequisites.map((m) => (
+                          <span
+                            key={m.code}
+                            className="px-2 py-0.5 rounded-md bg-[var(--nexus-surface)]/90 border border-amber-500/35 font-mono text-[var(--nexus-ink)] font-semibold"
+                          >
+                            {m.code}: {m.title} (Mín. {m.minGrade} pts)
+                          </span>
+                        ))}
+                      </div>
+                    )}
                 </div>
               </div>
             )}
 
             <div className="space-y-2 pt-1">
-              <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+              <label className="text-xs font-semibold text-[var(--nexus-ink)]/80 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Ticket className="w-3.5 h-3.5 text-[#090B0F]" />
-                  <span>Cupón o Beca (public.coupons)</span>
+                  <Ticket className="w-3.5 h-3.5 text-[var(--nexus-ink)]" />
+                  <span>Código de descuento o beca</span>
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-[10px] font-mono text-[var(--nexus-ink)]/70">
                   {activeCoupons.length > 0
                     ? activeCoupons.map((c) => c.code).join(' · ')
-                    : 'Sin cupones activos'}
+                    : 'Sin códigos activos'}
                 </span>
               </label>
 
@@ -483,20 +682,26 @@ export function CommerceCheckoutExplorerClient({
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleApplyCoupon();
+                    }
+                  }}
                   placeholder={
                     activeCoupons[0]
                       ? `Ej. ${activeCoupons[0].code}`
-                      : 'Ingresa código promocional'
+                      : 'Ingresa tu código'
                   }
-                  className="flex-1 bg-white text-xs font-mono text-[#090B0F] px-3.5 py-2 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                  className="flex-1 bg-[var(--nexus-surface)]/90 text-xs font-mono text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3.5 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
                 />
                 <button
                   type="button"
-                  disabled={isPending}
-                  onClick={() => handleApplyCoupon()}
-                  className="px-4 py-2 rounded-xl bg-slate-900/[0.06] hover:bg-slate-900/[0.12] border border-slate-900/10 text-xs font-semibold text-[#090B0F] transition cursor-pointer"
+                  disabled={isApplyingCoupon}
+                  onClick={() => void handleApplyCoupon()}
+                  className="px-4 py-2 rounded-xl bg-[var(--nexus-ink)]/[0.08] hover:bg-[var(--nexus-ink)]/[0.14] border border-[var(--nexus-ink)]/10 text-xs font-semibold text-[var(--nexus-ink)] transition cursor-pointer disabled:opacity-50"
                 >
-                  Validar en BD
+                  {isApplyingCoupon ? 'Validando...' : 'Aplicar código'}
                 </button>
               </div>
 
@@ -505,11 +710,12 @@ export function CommerceCheckoutExplorerClient({
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => handleApplyCoupon(c.code)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono border transition cursor-pointer ${
+                    disabled={isApplyingCoupon}
+                    onClick={() => void handleApplyCoupon(c.code)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono border transition cursor-pointer disabled:opacity-50 ${
                       appliedCoupon?.code === c.code
-                        ? 'bg-[#090B0F] text-white font-bold border-[#090B0F]'
-                        : 'bg-white text-slate-600 border-slate-900/10 hover:border-slate-900/25'
+                        ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold border-[var(--nexus-ink)]'
+                        : 'bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]/80 border-[var(--nexus-ink)]/15 hover:border-[var(--nexus-ink)]/30'
                     }`}
                   >
                     {c.code} (-{c.discountPct}%)
@@ -519,10 +725,10 @@ export function CommerceCheckoutExplorerClient({
 
               {couponFeedback && (
                 <p
-                  className={`text-[11px] font-medium ${
+                  className={`text-[11px] font-medium px-2.5 py-1.5 rounded-lg border text-[var(--nexus-ink)] ${
                     couponFeedback.type === 'ok'
-                      ? 'text-emerald-700'
-                      : 'text-red-700'
+                      ? 'bg-emerald-500/15 border-emerald-500/30'
+                      : 'bg-red-500/15 border-red-500/30'
                   }`}
                 >
                   {couponFeedback.text}
@@ -530,9 +736,9 @@ export function CommerceCheckoutExplorerClient({
               )}
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-slate-900/10">
-              <span className="text-xs font-semibold text-slate-700 block">
-                Modalidad de Pago o Tesorería
+            <div className="space-y-2 pt-2 border-t border-[var(--nexus-ink)]/10">
+              <span className="text-xs font-semibold text-[var(--nexus-ink)]/80 block">
+                Método de pago
               </span>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <button
@@ -540,24 +746,24 @@ export function CommerceCheckoutExplorerClient({
                   onClick={() => setSelectedMethod('stripe')}
                   className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
                     selectedMethod === 'stripe'
-                      ? 'bg-[#090B0F] border-[#090B0F] text-white font-semibold'
-                      : 'bg-white border-slate-900/10 text-slate-700'
+                      ? 'bg-[var(--nexus-ink)] border-[var(--nexus-ink)] text-[var(--nexus-surface)] font-semibold'
+                      : 'bg-[var(--nexus-surface)]/90 border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/80 hover:border-[var(--nexus-ink)]/30'
                   }`}
                 >
                   <CreditCard className="w-4 h-4 shrink-0" />
-                  <span>Tarjeta Online</span>
+                  <span>Tarjeta en línea</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedMethod('bank_transfer')}
                   className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
                     selectedMethod === 'bank_transfer'
-                      ? 'bg-[#090B0F] border-[#090B0F] text-white font-semibold'
-                      : 'bg-white border-slate-900/10 text-slate-700'
+                      ? 'bg-[var(--nexus-ink)] border-[var(--nexus-ink)] text-[var(--nexus-surface)] font-semibold'
+                      : 'bg-[var(--nexus-surface)]/90 border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/80 hover:border-[var(--nexus-ink)]/30'
                   }`}
                 >
                   <Landmark className="w-4 h-4 shrink-0" />
-                  <span>Tesorería</span>
+                  <span>Transferencia / Pago Móvil</span>
                 </button>
               </div>
 
@@ -566,30 +772,52 @@ export function CommerceCheckoutExplorerClient({
                   type="text"
                   value={receiptUrl}
                   onChange={(e) => setReceiptUrl(e.target.value)}
-                  placeholder="Referencia o URL de comprobante (opcional)"
-                  className="w-full bg-white text-xs text-[#090B0F] px-3.5 py-2 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                  placeholder="Número de referencia o enlace del comprobante (opcional)"
+                  className="w-full bg-[var(--nexus-surface)]/90 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3.5 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
                 />
               )}
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-900/[0.04] border border-slate-900/[0.08] space-y-2 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>Subtotal ({selectedCohort?.courseCode ?? '—'})</span>
-                <span className="font-mono text-[#090B0F] font-semibold">
+            <div className="p-4 rounded-2xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/[0.08] space-y-2 text-xs">
+              {selectedCohort && (
+                <div className="pb-2 border-b border-[var(--nexus-ink)]/10 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono font-semibold text-[var(--nexus-accent)] block">
+                      {selectedCohort.code}
+                    </span>
+                    <span className="font-semibold text-[var(--nexus-ink)] block truncate">
+                      {selectedCohort.courseTitle || selectedCohort.name}
+                    </span>
+                  </div>
+                  <span className="font-mono font-semibold text-[var(--nexus-ink)] shrink-0">
+                    ${selectedCohort.coursePrice.toFixed(2)} USD
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between text-[var(--nexus-ink)]/70">
+                <span>
+                  Subtotal (
+                  {selectedCohort?.courseCode || selectedCohort?.code || '—'})
+                </span>
+                <span className="font-mono text-[var(--nexus-ink)] font-semibold">
                   ${pricing.subtotalAmount.toFixed(2)} USD
                 </span>
               </div>
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-[var(--nexus-ink)]/70">
                 <span>
-                  Descuento ({appliedCoupon ? appliedCoupon.code : 'Ninguno'})
+                  Descuento (
+                  {appliedCoupon
+                    ? `${appliedCoupon.code} · -${appliedCoupon.discountPct}%`
+                    : 'Ninguno'}
+                  )
                 </span>
-                <span className="font-mono text-emerald-700 font-semibold">
+                <span className="font-mono text-emerald-500 font-semibold">
                   -${pricing.discountAmount.toFixed(2)} USD
                 </span>
               </div>
-              <div className="pt-2 border-t border-slate-900/10 flex justify-between items-baseline">
-                <span className="font-bold text-[#090B0F]">Total Único a Pagar</span>
-                <span className="text-xl font-bold text-[#090B0F] font-mono">
+              <div className="pt-2 border-t border-[var(--nexus-ink)]/10 flex justify-between items-baseline">
+                <span className="font-bold text-[var(--nexus-ink)]">Total a pagar</span>
+                <span className="text-xl font-bold text-[var(--nexus-ink)] font-mono">
                   ${pricing.totalAmount.toFixed(2)} USD
                 </span>
               </div>
@@ -597,57 +825,67 @@ export function CommerceCheckoutExplorerClient({
 
             <button
               type="button"
-              disabled={!selectedCohort || !rpcEligibility?.eligible || isPending}
-              onClick={handleSubmitOrder}
+              disabled={
+                !selectedCohort ||
+                isCheckingEligibility ||
+                !rpcEligibility?.eligible ||
+                isSubmittingOrder
+              }
+              onClick={() => void handleSubmitOrder()}
               className={`w-full py-3 rounded-full text-xs font-bold flex items-center justify-center gap-2 transition ${
-                selectedCohort && rpcEligibility?.eligible && !isPending
+                selectedCohort &&
+                !isCheckingEligibility &&
+                rpcEligibility?.eligible &&
+                !isSubmittingOrder
                   ? 'btn-obsidian cursor-pointer'
-                  : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  : 'bg-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/45 cursor-not-allowed'
               }`}
             >
-              {rpcEligibility?.eligible ? (
+              {isCheckingEligibility ? (
+                <span>Verificando requisitos y cupos...</span>
+              ) : rpcEligibility?.eligible ? (
                 <>
                   <FileCheck2 className="w-4 h-4" strokeWidth={2} />
                   <span>
-                    {isPending
-                      ? 'Procesando en Supabase...'
+                    {isSubmittingOrder
+                      ? 'Procesando inscripción...'
                       : selectedMethod === 'bank_transfer'
-                      ? 'Registrar Orden para Revisión de Tesorería'
-                      : 'Confirmar Pago Único y Activar Matrícula'}
+                      ? 'Enviar comprobante para revisión'
+                      : 'Confirmar inscripción'}
                   </span>
                 </>
+              ) : !selectedCohort ? (
+                <span>Selecciona una sección para continuar</span>
+              ) : eligibilityError ? (
+                <span>No se pudo validar tu elegibilidad</span>
               ) : rpcEligibility === null ? (
-                <span>Selecciona una Cohorte para Verificar Elegibilidad</span>
+                <span>Selecciona una sección para continuar</span>
               ) : (
-                <span>Completa los Prerrequisitos DAG para Matricular</span>
+                <span>Completa los requisitos previos para inscribirte</span>
               )}
             </button>
 
             {orderError && (
-              <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-900">
+              <div className="p-3.5 rounded-2xl bg-red-500/15 border border-red-500/30 text-xs text-[var(--nexus-ink)]">
                 {orderError}
               </div>
             )}
 
             {orderResult && (
-              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-600/25 text-xs text-emerald-900 space-y-1">
-                <span className="font-mono font-bold block">
-                  ORDEN REGISTRADA: {orderResult.orderId}
+              <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs text-[var(--nexus-ink)] space-y-1">
+                <span className="font-bold block">
+                  Inscripción registrada
                 </span>
                 <p>
                   Estado:{' '}
-                  <code className="font-semibold">{orderResult.status}</code> ·
-                  Total:{' '}
+                  <span className="font-semibold">
+                    {orderResult.status in ORDER_STATUS_STYLES
+                      ? ORDER_STATUS_STYLES[orderResult.status as OrderStatus].label
+                      : orderResult.status}
+                  </span>{' '}
+                  · Total:{' '}
                   <strong>${orderResult.totalAmount.toFixed(2)} USD</strong>
-                  {orderResult.enrollmentId ? (
-                    <>
-                      {' '}
-                      · Matrícula:{' '}
-                      <code className="font-semibold">
-                        {orderResult.enrollmentId}
-                      </code>
-                    </>
-                  ) : null}
+                  {orderResult.enrollmentId ? ' · Inscripción activada' : null}
                 </p>
               </div>
             )}
@@ -655,23 +893,23 @@ export function CommerceCheckoutExplorerClient({
         </div>
       </div>
 
-      {/* Mis Órdenes y Matrículas */}
+      {/* Mis inscripciones */}
       <section className="card-glass rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-900/10 pb-3">
+        <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3">
           <div className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-[#090B0F]" strokeWidth={1.75} />
-            <h2 className="text-sm sm:text-base font-bold text-[#090B0F]">
-              Mis Órdenes y Matrículas
+            <Receipt className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
+            <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+              Mis inscripciones
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-slate-500">
+          <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70">
             {studentOrders.length} registradas
           </span>
         </div>
 
         {studentOrders.length === 0 ? (
-          <p className="text-xs text-slate-500">
-            Aún no tienes órdenes registradas en tu cuenta.
+          <p className="text-xs text-[var(--nexus-ink)]/70">
+            Aún no tienes inscripciones registradas. Elige una sección arriba para comenzar.
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -680,11 +918,11 @@ export function CommerceCheckoutExplorerClient({
               return (
                 <div
                   key={order.id}
-                  className="p-4 rounded-2xl bg-white border border-slate-900/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-[#090B0F]">
+                      <span className="font-mono text-xs font-bold text-[var(--nexus-ink)]">
                         {order.invoiceNumber}
                       </span>
                       <span
@@ -692,11 +930,11 @@ export function CommerceCheckoutExplorerClient({
                       >
                         {statusMeta.label}
                       </span>
-                      <span className="text-[11px] font-mono text-slate-500">
-                        {order.method}
+                      <span className="text-[11px] text-[var(--nexus-ink)]/70">
+                        {PAYMENT_METHOD_LABELS[order.method]}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-700">
+                    <div className="text-xs text-[var(--nexus-ink)]/85">
                       {order.items.length > 0
                         ? order.items
                             .map((item) =>
@@ -705,15 +943,15 @@ export function CommerceCheckoutExplorerClient({
                                 : item.courseTitle
                             )
                             .join(', ')
-                        : 'Orden de matrícula'}
+                        : 'Inscripción'}
                     </div>
                   </div>
                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
-                    <span className="font-mono text-sm font-bold text-[#090B0F]">
+                    <span className="font-mono text-sm font-bold text-[var(--nexus-ink)]">
                       ${order.totalAmount.toFixed(2)} {order.currency}
                     </span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      {new Date(order.createdAt).toLocaleDateString('es-ES')}
+                    <span className="text-[10px] font-mono text-[var(--nexus-ink)]/70">
+                      {new Date(order.createdAt).toLocaleDateString('es-VE')}
                     </span>
                   </div>
                 </div>
@@ -723,7 +961,7 @@ export function CommerceCheckoutExplorerClient({
         )}
       </section>
 
-      {/* Gestión de Cohortes, Cupones y Tesorería (Staff only) */}
+      {/* Gestión de secciones, descuentos y pagos */}
       {isStaff && (
         <section className="card-glass rounded-3xl p-5 sm:p-6 space-y-4">
           <button
@@ -732,68 +970,68 @@ export function CommerceCheckoutExplorerClient({
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <BadgeCheck className="w-4 h-4 text-amber-600" strokeWidth={1.75} />
-              <h2 className="text-sm sm:text-base font-bold text-[#090B0F]">
-                Gestión de Cohortes, Cupones y Tesorería
+              <BadgeCheck className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+              <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+                Gestión de secciones, descuentos y pagos
               </h2>
               {pendingOrders.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-mono font-bold text-amber-900">
-                  {pendingOrders.length} por aprobar
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-[10px] font-mono font-bold text-[var(--nexus-ink)]">
+                  {pendingOrders.length} por verificar
                 </span>
               )}
             </div>
             {staffOpen ? (
-              <ChevronUp className="w-4 h-4 text-slate-600" />
+              <ChevronUp className="w-4 h-4 text-[var(--nexus-ink)]/70" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-slate-600" />
+              <ChevronDown className="w-4 h-4 text-[var(--nexus-ink)]/70" />
             )}
           </button>
 
           {staffOpen && (
-            <div className="space-y-6 pt-3 border-t border-slate-900/10">
+            <div className="space-y-6 pt-3 border-t border-[var(--nexus-ink)]/10">
               {staffFeedback && (
                 <div
-                  className={`p-3 rounded-xl text-xs font-medium border ${
+                  className={`p-3 rounded-xl text-xs font-medium border text-[var(--nexus-ink)] ${
                     staffFeedback.type === 'ok'
-                      ? 'bg-emerald-500/10 border-emerald-600/25 text-emerald-900'
-                      : 'bg-red-500/10 border-red-500/30 text-red-900'
+                      ? 'bg-emerald-500/15 border-emerald-500/30'
+                      : 'bg-red-500/15 border-red-500/30'
                   }`}
                 >
                   {staffFeedback.text}
                 </div>
               )}
 
-              {/* Pending Treasury Orders */}
+              {/* Pagos pendientes */}
               <div className="space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#090B0F]">
-                  <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Órdenes Pendientes de Tesorería</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
+                  <Clock className="w-3.5 h-3.5 text-[var(--nexus-accent)]" />
+                  <span>Pagos pendientes por verificar</span>
                 </div>
 
                 {pendingOrders.length === 0 ? (
-                  <p className="text-xs text-slate-500">
-                    No hay órdenes pendientes de aprobación.
+                  <p className="text-xs text-[var(--nexus-ink)]/70">
+                    No hay pagos pendientes por verificar.
                   </p>
                 ) : (
                   <div className="space-y-2">
                     {pendingOrders.map((order) => (
                       <div
                         key={order.id}
-                        className="p-3.5 rounded-2xl bg-white border border-slate-900/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="space-y-0.5 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-bold text-[#090B0F]">
+                            <span className="font-mono font-bold text-[var(--nexus-ink)]">
                               {order.invoiceNumber}
                             </span>
-                            <span className="font-semibold text-slate-800">
+                            <span className="font-semibold text-[var(--nexus-ink)]/90">
                               {order.studentName || order.studentEmail}
                             </span>
-                            <span className="font-mono text-slate-500">
-                              ({order.method})
+                            <span className="text-[var(--nexus-ink)]/70">
+                              ({PAYMENT_METHOD_LABELS[order.method]})
                             </span>
                           </div>
-                          <div className="text-slate-600">
+                          <div className="text-[var(--nexus-ink)]/75">
                             ${order.totalAmount.toFixed(2)} {order.currency} ·{' '}
                             {order.items
                               .map((i) => i.cohortCode || i.courseTitle)
@@ -802,11 +1040,11 @@ export function CommerceCheckoutExplorerClient({
                         </div>
                         <button
                           type="button"
-                          disabled={isPending}
-                          onClick={() => handleApproveOrder(order.id)}
-                          className="btn-obsidian px-4 py-2 rounded-full text-xs font-semibold cursor-pointer shrink-0"
+                          disabled={isStaffPending}
+                          onClick={() => void handleApproveOrder(order.id)}
+                          className="btn-obsidian px-4 py-2 rounded-full text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
                         >
-                          Aprobar y Matricular
+                          Aprobar inscripción
                         </button>
                       </div>
                     ))}
@@ -815,14 +1053,14 @@ export function CommerceCheckoutExplorerClient({
               </div>
 
               <div className="grid grid-cols-1 @3xl/workspace:grid-cols-2 gap-5">
-                {/* Create Cohort Form */}
+                {/* Crear nueva sección */}
                 <form
                   onSubmit={handleCreateCohort}
-                  className="p-4 rounded-2xl bg-white border border-slate-900/10 space-y-3"
+                  className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-3"
                 >
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#090B0F]">
-                    <PlusCircle className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Crear Nueva Cohorte</span>
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
+                    <PlusCircle className="w-3.5 h-3.5 text-[var(--nexus-accent)]" />
+                    <span>Crear nueva sección</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -832,7 +1070,7 @@ export function CommerceCheckoutExplorerClient({
                       onChange={(e) => setCohortCourseId(e.target.value)}
                       className="bg-white px-3 py-2 rounded-xl border border-slate-900/15 text-[#090B0F]"
                     >
-                      <option value="">Selecciona curso...</option>
+                      <option value="">Selecciona un curso</option>
                       {selectOptions.courses.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.code} · {c.title}
@@ -846,7 +1084,7 @@ export function CommerceCheckoutExplorerClient({
                       onChange={(e) => setCohortTermId(e.target.value)}
                       className="bg-white px-3 py-2 rounded-xl border border-slate-900/15 text-[#090B0F]"
                     >
-                      <option value="">Selecciona período...</option>
+                      <option value="">Selecciona un período</option>
                       {selectOptions.terms.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.code} · {t.name}
@@ -859,7 +1097,7 @@ export function CommerceCheckoutExplorerClient({
                       required
                       value={cohortCode}
                       onChange={(e) => setCohortCode(e.target.value.toUpperCase())}
-                      placeholder="Código (ej. COH-2027-02)"
+                      placeholder="Código (ej. SEC-2027-02)"
                       className="bg-white px-3 py-2 rounded-xl border border-slate-900/15 font-mono text-[#090B0F]"
                     />
 
@@ -868,7 +1106,7 @@ export function CommerceCheckoutExplorerClient({
                       required
                       value={cohortName}
                       onChange={(e) => setCohortName(e.target.value)}
-                      placeholder="Nombre de cohorte"
+                      placeholder="Nombre de la sección"
                       className="bg-white px-3 py-2 rounded-xl border border-slate-900/15 text-[#090B0F]"
                     />
 
@@ -888,7 +1126,7 @@ export function CommerceCheckoutExplorerClient({
                       max={500}
                       value={cohortCapacity}
                       onChange={(e) => setCohortCapacity(e.target.value)}
-                      placeholder="Capacidad"
+                      placeholder="Cupos máximos"
                       className="bg-white px-3 py-2 rounded-xl border border-slate-900/15 font-mono text-[#090B0F]"
                     />
 
@@ -900,7 +1138,7 @@ export function CommerceCheckoutExplorerClient({
                       <option value="">Docente asignado (opcional)</option>
                       {selectOptions.instructors.map((inst) => (
                         <option key={inst.id} value={inst.id}>
-                          {inst.fullName} ({inst.role})
+                          {inst.fullName} ({ROLE_LABELS[inst.role] ?? inst.role})
                         </option>
                       ))}
                     </select>
@@ -908,21 +1146,21 @@ export function CommerceCheckoutExplorerClient({
 
                   <button
                     type="submit"
-                    disabled={isPending}
-                    className="btn-obsidian px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
+                    disabled={isStaffPending}
+                    className="btn-obsidian px-4 py-2 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    Crear Cohorte
+                    Crear sección
                   </button>
                 </form>
 
-                {/* Create Coupon Form */}
+                {/* Crear código de descuento o beca */}
                 <form
                   onSubmit={handleCreateCoupon}
-                  className="p-4 rounded-2xl bg-white border border-slate-900/10 space-y-3"
+                  className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-3"
                 >
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#090B0F]">
-                    <Ticket className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Crear Nuevo Cupón o Beca</span>
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
+                    <Ticket className="w-3.5 h-3.5 text-[var(--nexus-accent)]" />
+                    <span>Crear código de descuento o beca</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -947,7 +1185,7 @@ export function CommerceCheckoutExplorerClient({
                       className="bg-white px-3 py-2 rounded-xl border border-slate-900/15 text-[#090B0F]"
                     >
                       <option value="percentage">Porcentaje (%)</option>
-                      <option value="fixed">Monto Fijo</option>
+                      <option value="fixed">Monto fijo</option>
                     </select>
 
                     <input
@@ -957,7 +1195,7 @@ export function CommerceCheckoutExplorerClient({
                       step="0.01"
                       value={newCouponValue}
                       onChange={(e) => setNewCouponValue(e.target.value)}
-                      placeholder="Valor descuento"
+                      placeholder="Valor del descuento"
                       className="bg-white px-3 py-2 rounded-xl border border-slate-900/15 font-mono text-[#090B0F]"
                     />
 
@@ -980,10 +1218,10 @@ export function CommerceCheckoutExplorerClient({
 
                   <button
                     type="submit"
-                    disabled={isPending}
-                    className="btn-obsidian px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
+                    disabled={isStaffPending}
+                    className="btn-obsidian px-4 py-2 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    Crear Cupón
+                    Crear código
                   </button>
                 </form>
               </div>

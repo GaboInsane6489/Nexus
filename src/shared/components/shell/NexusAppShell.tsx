@@ -26,24 +26,51 @@ import {
   ArrowRight,
   Command,
   LogOut,
+  HelpCircle,
+  Palette,
+  UserCheck,
 } from 'lucide-react';
 import {
+  type AppRole,
   type UserProfile,
   getInitials,
-  getRolePermissionSummary,
+  signOutAction,
 } from '@/modules/iam';
+import {
+  DEFAULT_INSTITUTION_SETTINGS,
+  type InstitutionSettings,
+} from '@/shared/lib/settings/config';
 import type { NotificationRecord } from '@/shared/lib/notifications/queries';
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
 } from '@/shared/lib/notifications/actions';
 
+const ROLE_DISPLAY: Record<AppRole, { label: string; description: string }> = {
+  super_admin: {
+    label: 'Administrador',
+    description: 'Configuración institucional, métodos de pago, usuarios y auditoría.',
+  },
+  coordinator: {
+    label: 'Coordinación',
+    description: 'Períodos académicos, programas, secciones, asistencias y actas.',
+  },
+  instructor: {
+    label: 'Docente',
+    description: 'Secciones asignadas, registro de asistencia y calificaciones.',
+  },
+  student: {
+    label: 'Estudiante',
+    description: 'Rutas de estudio, evaluaciones, asistencia y certificados.',
+  },
+};
+
 function formatNotificationTime(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) {
     return '';
   }
-  return date.toLocaleString('es-ES', {
+  return date.toLocaleString('es-VE', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -54,12 +81,14 @@ function formatNotificationTime(isoDate: string): string {
 interface NexusAppShellProps {
   user: UserProfile | null;
   initialNotifications?: NotificationRecord[];
+  institutionSettings?: InstitutionSettings;
   children: React.ReactNode;
 }
 
 export function NexusAppShell({
   user,
   initialNotifications = [],
+  institutionSettings = DEFAULT_INSTITUTION_SETTINGS,
   children,
 }: NexusAppShellProps) {
   const pathname = usePathname();
@@ -86,7 +115,10 @@ export function NexusAppShell({
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
 
   const unreadCount = optimisticNotifications.filter((n) => !n.isRead).length;
-  const roleSummary = getRolePermissionSummary(user?.role ?? 'student');
+  const roleDisplay = ROLE_DISPLAY[user?.role ?? 'student'];
+  const isSuperAdmin = user?.role === 'super_admin';
+  const canViewAnalytics =
+    user?.role === 'coordinator' || user?.role === 'super_admin';
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -105,16 +137,28 @@ export function NexusAppShell({
 
   if (!user) {
     return (
-      <div className="min-h-dvh ambient-alabaster text-[#090B0F] flex flex-col">
-        <header className="h-16 px-4 sm:px-8 border-b border-slate-900/[0.06] bg-white/75 backdrop-blur-2xl flex items-center justify-between sticky top-0 z-30">
-          <Link href="/verify" className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-[#090B0F] text-white flex items-center justify-center">
-              <Layers className="w-4 h-4" strokeWidth={1.75} />
+      <div
+        className={`min-h-dvh bg-style-${institutionSettings.backgroundStyle} text-[var(--nexus-ink)] flex flex-col`}
+      >
+        <header className="h-16 px-4 sm:px-8 border-b border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/85 backdrop-blur-2xl flex items-center justify-between sticky top-0 z-30">
+          <Link href="/verify" className="flex items-center gap-2.5 min-w-0">
+            {institutionSettings.logoUrl ? (
+              <img
+                src={institutionSettings.logoUrl}
+                alt={institutionSettings.institutionName}
+                className="w-8 h-8 rounded-xl object-cover shrink-0 border border-[var(--nexus-ink)]/10"
+              />
+            ) : (
+              <span className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center shrink-0">
+                <Layers className="w-4 h-4" strokeWidth={1.75} />
+              </span>
+            )}
+            <span className="font-bold tracking-tight text-sm text-[var(--nexus-ink)] truncate">
+              {institutionSettings.institutionName}
             </span>
-            <span className="font-bold tracking-tight text-sm text-[#090B0F]">NEXUS</span>
           </Link>
-          <Link href="/login" className="btn-obsidian px-4 py-2 text-xs">
-            Iniciar Sesión
+          <Link href="/login" className="btn-obsidian px-4 py-2 text-xs shrink-0 rounded-xl">
+            Iniciar sesión
           </Link>
         </header>
         <main className="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">{children}</main>
@@ -148,71 +192,109 @@ export function NexusAppShell({
     }
   };
 
-  const navItems: {
+  interface NavItem {
     href: string;
     label: string;
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-    badge?: string;
-  }[] = [
-    { href: '/', label: 'Inicio & Escuelas', icon: Home },
-    { href: '/paths', label: 'Malla & Rutas DAG', icon: GitBranch, badge: 'DAG' },
-    { href: '/commerce', label: 'Matrícula & Checkout', icon: CreditCard },
-    { href: '/erp', label: 'Aula & Gradebook ERP', icon: BookOpen, badge: 'ERP' },
+  }
+
+  const navItems: NavItem[] = [
+    { href: '/', label: 'Inicio', icon: Home },
+    { href: '/paths', label: 'Rutas de estudio', icon: GitBranch },
+    { href: '/commerce', label: 'Inscripciones', icon: CreditCard },
+    { href: '/erp', label: 'Aula y notas', icon: BookOpen },
   ];
 
-  const progressNavItems = [
-    { href: '/progress', label: 'Progreso & Kardex', icon: BarChart3 },
-    { href: '/profile', label: 'Perfil & Certificados', icon: ShieldCheck },
-    { href: '/verify', label: 'Verificador SHA-256', icon: Sparkles },
-    { href: '/analytics', label: 'Analítica Ejecutiva', icon: Activity },
+  const progressNavItems: NavItem[] = [
+    { href: '/progress', label: 'Mi progreso', icon: BarChart3 },
+    { href: '/profile', label: 'Mi perfil', icon: UserCheck },
+    { href: '/verify', label: 'Certificados', icon: Sparkles },
+    ...(canViewAnalytics
+      ? [{ href: '/analytics', label: 'Analítica', icon: Activity }]
+      : []),
+    { href: '/help', label: 'Centro de ayuda', icon: HelpCircle },
   ];
+
+  const adminNavItems: NavItem[] = isSuperAdmin
+    ? [
+        { href: '/admin/users', label: 'Usuarios y roles', icon: Users },
+        { href: '/settings', label: 'Identidad y tema', icon: Palette },
+      ]
+    : [];
 
   const commandActions = [
-    { label: 'Ir a Inicio y Explorador de Facultades', href: '/', tag: 'Navegación' },
-    { label: 'Explorar Malla Curricular y Grafo de Prerrequisitos (DAG)', href: '/paths', tag: 'Catálogo Nivel 1' },
-    { label: 'Abrir Checkout de Cohortes, Cupones y Tesorería (2027-I)', href: '/commerce', tag: 'Comercio Nivel 2' },
-    { label: 'Abrir Simulador de Notas Ponderadas (ERP)', href: '/erp', tag: 'Académico ERP' },
-    { label: 'Consultar Mi Progreso Semanal y Ranking', href: '/progress', tag: 'Gamificación' },
-    { label: 'Verificador Público de Certificados SHA-256 e Insignias', href: '/verify', tag: 'Certificados Nivel 4' },
-    { label: 'Centro de Comando y Analítica Ejecutiva en Tiempo Real', href: '/analytics', tag: 'Analytics Nivel 4' },
-    { label: 'Ver Expediente y Certificados SHA-256', href: '/profile', tag: 'Certificación' },
-    { label: 'Consola de Gobierno de Roles IAM (Super Admin)', href: '/admin/users', tag: 'IAM Nivel 0' },
-    { label: 'Iniciar Sesión / Cambiar Cuenta', href: '/login', tag: 'Seguridad' },
+    { label: 'Ir al inicio', href: '/', tag: 'Inicio' },
+    { label: 'Explorar rutas de estudio y materias', href: '/paths', tag: 'Programas' },
+    { label: 'Inscripciones, secciones y pagos', href: '/commerce', tag: 'Inscripciones' },
+    { label: 'Abrir aula virtual y registro de notas', href: '/erp', tag: 'Académico' },
+    { label: 'Consultar mi progreso y asistencia', href: '/progress', tag: 'Progreso' },
+    { label: 'Ver mi perfil y récord académico', href: '/profile', tag: 'Perfil' },
+    { label: 'Verificar certificados emitidos', href: '/verify', tag: 'Certificados' },
+    ...(canViewAnalytics
+      ? [{ label: 'Consultar analítica académica', href: '/analytics', tag: 'Analítica' }]
+      : []),
+    ...(isSuperAdmin
+      ? [
+          {
+            label: 'Gestionar usuarios y roles',
+            href: '/admin/users',
+            tag: 'Administración',
+          },
+          {
+            label: 'Configurar identidad y tema institucional',
+            href: '/settings',
+            tag: 'Institución',
+          },
+        ]
+      : []),
+    { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
+    { label: 'Iniciar sesión o cambiar de cuenta', href: '/login', tag: 'Cuenta' },
   ].filter((item) => item.label.toLowerCase().includes(cmdQuery.trim().toLowerCase()));
 
   return (
-    <div className="h-dvh w-full flex flex-col md:flex-row overflow-hidden ambient-alabaster text-[#090B0F]">
+    <div
+      className={`h-dvh w-full flex flex-col md:flex-row overflow-hidden bg-style-${institutionSettings.backgroundStyle} text-[var(--nexus-ink)]`}
+    >
       {/* ===================================================================== */}
       {/* 1. SIDEBAR FROSTED PORCELAIN + DRAWER ACOPLADO RELATIVO               */}
       {/* ===================================================================== */}
       <div className="relative flex shrink-0 z-30">
         <aside
-          className={`hidden md:flex flex-col justify-between h-dvh bg-white/75 backdrop-blur-2xl border-r border-slate-900/[0.08] transition-all duration-300 ease-out shrink-0 ${
+          className={`hidden md:flex flex-col justify-between h-dvh bg-[var(--nexus-surface)]/85 backdrop-blur-2xl border-r border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] transition-all duration-300 ease-out shrink-0 ${
             isRail ? 'w-16' : 'w-68'
           }`}
         >
-          <div className="p-3.5 space-y-5">
+          <div className="p-3.5 space-y-5 overflow-y-auto">
             {/* Cabecera de Marca + Botón Colapsar */}
-            <div className="flex items-center justify-between px-1">
-              <Link href="/" className="flex items-center gap-2.5 overflow-hidden group">
-                <div className="w-8 h-8 rounded-xl bg-[#090B0F] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(9,11,15,0.22)] group-hover:scale-105 transition">
-                  <Layers className="w-4 h-4 text-white" strokeWidth={2.2} />
-                </div>
+            <div className="flex items-center justify-between px-1 gap-2">
+              <Link href="/" className="flex items-center gap-2.5 overflow-hidden min-w-0 group">
+                {institutionSettings.logoUrl ? (
+                  <img
+                    src={institutionSettings.logoUrl}
+                    alt={institutionSettings.institutionName}
+                    className="w-8 h-8 rounded-xl object-cover shrink-0 border border-[var(--nexus-ink)]/10 group-hover:scale-105 transition"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(9,11,15,0.22)] group-hover:scale-105 transition">
+                    <Layers className="w-4 h-4 text-[var(--nexus-surface)]" strokeWidth={2.2} />
+                  </div>
+                )}
                 {!isRail && (
-                  <div className="flex flex-col">
-                    <span className="text-[#090B0F] font-bold tracking-[0.14em] text-sm leading-none">
-                      NEXUS
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[var(--nexus-ink)] font-bold tracking-tight text-sm leading-none truncate">
+                      {institutionSettings.institutionName}
                     </span>
-                    <span className="text-[10px] text-slate-500 tracking-widest uppercase mt-0.5 font-medium">
-                      Academy · ERP
+                    <span className="text-[10px] text-[var(--nexus-ink)]/60 mt-1 font-medium truncate">
+                      {institutionSettings.institutionTagline}
                     </span>
                   </div>
                 )}
               </Link>
               <button
                 onClick={() => setIsRail((prev) => !prev)}
-                className="text-slate-500 hover:text-[#090B0F] p-1.5 rounded-lg border border-transparent hover:border-slate-900/10 hover:bg-slate-900/[0.04] transition"
-                title={isRail ? 'Expandir barra lateral' : 'Colapsar a Icon Rail'}
+                className="text-[var(--nexus-ink)]/60 hover:text-[var(--nexus-ink)] p-1.5 rounded-lg border border-transparent hover:border-[var(--nexus-ink)]/10 hover:bg-[var(--nexus-ink)]/[0.05] transition shrink-0 cursor-pointer"
+                title={isRail ? 'Expandir barra lateral' : 'Contraer barra lateral'}
+                aria-label={isRail ? 'Expandir barra lateral' : 'Contraer barra lateral'}
               >
                 {isRail ? (
                   <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
@@ -232,27 +314,14 @@ export function NexusAppShell({
                     key={item.href}
                     href={item.href}
                     onClick={() => setIsDrawerOpen(false)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-all duration-200 ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all duration-200 ${
                       isActive
                         ? 'nav-active-obsidian'
-                        : 'text-slate-600 hover:text-[#090B0F] hover:bg-slate-900/[0.04]'
+                        : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                      {!isRail && <span className="truncate">{item.label}</span>}
-                    </div>
-                    {!isRail && item.badge && (
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono whitespace-nowrap shrink-0 ${
-                          isActive
-                            ? 'bg-white/15 text-white'
-                            : 'bg-slate-900/[0.05] text-slate-600 border border-slate-900/[0.08]'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
+                    <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    {!isRail && <span className="truncate">{item.label}</span>}
                   </Link>
                 );
               })}
@@ -263,14 +332,14 @@ export function NexusAppShell({
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 cursor-pointer ${
                   isDrawerOpen
                     ? 'nav-active-obsidian'
-                    : 'text-slate-600 hover:text-[#090B0F] hover:bg-slate-900/[0.04]'
+                    : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative shrink-0">
                     <Bell className="w-4 h-4" strokeWidth={1.75} />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500 animate-pulse-amber" />
+                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--nexus-accent)] animate-pulse-amber" />
                     )}
                   </div>
                   {!isRail && <span className="truncate">Notificaciones</span>}
@@ -279,8 +348,8 @@ export function NexusAppShell({
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold font-mono whitespace-nowrap shrink-0 ${
                       isDrawerOpen
-                        ? 'bg-white text-[#090B0F]'
-                        : 'bg-[#090B0F] text-white'
+                        ? 'bg-[var(--nexus-surface)] text-[var(--nexus-ink)]'
+                        : 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
                     }`}
                   >
                     {unreadCount}
@@ -289,11 +358,11 @@ export function NexusAppShell({
               </button>
             </nav>
 
-            {/* Sección: TU PROGRESO & KARDEX */}
-            <div className="pt-2.5 space-y-1 border-t border-slate-900/[0.07]">
+            {/* Sección: Seguimiento académico */}
+            <div className="pt-2.5 space-y-1 border-t border-[var(--nexus-ink)]/10">
               {!isRail && (
-                <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-slate-400">
-                  Tu Progreso & Kardex
+                <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
+                  Seguimiento
                 </div>
               )}
               {progressNavItems.map((item) => {
@@ -307,7 +376,7 @@ export function NexusAppShell({
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                       isActive
                         ? 'nav-active-obsidian'
-                        : 'text-slate-600 hover:text-[#090B0F] hover:bg-slate-900/[0.04]'
+                        : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
@@ -315,54 +384,62 @@ export function NexusAppShell({
                   </Link>
                 );
               })}
-
-              {/* Consola IAM */}
-              <Link
-                href="/admin/users"
-                onClick={() => setIsDrawerOpen(false)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
-                  pathname.startsWith('/admin')
-                    ? 'nav-active-obsidian'
-                    : 'text-slate-600 hover:text-[#090B0F] hover:bg-slate-900/[0.04]'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Users className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                  {!isRail && <span className="truncate">Gobierno IAM</span>}
-                </div>
-                {!isRail && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono whitespace-nowrap shrink-0 ${
-                      pathname.startsWith('/admin')
-                        ? 'bg-white/15 text-white'
-                        : 'bg-amber-500/10 text-amber-700 border border-amber-500/25'
-                    }`}
-                  >
-                    RBAC
-                  </span>
-                )}
-              </Link>
             </div>
+
+            {/* Sección: Gestión institucional */}
+            {adminNavItems.length > 0 && (
+              <div className="pt-2.5 space-y-1 border-t border-[var(--nexus-ink)]/10">
+                {!isRail && (
+                  <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
+                    Administración
+                  </div>
+                )}
+                {adminNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    item.href === '/admin/users'
+                      ? pathname.startsWith('/admin')
+                      : pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setIsDrawerOpen(false)}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
+                        isActive
+                          ? 'nav-active-obsidian'
+                          : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      {!isRail && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Tarjeta Inferior Institucional */}
           {!isRail && (
-            <div className="p-3.5 space-y-3">
-              <div className="p-3.5 rounded-2xl bg-gradient-to-b from-white to-slate-50/90 border border-slate-900/[0.08] shadow-sm space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#090B0F]">
-                  <Building2 className="w-4 h-4 text-amber-600 shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">Rol: {roleSummary.label}</span>
+            <div className="p-3.5 space-y-3 shrink-0">
+              <div className="p-3.5 rounded-2xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/10 shadow-sm space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
+                  <Building2 className="w-4 h-4 text-[var(--nexus-accent)] shrink-0" strokeWidth={1.75} />
+                  <span className="truncate">Rol: {roleDisplay.label}</span>
                 </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  {roleSummary.description}
+                <p className="text-[11px] text-[var(--nexus-ink)]/65 leading-relaxed">
+                  {roleDisplay.description}
                 </p>
-                <Link
-                  href="/admin/users"
-                  className="w-full py-1.5 px-3 rounded-xl bg-slate-900/[0.05] hover:bg-[#090B0F] hover:text-white border border-slate-900/[0.08] text-xs text-[#090B0F] font-semibold flex items-center justify-center gap-1.5 transition"
-                >
-                  <span>Gestionar Roles IAM</span>
-                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
-                </Link>
+                {isSuperAdmin && (
+                  <Link
+                    href="/admin/users"
+                    className="w-full py-1.5 px-3 rounded-xl bg-[var(--nexus-ink)]/[0.06] hover:bg-[var(--nexus-ink)] hover:text-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)] font-semibold flex items-center justify-center gap-1.5 transition"
+                  >
+                    <span>Usuarios y roles</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                  </Link>
+                )}
               </div>
             </div>
           )}
@@ -370,19 +447,19 @@ export function NexusAppShell({
 
         {/* DRAWER CONTEXTUAL ACOPLADO RELATIVO */}
         {isDrawerOpen && (
-          <div className="fixed inset-0 md:absolute md:inset-y-0 md:left-full md:w-88 lg:w-96 bg-white/92 backdrop-blur-2xl border-r border-slate-900/10 z-50 flex flex-col shadow-[24px_0_60px_rgba(15,23,42,0.14)] animate-reveal">
-            <div className="p-4 border-b border-slate-900/[0.08] space-y-3">
+          <div className="fixed inset-0 md:absolute md:inset-y-0 md:left-full md:w-88 lg:w-96 bg-[var(--nexus-surface)]/95 backdrop-blur-2xl border-r border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] z-50 flex flex-col shadow-[24px_0_60px_rgba(15,23,42,0.18)] animate-reveal">
+            <div className="p-4 border-b border-[var(--nexus-ink)]/10 space-y-3">
               <div className="flex items-center justify-between">
                 <button
                   onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-2 text-sm font-bold text-[#090B0F] hover:text-slate-600 transition"
+                  className="flex items-center gap-2 text-sm font-bold text-[var(--nexus-ink)] hover:opacity-75 transition cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" strokeWidth={2} />
                   <span>Notificaciones</span>
                 </button>
                 <button
                   onClick={handleMarkAllRead}
-                  className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#090B0F] px-2.5 py-1 rounded-lg hover:bg-slate-900/[0.05] transition"
+                  className="flex items-center gap-1.5 text-xs text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] px-2.5 py-1 rounded-lg hover:bg-[var(--nexus-ink)]/[0.05] transition cursor-pointer"
                 >
                   <CheckCheck className="w-4 h-4" strokeWidth={1.75} />
                   <span>Leer todas</span>
@@ -393,8 +470,8 @@ export function NexusAppShell({
                 {(
                   [
                     { key: 'all', label: 'Todas' },
-                    { key: 'academic', label: 'Académico ERP' },
-                    { key: 'launch', label: 'Lanzamientos' },
+                    { key: 'academic', label: 'Académico' },
+                    { key: 'launch', label: 'Novedades' },
                     { key: 'system', label: 'Sistema' },
                   ] as const
                 ).map((pill) => (
@@ -404,8 +481,8 @@ export function NexusAppShell({
                     onClick={() => setNotifFilter(pill.key)}
                     className={`px-2.5 py-1.5 text-[11px] leading-none rounded-full transition cursor-pointer ${
                       notifFilter === pill.key
-                        ? 'bg-[#090B0F] text-white font-semibold shadow-sm'
-                        : 'bg-slate-100 text-slate-600 border border-slate-900/[0.08] hover:border-slate-900/20'
+                        ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-semibold shadow-sm'
+                        : 'bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25'
                     }`}
                   >
                     {pill.label}
@@ -414,11 +491,11 @@ export function NexusAppShell({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-900/[0.06] p-2">
+            <div className="flex-1 overflow-y-auto divide-y divide-[var(--nexus-ink)]/10 p-2">
               {filteredNotifications.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
-                  <Bell className="w-6 h-6 text-slate-300" strokeWidth={1.5} />
-                  <p className="text-xs font-medium text-slate-500">
+                <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[var(--nexus-ink)]/50 space-y-2">
+                  <Bell className="w-6 h-6 opacity-50" strokeWidth={1.5} />
+                  <p className="text-xs font-medium text-[var(--nexus-ink)]/65">
                     Sin notificaciones nuevas
                   </p>
                 </div>
@@ -427,25 +504,27 @@ export function NexusAppShell({
                   <div
                     key={item.id}
                     onClick={() => handleNotificationClick(item)}
-                    className="p-3 rounded-xl hover:bg-slate-900/[0.04] transition flex items-start gap-3 cursor-pointer"
+                    className="p-3 rounded-xl hover:bg-[var(--nexus-ink)]/[0.04] transition flex items-start gap-3 cursor-pointer"
                   >
-                    <div className="w-8 h-8 rounded-xl bg-slate-900/[0.05] border border-slate-900/10 flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-4 h-4 text-[#090B0F]" strokeWidth={1.75} />
+                    <div className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)]/[0.06] border border-[var(--nexus-ink)]/10 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
                     </div>
                     <div className="flex-1 space-y-1 min-w-0">
-                      <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-900/[0.06] text-[#090B0F]">
+                      <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/[0.07] text-[var(--nexus-ink)]">
                         {item.tag}
                       </span>
-                      <p className="text-xs text-slate-700 leading-snug">{item.title}</p>
+                      <p className="text-xs text-[var(--nexus-ink)]/90 leading-snug">{item.title}</p>
                       {item.body && (
-                        <p className="text-[11px] text-slate-500 leading-snug">{item.body}</p>
+                        <p className="text-[11px] text-[var(--nexus-ink)]/65 leading-snug">
+                          {item.body}
+                        </p>
                       )}
-                      <span className="text-[11px] text-slate-400 block">
+                      <span className="text-[11px] text-[var(--nexus-ink)]/50 block">
                         {formatNotificationTime(item.createdAt)}
                       </span>
                     </div>
                     {!item.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-amber-500 mt-1.5 shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[var(--nexus-accent)] mt-1.5 shrink-0" />
                     )}
                   </div>
                 ))
@@ -459,18 +538,18 @@ export function NexusAppShell({
       {/* 2. WORKSPACE PRINCIPAL CON PÍLDORA TOPBAR ESTILO AETHER               */}
       {/* ===================================================================== */}
       <div className="@container/workspace flex-1 flex flex-col h-dvh min-w-0 overflow-hidden">
-        <header className="h-16 px-4 sm:px-6 border-b border-slate-900/[0.06] bg-white/60 backdrop-blur-xl flex items-center justify-between gap-3 shrink-0 z-20">
+        <header className="h-16 px-4 sm:px-6 border-b border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/85 backdrop-blur-xl text-[var(--nexus-ink)] flex items-center justify-between gap-3 shrink-0 z-20">
           {/* Píldora Omnibox Search */}
           <button
             onClick={() => setIsCmdOpen(true)}
-            className="relative flex-1 max-w-md bg-white/85 hover:bg-white text-left text-xs text-slate-500 pl-9 pr-14 py-2.5 rounded-full border border-slate-900/10 hover:border-slate-900/25 shadow-xs transition flex items-center cursor-pointer"
+            className="relative flex-1 max-w-md bg-[var(--nexus-bg)]/75 hover:bg-[var(--nexus-surface)] text-left text-xs text-[var(--nexus-ink)]/65 pl-9 pr-14 py-2.5 rounded-full border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 shadow-xs transition flex items-center cursor-pointer"
           >
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2"
               strokeWidth={1.75}
             />
-            <span className="truncate">Explorar rutas, cursos o comandos...</span>
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 px-1.5 py-0.5 rounded-full bg-slate-100 border border-slate-900/10">
+            <span className="truncate">Buscar rutas, cursos o secciones...</span>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--nexus-ink)]/65 px-1.5 py-0.5 rounded-full bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10">
               ⌘K
             </span>
           </button>
@@ -478,57 +557,83 @@ export function NexusAppShell({
           {/* Barra Derecha: Racha Ámbar + Perfil Obsidiana */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 border border-slate-900/10 text-xs shadow-xs"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nexus-bg)]/75 border border-[var(--nexus-ink)]/10 text-xs shadow-xs"
               title="Racha activa de estudio"
             >
-              <Rocket className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.75} />
-              <span className="font-mono font-bold text-[#090B0F]">{user.streakDays}</span>
+              <Rocket className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+              <span className="font-mono font-bold text-[var(--nexus-ink)]">{user.streakDays}</span>
             </div>
 
-            {/* Conmutador Interactivo de Rol RBAC */}
+            {/* Menú de Perfil y Rol */}
             <div className="relative">
               <button
                 onClick={() => setIsRoleMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#090B0F] hover:bg-[#161B24] text-white shadow-[0_6px_18px_rgba(9,11,15,0.22)] transition cursor-pointer"
+                className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[var(--nexus-ink)] hover:opacity-90 text-[var(--nexus-surface)] shadow-[0_6px_18px_rgba(9,11,15,0.22)] transition cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-full bg-white/15 border border-white/25 flex items-center justify-center text-[11px] font-bold text-white">
+                <div className="w-7 h-7 rounded-full bg-[var(--nexus-surface)]/15 border border-[var(--nexus-surface)]/25 flex items-center justify-center text-[11px] font-bold text-[var(--nexus-surface)]">
                   {getInitials(user.fullName)}
                 </div>
-                <span className="hidden sm:inline text-xs font-mono font-semibold text-slate-100">
-                  {user.xpTotal.toLocaleString('en-US')} pts
+                <span className="hidden sm:inline text-xs font-mono font-semibold text-[var(--nexus-surface)]">
+                  {user.xpTotal.toLocaleString('es-VE')} pts
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.75} />
+                <ChevronDown
+                  className="w-3.5 h-3.5 text-[var(--nexus-surface)]/75"
+                  strokeWidth={1.75}
+                />
               </button>
 
               {isRoleMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white/95 backdrop-blur-2xl border border-slate-900/10 shadow-[0_24px_50px_rgba(15,23,42,0.16)] p-2 z-50 space-y-1 animate-reveal">
-                  <div className="px-3 py-2 border-b border-slate-900/[0.08]">
-                    <p className="text-xs font-bold text-[#090B0F] truncate">{user.fullName}</p>
-                    <p className="text-[11px] text-slate-500 font-mono truncate">@{user.username}</p>
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-[var(--nexus-surface)]/95 backdrop-blur-2xl border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] shadow-[0_24px_50px_rgba(15,23,42,0.18)] p-2 z-50 space-y-1 animate-reveal">
+                  <div className="px-3 py-2 border-b border-[var(--nexus-ink)]/10">
+                    <p className="text-xs font-bold text-[var(--nexus-ink)] truncate">
+                      {user.fullName}
+                    </p>
+                    <p className="text-[11px] text-[var(--nexus-ink)]/60 font-mono truncate">
+                      @{user.username}
+                    </p>
                   </div>
                   <div className="px-3 py-2 flex items-center justify-between text-xs">
-                    <span className="text-slate-500">Rol Verificado</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#090B0F] text-white text-[10px] font-mono uppercase">
-                      {user.role}
+                    <span className="text-[var(--nexus-ink)]/65">Rol actual</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[10px] font-medium">
+                      {roleDisplay.label}
                     </span>
                   </div>
-                  <div className="pt-1 border-t border-slate-900/[0.08] space-y-0.5">
+                  <div className="pt-1 border-t border-[var(--nexus-ink)]/10 space-y-0.5">
                     <Link
                       href="/profile"
                       onClick={() => setIsRoleMenuOpen(false)}
-                      className="w-full px-3 py-2 rounded-xl text-xs text-slate-700 hover:text-[#090B0F] hover:bg-slate-900/[0.05] flex items-center gap-2 transition"
+                      className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>Mi Expediente y Perfil</span>
+                      <UserCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Mi perfil y récord</span>
                     </Link>
                     <Link
-                      href="/login"
+                      href="/help"
                       onClick={() => setIsRoleMenuOpen(false)}
-                      className="w-full px-3 py-2 rounded-xl text-xs text-slate-600 hover:text-[#090B0F] hover:bg-slate-900/[0.05] flex items-center gap-2 transition"
+                      className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
                     >
-                      <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>Cambiar de Cuenta (/login)</span>
+                      <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Centro de ayuda</span>
                     </Link>
+                    {isSuperAdmin && (
+                      <Link
+                        href="/settings"
+                        onClick={() => setIsRoleMenuOpen(false)}
+                        className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
+                      >
+                        <Palette className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>Identidad y tema</span>
+                      </Link>
+                    )}
+                    <form action={signOutAction}>
+                      <button
+                        type="submit"
+                        className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition cursor-pointer text-left"
+                      >
+                        <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                        <span>Cerrar sesión</span>
+                      </button>
+                    </form>
                   </div>
                 </div>
               )}
@@ -542,11 +647,11 @@ export function NexusAppShell({
         </main>
 
         {/* BOTTOM NAVIGATION DOCK PARA MÓVIL */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-white/90 backdrop-blur-xl border-t border-slate-900/10 flex items-center justify-around px-2 z-40">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-[var(--nexus-surface)]/85 backdrop-blur-xl border-t border-[var(--nexus-ink)]/10 flex items-center justify-around px-2 z-40">
           <Link
             href="/"
             className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/' ? 'text-[#090B0F] font-bold' : 'text-slate-500'
+              pathname === '/' ? 'text-[var(--nexus-ink)] font-bold' : 'text-[var(--nexus-ink)]/55'
             }`}
           >
             <Home className="w-4 h-4" strokeWidth={1.75} />
@@ -555,16 +660,20 @@ export function NexusAppShell({
           <Link
             href="/erp"
             className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/erp' ? 'text-[#090B0F] font-bold' : 'text-slate-500'
+              pathname === '/erp'
+                ? 'text-[var(--nexus-ink)] font-bold'
+                : 'text-[var(--nexus-ink)]/55'
             }`}
           >
             <BookOpen className="w-4 h-4" strokeWidth={1.75} />
-            <span>ERP</span>
+            <span>Aula</span>
           </Link>
           <Link
             href="/progress"
             className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/progress' ? 'text-[#090B0F] font-bold' : 'text-slate-500'
+              pathname === '/progress'
+                ? 'text-[var(--nexus-ink)] font-bold'
+                : 'text-[var(--nexus-ink)]/55'
             }`}
           >
             <BarChart3 className="w-4 h-4" strokeWidth={1.75} />
@@ -572,7 +681,7 @@ export function NexusAppShell({
           </Link>
           <button
             onClick={() => setIsDrawerOpen((prev) => !prev)}
-            className="flex flex-col items-center gap-1 text-[11px] text-slate-500 hover:text-[#090B0F] py-1 px-3"
+            className="flex flex-col items-center gap-1 text-[11px] text-[var(--nexus-ink)]/55 hover:text-[var(--nexus-ink)] py-1 px-3 cursor-pointer"
           >
             <Bell className="w-4 h-4" strokeWidth={1.75} />
             <span>Alertas</span>
@@ -580,10 +689,12 @@ export function NexusAppShell({
           <Link
             href="/profile"
             className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/profile' ? 'text-[#090B0F] font-bold' : 'text-slate-500'
+              pathname === '/profile'
+                ? 'text-[var(--nexus-ink)] font-bold'
+                : 'text-[var(--nexus-ink)]/55'
             }`}
           >
-            <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
+            <UserCheck className="w-4 h-4" strokeWidth={1.75} />
             <span>Perfil</span>
           </Link>
         </nav>
@@ -597,42 +708,57 @@ export function NexusAppShell({
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsCmdOpen(false);
           }}
-          className="fixed inset-0 bg-slate-900/35 backdrop-blur-sm z-50 flex items-start justify-center pt-20 px-4"
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-start justify-center pt-20 px-4"
         >
-          <div className="w-full max-w-lg rounded-2xl bg-white/95 backdrop-blur-2xl border border-slate-900/15 shadow-[0_30px_80px_rgba(15,23,42,0.22)] overflow-hidden animate-reveal">
-            <div className="p-3.5 border-b border-slate-900/[0.08] flex items-center gap-3">
-              <Command className="w-4 h-4 text-slate-500 shrink-0" strokeWidth={1.75} />
+          <div className="w-full max-w-lg rounded-2xl bg-[var(--nexus-surface)]/95 backdrop-blur-2xl border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)] shadow-[0_30px_80px_rgba(15,23,42,0.22)] overflow-hidden animate-reveal">
+            <div className="p-3.5 border-b border-[var(--nexus-ink)]/10 flex items-center gap-3">
+              <Command className="w-4 h-4 text-[var(--nexus-ink)]/55 shrink-0" strokeWidth={1.75} />
               <input
                 autoFocus
                 value={cmdQuery}
                 onChange={(e) => setCmdQuery(e.target.value)}
                 type="text"
-                placeholder="Salta a una vista, facultad o módulo del ERP..."
-                className="w-full bg-transparent text-xs text-[#090B0F] placeholder-slate-400 focus:outline-none"
+                placeholder="Ir a una vista, programa o herramienta..."
+                className="w-full bg-transparent text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 focus:outline-none"
               />
               <button
                 onClick={() => setIsCmdOpen(false)}
-                className="text-[10px] font-mono text-slate-500 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-900/10"
+                className="text-[10px] font-mono text-[var(--nexus-ink)]/65 px-2 py-0.5 rounded-md bg-[var(--nexus-bg)] border border-[var(--nexus-ink)]/10 cursor-pointer"
               >
                 ESC
               </button>
             </div>
             <div className="p-2 space-y-1 text-xs max-h-72 overflow-y-auto">
-              {commandActions.map((act) => (
-                <button
-                  key={act.href}
-                  onClick={() => {
-                    setIsCmdOpen(false);
-                    router.push(act.href);
-                  }}
-                  className="w-full p-2.5 rounded-xl hover:bg-slate-900/[0.05] flex items-center justify-between text-slate-700 hover:text-[#090B0F] transition cursor-pointer"
-                >
-                  <span className="font-medium">{act.label}</span>
-                  <span className="font-mono text-[10px] text-slate-500 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-900/[0.06]">
-                    {act.tag}
-                  </span>
-                </button>
-              ))}
+              {commandActions.length === 0 ? (
+                <div className="p-4 text-center space-y-2">
+                  <p className="text-xs text-[var(--nexus-ink)]/60">
+                    No hay coincidencias para &ldquo;{cmdQuery}&rdquo;.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCmdQuery('')}
+                    className="btn-glass px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer"
+                  >
+                    Limpiar búsqueda
+                  </button>
+                </div>
+              ) : (
+                commandActions.map((act) => (
+                  <button
+                    key={act.href}
+                    onClick={() => {
+                      setIsCmdOpen(false);
+                      router.push(act.href);
+                    }}
+                    className="w-full p-2.5 rounded-xl hover:bg-[var(--nexus-ink)]/[0.06] flex items-center justify-between text-[var(--nexus-ink)]/85 hover:text-[var(--nexus-ink)] transition cursor-pointer"
+                  >
+                    <span className="font-medium text-left">{act.label}</span>
+                    <span className="font-mono text-[10px] text-[var(--nexus-ink)]/65 px-2 py-0.5 rounded-md bg-[var(--nexus-bg)] border border-[var(--nexus-ink)]/10 shrink-0">
+                      {act.tag}
+                    </span>
+                  </button>
+                ))
+              )}
             </div>
           </div>
         </div>

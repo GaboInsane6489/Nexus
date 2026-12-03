@@ -28,6 +28,7 @@ export {
   assignUserRoleAction,
   signInWithPasswordAction,
   registerStudentAccountAction,
+  signOutAction,
 } from './presentation/actions';
 export { ProfileViewClient } from './presentation/components/ProfileViewClient';
 export { AdminUsersConsoleClient } from './presentation/components/AdminUsersConsoleClient';

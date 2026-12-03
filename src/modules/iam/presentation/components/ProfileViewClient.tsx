@@ -142,43 +142,45 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
       {/* Datos Principales */}
       <div className="px-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-serif text-2xl sm:text-3xl text-[#090B0F] tracking-tight">
+          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
             {profile.fullName}
           </h1>
           {recruiterPreview ? (
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-semibold text-emerald-800 inline-flex items-center gap-1">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50/95 border border-emerald-600/25 text-[11px] font-semibold text-emerald-900 inline-flex items-center gap-1">
               <ShieldCheck className="w-3 h-3" strokeWidth={2} />
               Vista pública verificable
             </span>
           ) : (
-            <span className="px-2.5 py-0.5 rounded-full bg-slate-900/[0.06] border border-slate-900/10 text-[11px] font-mono text-slate-700">
-              DNI/ID: {profile.documentId ?? 'Sin registrar'}
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-mono text-[var(--nexus-ink)]">
+              C.I.: {profile.documentId ?? 'Sin cédula'}
             </span>
           )}
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[var(--nexus-ink)]/70">
           Estudiante desde {new Date(profile.createdAt).getFullYear()} ·{' '}
-          <span className="text-[#090B0F] font-mono font-semibold">@{profile.username}</span> · Zona horaria:{' '}
+          <span className="text-[var(--nexus-ink)] font-mono font-semibold">@{profile.username}</span> · Zona horaria:{' '}
           {profile.timezone}
         </p>
         {profile.bio && (
-          <p className="text-xs text-slate-600 max-w-2xl leading-relaxed pt-1">{profile.bio}</p>
+          <p className="text-xs text-[var(--nexus-ink)]/70 max-w-2xl leading-relaxed pt-1">{profile.bio}</p>
         )}
 
         <div className="pt-1 flex items-center gap-4">
           <button
             onClick={handleToggleRecruiterPreview}
-            className="text-xs text-slate-600 hover:text-[#090B0F] inline-flex items-center gap-1.5 transition cursor-pointer"
+            className="text-xs text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] inline-flex items-center gap-1.5 transition cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span className="underline underline-offset-4">
               {recruiterPreview
-                ? 'Volver a vista de propietario'
-                : 'Ver como visitante / reclutador'}
+                ? 'Volver a vista privada'
+                : 'Ver como visitante'}
             </span>
           </button>
           {feedbackMsg && (
-            <span className="text-xs text-emerald-700 font-semibold">{feedbackMsg}</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50/95 border border-emerald-600/25 text-xs text-emerald-900 font-semibold">
+              {feedbackMsg}
+            </span>
           )}
         </div>
       </div>
@@ -188,66 +190,68 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
           onSubmit={handleSaveProfile}
           className="card-glass rounded-3xl p-5 sm:p-6 space-y-4 animate-reveal"
         >
-          <div className="flex items-center justify-between border-b border-slate-900/10 pb-3">
+          <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3">
             <div>
-              <h3 className="text-sm font-bold text-[#090B0F]">
-                Editar Expediente Personal e Identidad para Certificados
+              <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+                Editar datos personales
               </h3>
-              <p className="text-xs text-slate-500">
-                Tu nombre completo y documento se utilizan en la firma SHA-256 de tus certificados.
+              <p className="text-xs text-[var(--nexus-ink)]/70">
+                Tu nombre completo y cédula de identidad aparecen en tus certificados verificables.
               </p>
             </div>
             <button
               type="button"
+              aria-label="Cerrar formulario"
               onClick={() => setIsEditing(false)}
-              className="text-slate-400 hover:text-[#090B0F] p-1"
+              className="text-[var(--nexus-ink)]/60 hover:text-[var(--nexus-ink)] p-1"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-700">
+            <div className="p-3 rounded-xl bg-red-50/95 border border-red-500/30 text-xs text-red-800">
               {errorMsg}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1.5">
-              <label className="text-slate-700 font-semibold block">Nombre Completo Oficial</label>
+              <label className="text-[var(--nexus-ink)] font-semibold block">Nombre completo</label>
               <input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                className="w-full bg-white text-[#090B0F] px-3.5 py-2.5 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                className="w-full bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] px-3.5 py-2.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-slate-700 font-semibold block">Usuario Público (@handle)</label>
+              <label className="text-[var(--nexus-ink)] font-semibold block">Nombre de usuario</label>
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
-                className="w-full bg-white text-[#090B0F] font-mono px-3.5 py-2.5 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                className="w-full bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] font-mono px-3.5 py-2.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-slate-700 font-semibold block">
-                Documento de Identidad / Matrícula
+              <label className="text-[var(--nexus-ink)] font-semibold block">
+                Cédula de Identidad (C.I.)
               </label>
               <input
                 value={documentId}
                 onChange={(e) => setDocumentId(e.target.value)}
+                placeholder="V-24.518.920"
                 required
-                className="w-full bg-white text-[#090B0F] font-mono px-3.5 py-2.5 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                className="w-full bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] font-mono px-3.5 py-2.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-slate-700 font-semibold block">Zona Horaria</label>
+              <label className="text-[var(--nexus-ink)] font-semibold block">Zona horaria</label>
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="w-full bg-white text-[#090B0F] px-3.5 py-2.5 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                className="w-full bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] px-3.5 py-2.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
               >
                 <option value="America/Caracas">America/Caracas (GMT-4)</option>
                 <option value="America/Bogota">America/Bogota (GMT-5)</option>
@@ -256,12 +260,12 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
               </select>
             </div>
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="text-slate-700 font-semibold block">Biografía Profesional</label>
+              <label className="text-[var(--nexus-ink)] font-semibold block">Biografía profesional</label>
               <textarea
                 rows={2}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full bg-white text-[#090B0F] px-3.5 py-2 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                className="w-full bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] px-3.5 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
               />
             </div>
           </div>
@@ -272,40 +276,40 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
               disabled={isPending}
               className="btn-obsidian px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer"
             >
-              {isPending ? 'Guardando en IAM...' : 'Guardar Cambios'}
+              {isPending ? 'Guardando cambios...' : 'Guardar cambios'}
             </button>
           </div>
         </form>
       )}
 
       {/* Fila de 5 Indicadores */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 pt-2 border-t border-slate-900/10">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 pt-2 border-t border-[var(--nexus-ink)]/10">
         <div className="p-4 rounded-2xl card-glass">
-          <span className="text-2xl font-bold text-[#090B0F] font-mono">
+          <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
             {profile.verifiedCertificatesCount}
           </span>
-          <span className="text-xs text-slate-500 block mt-0.5">Certificados SHA-256</span>
+          <span className="text-xs text-[var(--nexus-ink)]/70 block mt-0.5">Certificados verificables</span>
         </div>
         <div className="p-4 rounded-2xl card-glass">
-          <span className="text-2xl font-bold text-[#090B0F] font-mono">
+          <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
             {profile.completedCoursesCount}
           </span>
-          <span className="text-xs text-slate-500 block mt-0.5">Cursos aprobados</span>
+          <span className="text-xs text-[var(--nexus-ink)]/70 block mt-0.5">Cursos aprobados</span>
         </div>
         <div className="p-4 rounded-2xl card-glass">
-          <span className="text-2xl font-bold text-[#090B0F] font-mono">{profile.weightedGpa}</span>
-          <span className="text-xs text-slate-500 block mt-0.5">Promedio General (ERP)</span>
+          <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">{profile.weightedGpa}</span>
+          <span className="text-xs text-[var(--nexus-ink)]/70 block mt-0.5">Récord académico</span>
         </div>
         <div className="p-4 rounded-2xl card-glass">
-          <span className="text-2xl font-bold text-[#090B0F] font-mono">{profile.streakDays}</span>
-          <span className="text-xs text-slate-500 block mt-0.5">Días en racha activa</span>
+          <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">{profile.streakDays}</span>
+          <span className="text-xs text-[var(--nexus-ink)]/70 block mt-0.5">Días en racha activa</span>
         </div>
         <div className="p-4 rounded-2xl card-glass col-span-2 sm:col-span-1">
-          <span className="text-2xl font-bold text-[#090B0F] font-mono">
-            {profile.xpTotal.toLocaleString('en-US')}
+          <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
+            {profile.xpTotal.toLocaleString('es-VE')}
           </span>
-          <span className="text-xs text-slate-500 block mt-0.5">
-            Puntos XP · Nivel {profile.currentLevel}
+          <span className="text-xs text-[var(--nexus-ink)]/70 block mt-0.5">
+            Puntos · Nivel {profile.currentLevel}
           </span>
         </div>
       </div>
@@ -313,25 +317,25 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
       {/* Vitrina de Certificados */}
       <div className="space-y-3.5 pt-2">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-xl text-[#090B0F] flex items-center gap-2">
-            <Award className="w-5 h-5 text-amber-600" strokeWidth={1.75} />
-            <span>Certificados Académicos Verificables (Nota + Asistencia ERP)</span>
+          <h2 className="font-serif text-xl text-[var(--nexus-ink)] flex items-center gap-2">
+            <Award className="w-5 h-5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+            <span>Certificados académicos verificables</span>
           </h2>
-          <span className="text-xs text-slate-500 hidden sm:inline">
-            Verificación pública instantánea para empresas
+          <span className="text-xs text-[var(--nexus-ink)]/70 hidden sm:inline">
+            Verificación pública para empresas e instituciones
           </span>
         </div>
 
         {certificates.length === 0 ? (
           <div className="card-glass rounded-2xl p-8 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-slate-900/[0.06] mx-auto flex items-center justify-center text-slate-600">
+            <div className="w-10 h-10 rounded-full bg-[var(--nexus-ink)]/10 mx-auto flex items-center justify-center text-[var(--nexus-ink)]/70">
               <Award className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <p className="text-sm font-semibold text-[#090B0F]">
-              Aún no hay certificados SHA-256 emitidos
+            <p className="text-sm font-semibold text-[var(--nexus-ink)]">
+              Aún no tienes certificados verificables emitidos
             </p>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Los certificados se generan automáticamente al aprobar nota mínima, asistencia mínima y cierre de acta en una cohorte.
+            <p className="text-xs text-[var(--nexus-ink)]/70 max-w-md mx-auto">
+              Los certificados se emiten al aprobar la calificación mínima, asistir a las clases requeridas y completar el cierre del acta.
             </p>
           </div>
         ) : (
@@ -340,39 +344,39 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
               <div key={cert.id} className="card-glass rounded-2xl p-5 flex flex-col justify-between space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="px-2 py-0.5 rounded-md bg-slate-900/[0.06] text-[#090B0F] font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] font-semibold">
                       {cert.verificationCode}
                     </span>
                     {cert.isRevoked ? (
-                      <span className="text-red-700 font-semibold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full bg-red-50/95 border border-red-500/25 text-red-800 font-semibold flex items-center gap-1">
                         <X className="w-3.5 h-3.5" strokeWidth={2} />
-                        REVOCADO
+                        Revocado
                       </span>
                     ) : (
-                      <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50/95 border border-emerald-600/25 text-emerald-900 font-semibold flex items-center gap-1">
                         <ShieldCheck className="w-3.5 h-3.5" strokeWidth={2} />
-                        VÁLIDO
+                        Válido
                       </span>
                     )}
                   </div>
-                  <h3 className="text-sm font-bold text-[#090B0F] leading-snug">{cert.courseTitle}</h3>
-                  <p className="text-[11px] text-slate-500 font-mono truncate">{cert.signatureHash}</p>
+                  <h3 className="text-sm font-bold text-[var(--nexus-ink)] leading-snug">{cert.courseTitle}</h3>
+                  <p className="text-[11px] text-[var(--nexus-ink)]/70">Sello digital de autenticidad</p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-900/[0.08] flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-[var(--nexus-ink)]/10 flex items-center justify-between text-xs">
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Dictamen ERP</span>
-                    <span className="text-[#090B0F] font-mono font-bold">
+                    <span className="text-[var(--nexus-ink)]/70 block text-[10px]">Resultado final</span>
+                    <span className="text-[var(--nexus-ink)] font-mono font-bold">
                       {cert.finalGrade.toFixed(1)} / 100 · {cert.attendancePct.toFixed(1)}%
                     </span>
                   </div>
                   <Link
                     href={`/verify/${cert.verificationCode}`}
-                    className="px-3 py-1.5 rounded-full bg-[#090B0F] hover:bg-slate-800 text-white font-semibold flex items-center gap-1.5 transition"
+                    className="px-3 py-1.5 rounded-full bg-[var(--nexus-ink)] hover:opacity-90 text-[var(--nexus-surface)] font-semibold flex items-center gap-1.5 transition"
                   >
                     <QrCode className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Verificar</span>
-                    <ExternalLink className="w-3 h-3 text-slate-300" />
+                    <ExternalLink className="w-3 h-3 text-[var(--nexus-surface)]/80" />
                   </Link>
                 </div>
               </div>

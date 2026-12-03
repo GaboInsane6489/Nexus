@@ -65,7 +65,7 @@ export async function validateCouponCodeAction(
       success: false,
       error: {
         code: 'COUPON_NOT_FOUND',
-        message: `El cupón '${parsed.data.code}' no existe o ha expirado en PostgreSQL.`,
+        message: `El cupón ${parsed.data.code} no existe o ha expirado.`,
       },
     };
   }

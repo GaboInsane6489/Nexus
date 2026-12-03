@@ -83,19 +83,19 @@ export function HomeExplorerClient({
   const heroSlides = [
     {
       eyebrow: activeTerm
-        ? `CONVOCATORIA ${activeTerm.code} · ARQUITECTURA EDUCATIVA`
-        : 'CATÁLOGO ACADÉMICO · ARQUITECTURA EDUCATIVA',
-      titleLine1: 'Forja tu',
-      titleLine2: 'Maestría Real',
+        ? `PERÍODO ${activeTerm.code} · INSCRIPCIONES ABIERTAS`
+        : 'CATÁLOGO ACADÉMICO · OFERTA VIGENTE',
+      titleLine1: 'Rutas de estudio',
+      titleLine2: 'con rigor académico',
       subtitle:
-        'Rutas curriculares con prerrequisitos DAG, control académico ERP ponderado y certificaciones verificables con firma SHA-256.',
+        'Planes curriculares con materias seriadas, seguimiento continuo de evaluaciones y certificados verificables al aprobar.',
     },
     {
-      eyebrow: 'INGENIERÍA Y PRECISIÓN ACADÉMICA',
-      titleLine1: 'Diseñado con',
-      titleLine2: 'Rigor y Ciencia',
+      eyebrow: 'SEGUIMIENTO CONTINUO DE CLASES',
+      titleLine1: 'Evaluación clara',
+      titleLine2: 'en cada sección',
       subtitle:
-        'Cada cohorte combina sesiones sincrónicas, libro de calificaciones transparente y progresión gamificada sin atajos.',
+        'Consulta tu asistencia, tus calificaciones ponderadas y el avance de cada materia desde un solo panel.',
     },
   ];
 
@@ -105,11 +105,9 @@ export function HomeExplorerClient({
     }, 5500);
 
     if (!activeTerm) {
-      setCountdown(null);
       return () => clearInterval(slideTimer);
     }
 
-    setCountdown(computeCountdown(activeTerm.endDate));
     const secTimer = setInterval(() => {
       setCountdown(computeCountdown(activeTerm.endDate));
     }, 1000);
@@ -160,7 +158,7 @@ export function HomeExplorerClient({
                 href="/paths"
                 className="btn-obsidian px-6 py-3 rounded-full text-xs font-semibold tracking-wide inline-flex items-center gap-2"
               >
-                <span>Explorar Malla DAG</span>
+                <span>Rutas de estudio</span>
                 <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
               </Link>
               <Link
@@ -168,12 +166,12 @@ export function HomeExplorerClient({
                 className="btn-glass px-6 py-3 rounded-full text-xs font-semibold tracking-wide inline-flex items-center gap-2"
               >
                 <span>
-                  {activeTerm ? `Cohortes ${activeTerm.code}` : 'Explorar Cohortes'}
+                  {activeTerm ? `Secciones ${activeTerm.code}` : 'Secciones abiertas'}
                 </span>
               </Link>
             </div>
 
-            {/* Countdown Real desde Academic Term en PostgreSQL */}
+            {/* Cuenta regresiva del período académico activo */}
             <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-mono text-slate-500">
               {!activeTerm ? (
                 <span className="px-3 py-1 rounded-full bg-white border border-slate-900/10 text-slate-600">
@@ -216,10 +214,10 @@ export function HomeExplorerClient({
               <div className="animate-float-slow relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-white/95 via-slate-100/70 to-slate-300/60 backdrop-blur-2xl border border-white shadow-[0_25px_60px_-10px_rgba(15,23,42,0.18),inset_0_2px_12px_rgba(255,255,255,0.95)] flex flex-col items-center justify-center text-center p-4">
                 <Award className="w-7 h-7 text-[#090B0F] mb-1.5" strokeWidth={1.5} />
                 <span className="font-serif text-lg text-[#090B0F] leading-tight">
-                  Nexus
+                  Aval oficial
                 </span>
-                <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-0.5">
-                  SHA-256 Verified
+                <span className="text-[10px] font-medium text-slate-500 mt-1 leading-snug">
+                  Certificados verificables
                 </span>
               </div>
 
@@ -233,7 +231,7 @@ export function HomeExplorerClient({
                 </div>
                 <div>
                   <span className="text-[11px] font-bold text-[#090B0F] block leading-none">
-                    Cohortes Activas
+                    Secciones abiertas
                   </span>
                   <span className="text-[10px] font-mono text-slate-500">
                     {activeTerm
@@ -248,19 +246,19 @@ export function HomeExplorerClient({
       </section>
 
       {/* ===================================================================== */}
-      {/* 2. DIVISOR INTERACTIVO DE MATERIAS TRONCALES EN POSTGRESQL            */}
+      {/* 2. DIVISOR INTERACTIVO DE MATERIAS DISPONIBLES                        */}
       {/* ===================================================================== */}
       <div className="space-y-3">
         <div className="relative flex items-center justify-center py-2">
-          <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-slate-900/15 to-transparent" />
+          <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-[var(--nexus-ink)]/15 to-transparent" />
           <button
             onClick={() => setLaunchesExpanded((prev) => !prev)}
-            className="absolute px-4 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-slate-900/10 hover:border-slate-900/25 text-xs text-[#090B0F] font-medium flex items-center gap-2 shadow-sm transition cursor-pointer"
+            className="absolute px-4 py-1.5 rounded-full bg-[var(--nexus-surface)]/90 backdrop-blur-md border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 text-xs text-[var(--nexus-ink)] font-medium flex items-center gap-2 shadow-sm transition cursor-pointer"
           >
             <Zap className="w-3.5 h-3.5 text-amber-600" strokeWidth={2} />
-            <span>{courses.length} materias troncales activas en PostgreSQL</span>
+            <span>{courses.length} materias disponibles</span>
             <ChevronDown
-              className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+              className={`w-3.5 h-3.5 text-[var(--nexus-ink)]/70 transition-transform duration-200 ${
                 launchesExpanded ? 'rotate-180' : ''
               }`}
               strokeWidth={2}
@@ -269,23 +267,23 @@ export function HomeExplorerClient({
         </div>
 
         {launchesExpanded && (
-          <div className="grid grid-cols-1 @sm/workspace:grid-cols-2 @xl/workspace:grid-cols-3 gap-3 p-4 rounded-2xl bg-white/75 backdrop-blur-xl border border-slate-900/[0.08] animate-reveal">
+          <div className="grid grid-cols-1 @sm/workspace:grid-cols-2 @xl/workspace:grid-cols-3 gap-3 p-4 rounded-2xl bg-[var(--nexus-surface)]/75 backdrop-blur-xl border border-[var(--nexus-ink)]/10 animate-reveal">
             {courses.map((course) => (
               <Link
                 key={course.id}
                 href="/paths"
-                className="p-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-900/[0.07] hover:border-slate-900/20 flex items-center justify-between transition"
+                className="p-3.5 rounded-xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 flex items-center justify-between transition"
               >
                 <div className="min-w-0 pr-2">
-                  <span className="text-[10px] font-mono font-semibold text-amber-700 uppercase">
+                  <span className="text-[10px] font-mono font-semibold text-amber-600 uppercase">
                     {course.code} · {course.levelLabel}
                   </span>
-                  <p className="text-xs font-bold text-[#090B0F] mt-0.5 truncate">
+                  <p className="text-xs font-bold text-[var(--nexus-ink)] mt-0.5 truncate">
                     {course.title}
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-[#090B0F] shrink-0">
-                  ${course.priceIndividual.toFixed(0)}
+                <span className="text-xs font-mono font-bold text-[var(--nexus-ink)] shrink-0">
+                  ${course.priceIndividual.toFixed(0)} USD
                 </span>
               </Link>
             ))}
@@ -294,64 +292,82 @@ export function HomeExplorerClient({
       </div>
 
       {/* ===================================================================== */}
-      {/* 3. SECCIÓN EDITORIAL: ELIGE LA RUTA QUE QUIERES DOMINAR               */}
+      {/* 3. SECCIÓN EDITORIAL: RUTAS DE ESTUDIO                                */}
       {/* ===================================================================== */}
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#090B0F] tracking-tight">
-              Elige la Ruta que Quieres Dominar
+            <h2 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+              Elige tu ruta de estudio
             </h2>
-            <p className="text-xs text-slate-500">
-              Facultades y programas curriculares consultados en vivo desde{' '}
-              <code className="font-mono text-slate-700">public.learning_paths</code>
+            <p className="text-xs text-[var(--nexus-ink)]/70">
+              Explora las escuelas y programas disponibles para este período.
             </p>
           </div>
 
           <div className="relative w-full sm:w-64">
             <Search
-              className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="w-3.5 h-3.5 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2"
               strokeWidth={1.75}
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filtrar facultades..."
-              className="w-full bg-white/85 text-xs text-[#090B0F] placeholder-slate-400 pl-9 pr-3 py-2.5 rounded-full border border-slate-900/10 focus:outline-none focus:border-slate-900/30 shadow-xs"
+              placeholder="Buscar escuela o programa..."
+              className="w-full bg-[var(--nexus-surface)]/90 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 pl-9 pr-3 py-2.5 rounded-full border border-[var(--nexus-ink)]/10 focus:outline-none focus:border-[var(--nexus-ink)]/30 shadow-xs"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 @md/workspace:grid-cols-2 @2xl/workspace:grid-cols-3 gap-4">
-          {filteredPaths.map((path, idx) => {
-            const Icon = ICON_MAP[path.iconKey] ?? Code2;
-            return (
-              <Link
-                key={path.id}
-                href="/paths"
-                style={{ animationDelay: `${idx * 60}ms` }}
-                className="card-glass animate-reveal rounded-2xl p-5 flex items-center gap-4 group"
+        {filteredPaths.length === 0 ? (
+          <div className="card-glass rounded-2xl p-6 text-center space-y-3">
+            <p className="text-xs text-[var(--nexus-ink)]/70">
+              {searchQuery.trim().length > 0
+                ? <>No hay coincidencias para &ldquo;{searchQuery.trim()}&rdquo;.</>
+                : 'Aún no hay rutas de estudio publicadas.'}
+            </p>
+            {searchQuery.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="btn-glass px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer"
               >
-                <div className="w-12 h-12 rounded-2xl bg-slate-900/[0.04] border border-slate-900/[0.08] group-hover:bg-[#090B0F] group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-200">
-                  <Icon className="w-5 h-5" strokeWidth={1.75} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-bold text-[#090B0F] truncate">
-                    {path.facultyName}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">
-                    {path.estimatedWeeks} semanas · Paquete ${path.priceBundle.toFixed(0)} USD
-                  </p>
-                </div>
-                <ChevronRight
-                  className="w-4 h-4 text-slate-400 group-hover:text-[#090B0F] group-hover:translate-x-0.5 transition shrink-0"
-                  strokeWidth={2}
-                />
-              </Link>
-            );
-          })}
-        </div>
+                Limpiar filtro
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 @md/workspace:grid-cols-2 @2xl/workspace:grid-cols-3 gap-4">
+            {filteredPaths.map((path, idx) => {
+              const Icon = ICON_MAP[path.iconKey] ?? Code2;
+              return (
+                <Link
+                  key={path.id}
+                  href="/paths"
+                  style={{ animationDelay: `${idx * 60}ms` }}
+                  className="card-glass animate-reveal rounded-2xl p-5 flex items-center gap-4 group"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-[var(--nexus-ink)]/[0.06] border border-[var(--nexus-ink)]/10 group-hover:bg-[var(--nexus-ink)] group-hover:text-[var(--nexus-surface)] flex items-center justify-center shrink-0 transition-colors duration-200">
+                    <Icon className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-sm font-bold text-[var(--nexus-ink)] truncate">
+                      {path.facultyName}
+                    </h3>
+                    <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5 truncate">
+                      {path.estimatedWeeks} semanas · Programa ${path.priceBundle.toFixed(0)} USD
+                    </p>
+                  </div>
+                  <ChevronRight
+                    className="w-4 h-4 text-[var(--nexus-ink)]/45 group-hover:text-[var(--nexus-ink)] group-hover:translate-x-0.5 transition shrink-0"
+                    strokeWidth={2}
+                  />
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

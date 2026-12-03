@@ -42,6 +42,17 @@ const BADGE_ICONS: Record<
   shield: ShieldCheck,
 };
 
+const ROLE_LABELS: Record<AppRole, string> = {
+  super_admin: 'Administrador',
+  coordinator: 'Coordinación',
+  instructor: 'Docente',
+  student: 'Estudiante',
+};
+
+function sanitizeBadgeText(value: string): string {
+  return value.replace(/\s*\(?\bDAG\b\)?/gi, '').trim();
+}
+
 interface CertificateVerifierClientProps {
   initialPayload: CertificateVerificationPayload | null;
   allCertificates: CertificateSnapshotEntity[];
@@ -95,18 +106,16 @@ export function CertificateVerifierClient({
     <div className="space-y-7 animate-reveal">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-900/10 text-[11px] font-semibold text-[#090B0F] mb-2 shadow-xs">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.75} />
-            <span>MÓDULOS GAMIFICATION & CERTIFICATES · NIVEL 4 (FIRMA SHA-256)</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-[11px] font-semibold text-[var(--nexus-ink)] mb-2 shadow-xs">
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+            <span>Validación oficial</span>
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-[#090B0F] tracking-tight">
-            Verificador Público de Certificados SHA-256 e Insignias
+          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+            Verificador de certificados
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Ejecuta en vivo la función RPC{' '}
-            <code className="text-[#090B0F] font-semibold">fn_verify_certificate_by_code</code>{' '}
-            sobre <code className="text-[#090B0F]">public.certificates</code> y
-            explora las insignias en <code className="text-[#090B0F]">public.badges</code>.
+          <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">
+            Consulta al instante la autenticidad de un certificado emitido y revisa tu progreso
+            e insignias obtenidas.
           </p>
         </div>
       </div>
@@ -114,17 +123,14 @@ export function CertificateVerifierClient({
       <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
         <div className="@3xl/workspace:col-span-7 card-glass rounded-3xl p-5 sm:p-6 space-y-5">
           <div className="space-y-3">
-            <label className="text-xs font-bold text-[#090B0F] flex items-center justify-between">
-              <span>Ingresa Código Único de Certificado (verification_code)</span>
-              <span className="text-[11px] font-mono text-slate-500">
-                Índice B-Tree Covering O(log N)
-              </span>
+            <label className="text-xs font-bold text-[var(--nexus-ink)] flex items-center justify-between">
+              <span>Código de verificación</span>
             </label>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
                 <Search
-                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2"
                   strokeWidth={1.75}
                 />
                 <input
@@ -132,7 +138,7 @@ export function CertificateVerifierClient({
                   value={codeInput}
                   onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
                   placeholder="Ej. NEX-2026-9F4K2M8X"
-                  className="w-full bg-white text-xs font-mono text-[#090B0F] pl-10 pr-4 py-2.5 rounded-full border border-slate-900/15 focus:outline-none focus:border-[#090B0F]"
+                  className="w-full bg-[var(--nexus-surface)]/90 text-xs font-mono text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 pl-10 pr-4 py-2.5 rounded-full border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]"
                 />
               </div>
               <button
@@ -141,148 +147,142 @@ export function CertificateVerifierClient({
                 onClick={() => handleVerifyCode()}
                 className="btn-obsidian px-6 py-2.5 rounded-full text-xs font-bold cursor-pointer shrink-0"
               >
-                {isPending ? 'Verificando...' : 'Verificar Autenticidad'}
+                {isPending ? 'Verificando...' : 'Verificar certificado'}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-              <span className="text-slate-500 mr-1">Probar códigos en BD:</span>
-              {allCertificates.map((c) => (
-                <button
-                  key={c.verificationCode}
-                  type="button"
-                  onClick={() => handleVerifyCode(c.verificationCode)}
-                  className={`px-2.5 py-1 rounded-full font-mono border transition cursor-pointer ${
-                    verification?.verificationCode === c.verificationCode
-                      ? 'bg-[#090B0F] text-white font-bold border-[#090B0F]'
-                      : c.isRevoked
-                      ? 'bg-red-500/10 text-red-700 border-red-500/30 hover:border-red-500'
-                      : 'bg-white text-slate-700 border-slate-900/10 hover:border-slate-900/30'
-                  }`}
-                >
-                  {c.verificationCode} {c.isRevoked ? '(Revocado)' : ''}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => handleVerifyCode('NEX-2026-NOEXISTE')}
-                className="px-2.5 py-1 rounded-full font-mono bg-white text-slate-500 border border-slate-900/10 hover:text-[#090B0F] cursor-pointer"
-              >
-                NEX-2026-NOEXISTE
-              </button>
-            </div>
+            {allCertificates.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                <span className="text-[var(--nexus-ink)]/70 mr-1">Certificados emitidos:</span>
+                {allCertificates.map((c) => (
+                  <button
+                    key={c.verificationCode}
+                    type="button"
+                    onClick={() => handleVerifyCode(c.verificationCode)}
+                    className={`px-2.5 py-1 rounded-full font-mono border transition cursor-pointer ${
+                      verification?.verificationCode === c.verificationCode
+                        ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold border-[var(--nexus-ink)]'
+                        : c.isRevoked
+                        ? 'bg-red-50/95 text-red-800 border-red-500/30 hover:border-red-500'
+                        : 'bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border-[var(--nexus-ink)]/15 hover:border-[var(--nexus-ink)]/35'
+                    }`}
+                  >
+                    {c.verificationCode} {c.isRevoked ? '(Revocado)' : ''}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {!verification && (
-            <div className="rounded-2xl bg-white/75 border border-slate-900/10 p-5 flex items-center gap-3 text-xs text-slate-600">
-              <QrCode className="w-5 h-5 text-slate-400 shrink-0" strokeWidth={1.75} />
+            <div className="rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10 p-5 flex items-center gap-3 text-xs">
+              <QrCode className="w-5 h-5 text-[var(--nexus-ink)]/50 shrink-0" strokeWidth={1.75} />
               <div>
-                <span className="font-bold text-[#090B0F] block">
-                  VERIFICACIÓN DE CERTIFICADO OFICIAL
+                <span className="font-bold text-[var(--nexus-ink)] block">
+                  Consulta de certificado oficial
                 </span>
                 <span>
-                  Ingresa un código único con formato{' '}
-                  <code className="font-mono text-[#090B0F] font-semibold">
-                    NEX-YYYY-XXXXXXXX
+                  Ingresa un código con formato{' '}
+                  <code className="font-mono text-[var(--nexus-ink)] font-semibold">
+                    NEX-AAAA-XXXXXXXX
                   </code>{' '}
-                  para consultar su autenticidad y firma SHA-256.
+                  para validar su autenticidad y sello digital.
                 </span>
               </div>
             </div>
           )}
 
           {verification?.status === 'VALID' && verification.certificate && (
-            <div className="rounded-2xl bg-white border border-slate-900/15 p-5 space-y-4 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.12)]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/10 pb-3.5">
-                <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold">
+            <div className="rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/15 p-5 space-y-4 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.12)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--nexus-ink)]/10 pb-3.5">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50/95 border border-emerald-600/20 text-emerald-900 text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2.2} />
-                  <span>CERTIFICADO OFICIAL VÁLIDO Y AUTÉNTICO</span>
+                  <span>Certificado oficial válido y auténtico</span>
                 </div>
-                <span className="px-2.5 py-1 rounded-md bg-[#090B0F] text-white font-mono text-xs font-bold">
+                <span className="px-2.5 py-1 rounded-md bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-mono text-xs font-bold">
                   {verification.certificate.verificationCode}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-500 block text-[11px]">
-                    Graduado Titular
+                  <span className="text-[var(--nexus-ink)]/70 block text-[11px]">
+                    Titular
                   </span>
-                  <span className="text-sm font-bold text-[#090B0F] block mt-0.5">
+                  <span className="text-sm font-bold text-[var(--nexus-ink)] block mt-0.5">
                     {verification.certificate.studentFullName}
                   </span>
-                  <span className="font-mono text-[11px] text-slate-600">
-                    Documento / ID: {verification.certificate.studentDocument}
+                  <span className="font-mono text-[11px] text-[var(--nexus-ink)]/75">
+                    C.I. / Documento: {verification.certificate.studentDocument}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[11px]">
-                    Materia / Programa Aprobado
+                  <span className="text-[var(--nexus-ink)]/70 block text-[11px]">
+                    Curso o programa aprobado
                   </span>
-                  <span className="text-sm font-bold text-[#090B0F] block mt-0.5">
+                  <span className="text-sm font-bold text-[var(--nexus-ink)] block mt-0.5">
                     {verification.certificate.courseCode} —{' '}
                     {verification.certificate.courseTitle}
                   </span>
-                  <span className="font-mono text-[11px] text-amber-700 font-semibold">
-                    {verification.certificate.academicCredits} Créditos Académicos
+                  <span className="font-mono text-[11px] text-[var(--nexus-ink)]/75 font-semibold">
+                    {verification.certificate.academicCredits} créditos académicos
                   </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-900/[0.08] text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/10 text-xs">
                 <div>
-                  <span className="text-slate-500 block text-[10px]">
-                    Nota Final Ponderada
+                  <span className="text-[var(--nexus-ink)]/70 block text-[10px]">
+                    Nota final
                   </span>
-                  <span className="font-mono font-bold text-[#090B0F] text-sm">
+                  <span className="font-mono font-bold text-[var(--nexus-ink)] text-sm">
                     {verification.certificate.finalGrade.toFixed(2)} / 100
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">
-                    Asistencia Registrada
+                  <span className="text-[var(--nexus-ink)]/70 block text-[10px]">
+                    Asistencia registrada
                   </span>
-                  <span className="font-mono font-bold text-emerald-700 text-sm">
+                  <span className="font-mono font-bold text-[var(--nexus-ink)] text-sm">
                     {verification.certificate.attendancePct.toFixed(1)}%
                   </span>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <span className="text-slate-500 block text-[10px]">
-                    Estado Conjunción ERP
+                  <span className="text-[var(--nexus-ink)]/70 block text-[10px]">
+                    Requisitos cumplidos
                   </span>
-                  <span className="font-mono font-semibold text-[#090B0F] text-xs">
-                    Nota + Asist. + Pago OK
+                  <span className="font-semibold text-[var(--nexus-ink)] text-xs">
+                    Nota, asistencia y pago verificado
                   </span>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-900/[0.03] border border-slate-900/[0.08] flex items-center justify-between gap-3 text-[11px]">
+              <div className="p-3 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/10 flex items-center justify-between gap-3 text-[11px]">
                 <div className="min-w-0">
-                  <span className="text-slate-500 flex items-center gap-1">
-                    <Hash className="w-3 h-3" /> Firma Criptográfica Inmutable (pgcrypto
-                    SHA-256):
+                  <span className="text-[var(--nexus-ink)]/70 flex items-center gap-1">
+                    <Hash className="w-3 h-3" /> Sello digital de autenticidad:
                   </span>
-                  <p className="font-mono text-[#090B0F] truncate mt-0.5 font-medium">
+                  <p className="font-mono text-[var(--nexus-ink)] truncate mt-0.5 font-medium">
                     {verification.certificate.signatureHash}
                   </p>
                 </div>
-                <QrCode className="w-7 h-7 text-[#090B0F] shrink-0" strokeWidth={1.5} />
+                <QrCode className="w-7 h-7 text-[var(--nexus-ink)] shrink-0" strokeWidth={1.5} />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 print:hidden">
-                <div className="flex items-center gap-2 min-w-0 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-900/10 text-[11px] font-mono text-slate-700">
-                  <Link2 className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
+                <div className="flex items-center gap-2 min-w-0 px-3 py-1.5 rounded-full bg-[var(--nexus-ink)]/[0.06] border border-[var(--nexus-ink)]/10 text-[11px] font-mono text-[var(--nexus-ink)]/80">
+                  <Link2 className="w-3.5 h-3.5 text-[var(--nexus-ink)]/60 shrink-0" strokeWidth={1.75} />
                   <span className="truncate">
                     /verify/{verification.verificationCode}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopyPublicLink(verification.verificationCode)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-slate-900/10 text-[#090B0F] font-semibold hover:border-slate-900/30 transition cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)] font-semibold hover:border-[var(--nexus-ink)]/35 transition cursor-pointer shrink-0"
                   >
                     {copiedCode === verification.verificationCode ? (
                       <>
-                        <Check className="w-3 h-3 text-emerald-700" strokeWidth={2} />
+                        <Check className="w-3 h-3 text-emerald-600" strokeWidth={2} />
                         <span>Copiado</span>
                       </>
                     ) : (
@@ -300,43 +300,42 @@ export function CertificateVerifierClient({
                   className="btn-obsidian inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold cursor-pointer shrink-0"
                 >
                   <Printer className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>Imprimir / Guardar PDF</span>
+                  <span>Imprimir o guardar PDF</span>
                 </button>
               </div>
             </div>
           )}
 
           {verification?.status === 'REVOKED' && verification.certificate && (
-            <div className="rounded-2xl bg-red-500/10 border border-red-500/35 p-5 space-y-3 text-xs">
-              <div className="flex items-center gap-2 text-red-700 font-bold text-sm">
+            <div className="rounded-2xl bg-red-50/95 border border-red-500/35 p-5 space-y-3 text-xs text-red-950">
+              <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
                 <ShieldAlert className="w-5 h-5 shrink-0" strokeWidth={2} />
                 <span>
-                  ALERTA DE AUDITORÍA: CERTIFICADO REVOCADO (
-                  {verification.verificationCode})
+                  Certificado revocado ({verification.verificationCode})
                 </span>
               </div>
-              <p className="text-slate-700">
-                Titular original:{' '}
+              <p className="text-red-900">
+                Titular:{' '}
                 <strong>{verification.certificate.studentFullName}</strong> · Curso:{' '}
                 <strong>{verification.certificate.courseCode}</strong>
               </p>
-              <p className="p-3 rounded-xl bg-white border border-red-500/25 text-red-800 font-mono">
-                Motivo registrado en PostgreSQL:{' '}
+              <p className="p-3 rounded-xl bg-white border border-red-500/25 text-red-800">
+                Motivo de revocación:{' '}
                 {verification.certificate.revokedReason}
               </p>
             </div>
           )}
 
           {verification?.status === 'NOT_FOUND' && (
-            <div className="rounded-2xl bg-white/75 border border-slate-900/10 p-5 flex items-center gap-3 text-xs text-slate-600">
-              <XCircle className="w-5 h-5 text-slate-400 shrink-0" />
+            <div className="rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10 p-5 flex items-center gap-3 text-xs">
+              <XCircle className="w-5 h-5 text-[var(--nexus-ink)]/50 shrink-0" />
               <div>
-                <span className="font-bold text-[#090B0F] block">
-                  CÓDIGO NO ENCONTRADO EN EL REGISTRO OFICIAL ({verification.verificationCode})
+                <span className="font-bold text-[var(--nexus-ink)] block">
+                  Código no encontrado ({verification.verificationCode})
                 </span>
                 <span>
-                  No existe ningún certificado emitido bajo este identificador en{' '}
-                  <code>public.certificates</code>.
+                  No existe ningún certificado emitido con este código de verificación. Revisa los
+                  caracteres e intenta de nuevo.
                 </span>
               </div>
             </div>
@@ -345,21 +344,21 @@ export function CertificateVerifierClient({
 
         <div className="@3xl/workspace:col-span-5 space-y-5">
           <div className="card-glass rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-900/10 pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-[#090B0F]">
-                  Curva Progresiva de Nivel (fn_calculate_level_from_xp)
+                <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
+                  Nivel y puntos de experiencia
                 </h3>
-                <p className="text-[11px] text-slate-500 font-mono">
-                  Fórmula: XP(L) = FLOOR(100 * (L - 1)^1.5)
+                <p className="text-[11px] text-[var(--nexus-ink)]/70">
+                  Avance acumulado por tus clases y evaluaciones
                 </p>
               </div>
               {initialGamification ? (
-                <span className="px-3 py-1 rounded-full bg-[#090B0F] text-white font-mono font-bold text-xs whitespace-nowrap shrink-0">
+                <span className="px-3 py-1 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-mono font-bold text-xs whitespace-nowrap shrink-0">
                   Nivel {initialGamification.currentLevel}
                 </span>
               ) : (
-                <span className="px-3 py-1 rounded-full bg-slate-200 text-slate-600 font-mono font-semibold text-xs whitespace-nowrap shrink-0">
+                <span className="px-3 py-1 rounded-full bg-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/75 font-semibold text-xs whitespace-nowrap shrink-0">
                   Invitado
                 </span>
               )}
@@ -367,80 +366,83 @@ export function CertificateVerifierClient({
 
             {initialGamification ? (
               <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between text-slate-700 font-mono">
-                  <span>XP Acumulado: {initialGamification.totalXp} XP</span>
+                <div className="flex justify-between text-[var(--nexus-ink)]/80 font-mono">
+                  <span>Puntos acumulados: {initialGamification.totalXp} pts</span>
                   <span>
-                    Siguiente Nivel: {initialGamification.nextLevelRequiredXp} XP
+                    Siguiente nivel: {initialGamification.nextLevelRequiredXp} pts
                   </span>
                 </div>
-                <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                <div className="w-full h-2.5 rounded-full bg-[var(--nexus-ink)]/15 overflow-hidden">
                   <div
-                    className="h-full bg-[#090B0F] transition-all duration-200"
+                    className="h-full bg-[var(--nexus-ink)] transition-all duration-200"
                     style={{ width: `${initialGamification.levelProgressPct}%` }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--nexus-ink)]/70 pt-1">
                   <span>
                     Racha actual:{' '}
-                    <strong className="text-[#090B0F]">
+                    <strong className="text-[var(--nexus-ink)]">
                       {initialGamification.currentStreakDays} días
                     </strong>
                   </span>
                   <span>
-                    Multiplicador Racha:{' '}
-                    <strong className="text-[#090B0F]">
+                    Bonificación por racha:{' '}
+                    <strong className="text-[var(--nexus-ink)]">
                       {initialGamification.streakMultiplier}x
                     </strong>
                   </span>
                   {userRole && (
-                    <span className="font-mono uppercase text-[10px] text-slate-500">
-                      Rol: {userRole}
+                    <span className="text-[10px] text-[var(--nexus-ink)]/70">
+                      Rol: {ROLE_LABELS[userRole]}
                     </span>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl bg-white/75 border border-slate-900/10 p-4 text-xs text-slate-600">
-                Inicia sesión para ver tu progreso XP real
+              <div className="rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 p-4 text-xs text-[var(--nexus-ink)]/70">
+                Inicia sesión para consultar tu nivel y puntos acumulados
               </div>
             )}
           </div>
 
           <div className="card-glass rounded-3xl p-5 space-y-3.5">
-            <h3 className="text-sm font-bold text-[#090B0F] flex items-center justify-between">
-              <span>Catálogo de Insignias ({badges.length})</span>
-              <span className="text-[11px] font-mono text-slate-500">
-                Anti-Farming Ledger
+            <h3 className="text-sm font-bold text-[var(--nexus-ink)] flex items-center justify-between">
+              <span>Insignias ({badges.length})</span>
+              <span className="text-[11px] text-[var(--nexus-ink)]/70">
+                Reconocimientos
               </span>
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               {badges.map((badge) => {
                 const Icon = BADGE_ICONS[badge.iconKey] ?? Award;
+                const cleanName = sanitizeBadgeText(badge.name);
+                const cleanDescription = sanitizeBadgeText(badge.description);
                 return (
                   <div
                     key={badge.id}
+                    title={cleanDescription}
                     className={`p-3 rounded-2xl border transition flex items-start gap-2.5 ${
                       badge.isUnlocked
-                        ? 'bg-white border-slate-900/15 text-[#090B0F] shadow-xs'
-                        : 'bg-slate-50 border-slate-900/[0.06] text-slate-400 opacity-70'
+                        ? 'bg-[var(--nexus-surface)]/90 border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)] shadow-xs'
+                        : 'bg-[var(--nexus-surface)]/45 border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/65'
                     }`}
                   >
                     <div
                       className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                         badge.isUnlocked
-                          ? 'bg-[#090B0F] text-white'
-                          : 'bg-slate-200 text-slate-500'
+                          ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
+                          : 'bg-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/60'
                       }`}
                     >
                       <Icon className="w-4 h-4" strokeWidth={1.75} />
                     </div>
                     <div className="min-w-0">
                       <span className="font-bold text-xs block truncate">
-                        {badge.name}
+                        {cleanName}
                       </span>
-                      <span className="text-[10px] font-mono text-amber-700 font-semibold block">
-                        +{badge.xpBonus} XP · {badge.isUnlocked ? 'Desbloqueada' : 'En progreso'}
+                      <span className="text-[10px] font-mono text-[var(--nexus-ink)]/75 font-semibold block">
+                        +{badge.xpBonus} pts · {badge.isUnlocked ? 'Desbloqueada' : 'En progreso'}
                       </span>
                     </div>
                   </div>

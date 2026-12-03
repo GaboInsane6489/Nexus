@@ -50,6 +50,20 @@ interface CatalogDagExplorerClientProps {
 
 type CurricularTab = 'term' | 'path' | 'course' | 'module_lesson';
 
+const TERM_STATUS_LABELS: Record<TermStatus, string> = {
+  planning: 'Planificación',
+  enrollment_open: 'Inscripciones abiertas',
+  in_progress: 'En curso',
+  closed: 'Cerrado',
+};
+
+const ROLE_LABELS: Record<AppRole, string> = {
+  super_admin: 'Administrador',
+  coordinator: 'Coordinación',
+  instructor: 'Docente',
+  student: 'Estudiante',
+};
+
 export function CatalogDagExplorerClient({
   terms,
   paths,
@@ -133,6 +147,10 @@ export function CatalogDagExplorerClient({
   );
 
   const [lesModuleId, setLesModuleId] = useState(allModules[0]?.id ?? '');
+  const effectiveModuleId =
+    lesModuleId && allModules.some((m) => m.id === lesModuleId)
+      ? lesModuleId
+      : (allModules[0]?.id ?? '');
   const [lesTitle, setLesTitle] = useState('');
   const [lesType, setLesType] = useState<LessonContentType>('video');
   const [lesDuration, setLesDuration] = useState(15);
@@ -174,8 +192,7 @@ export function CatalogDagExplorerClient({
         setDagFeedback({
           type: 'success',
           message:
-            res.message ??
-            'Prerrequisito validado sin ciclos y registrado en PostgreSQL.',
+            res.message ?? 'Requisito previo guardado en el plan de estudio.',
         });
         router.refresh();
       } else {
@@ -194,7 +211,7 @@ export function CatalogDagExplorerClient({
       if (res.success) {
         setDagFeedback({
           type: 'success',
-          message: res.message ?? 'Prerrequisito eliminado de PostgreSQL.',
+          message: res.message ?? 'Requisito previo eliminado.',
         });
         router.refresh();
       } else {
@@ -248,7 +265,7 @@ export function CatalogDagExplorerClient({
       if (res.success) {
         setMgmtFeedback({
           type: 'success',
-          message: res.message ?? 'Ruta de aprendizaje creada.',
+          message: res.message ?? 'Plan de estudio creado.',
         });
         setPathSlug('');
         setPathTitle('');
@@ -280,7 +297,7 @@ export function CatalogDagExplorerClient({
       if (res.success) {
         setMgmtFeedback({
           type: 'success',
-          message: res.message ?? 'Curso creado en PostgreSQL.',
+          message: res.message ?? 'Curso creado.',
         });
         setCourseCode('');
         setCourseSlug('');
@@ -305,7 +322,7 @@ export function CatalogDagExplorerClient({
       if (res.success) {
         setMgmtFeedback({
           type: 'success',
-          message: res.message ?? 'Módulo creado en PostgreSQL.',
+          message: res.message ?? 'Módulo creado.',
         });
         setModTitle('');
         router.refresh();
@@ -320,7 +337,7 @@ export function CatalogDagExplorerClient({
     setMgmtFeedback(null);
     startTransition(async () => {
       const res = await createLessonAction({
-        moduleId: lesModuleId,
+        moduleId: effectiveModuleId,
         title: lesTitle,
         contentType: lesType,
         durationMinutes: lesDuration,
@@ -330,7 +347,7 @@ export function CatalogDagExplorerClient({
       if (res.success) {
         setMgmtFeedback({
           type: 'success',
-          message: res.message ?? 'Lección creada en PostgreSQL.',
+          message: res.message ?? 'Lección creada.',
         });
         setLesTitle('');
         router.refresh();
@@ -350,64 +367,64 @@ export function CatalogDagExplorerClient({
       <div className="card-glass rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
         <div className="space-y-2 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#090B0F] text-white text-[11px] font-semibold">
-              <GitBranch className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.75} />
-              <span>GRAFO DIRIGIDO ACÍCLICO (DAG) EN VIVO DESDE POSTGRESQL</span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[11px] font-semibold">
+              <GitBranch className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+              <span>Plan de estudio</span>
             </span>
             {terms.map((t) => (
               <span
                 key={t.id}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-900/10 text-[11px] font-mono text-slate-700"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-mono text-[var(--nexus-ink)]/80"
               >
-                <Calendar className="w-3 h-3 text-slate-500" />
-                {t.code} ({t.status})
+                <Calendar className="w-3 h-3 text-[var(--nexus-ink)]/60" />
+                {t.code} · {TERM_STATUS_LABELS[t.status]}
               </span>
             ))}
           </div>
 
-          <h1 className="font-serif text-2xl sm:text-3xl text-[#090B0F] tracking-tight">
-            {primaryPath?.title ?? 'Malla Curricular Interactiva'}
+          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+            {primaryPath?.title ?? 'Plan de estudio'}
           </h1>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
             {primaryPath?.summary}
           </p>
         </div>
 
-        <div className="w-full lg:w-auto flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-900/10">
+        <div className="w-full lg:w-auto flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--nexus-ink)]/10">
           <div className="text-left lg:text-right">
-            <span className="text-[11px] text-slate-500 block">
-              Precio Paquete de Ruta Completa
+            <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
+              Programa completo
             </span>
-            <span className="text-2xl font-bold text-[#090B0F] font-mono">
+            <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
               ${bundlePriceUsd.toFixed(2)}{' '}
-              <span className="text-xs text-slate-500 font-normal">USD</span>
+              <span className="text-xs text-[var(--nexus-ink)]/70 font-normal">USD</span>
             </span>
           </div>
-          <span className="text-[11px] text-slate-500 font-mono">
-            {completedCourseIds.length} de {courses.length} cursos aprobados en tu historial
+          <span className="text-[11px] text-[var(--nexus-ink)]/70 font-mono">
+            {completedCourseIds.length} de {courses.length} cursos aprobados
           </span>
         </div>
       </div>
 
-      {/* PANEL COLAPSABLE DE GESTIÓN CURRICULAR (COORDINATOR / SUPER_ADMIN) */}
+      {/* Panel de gestión académica */}
       {canManageCurriculum && (
         <div className="card-glass rounded-3xl overflow-hidden">
           <button
             type="button"
             onClick={() => setMgmtOpen((prev) => !prev)}
-            className="w-full px-5 sm:px-7 py-4 flex items-center justify-between text-left hover:bg-white/50 transition cursor-pointer"
+            className="w-full px-5 sm:px-7 py-4 flex items-center justify-between text-left hover:bg-[var(--nexus-ink)]/[0.04] transition cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Settings2 className="w-4 h-4 text-[#090B0F]" strokeWidth={1.75} />
-              <span className="text-xs sm:text-sm font-bold text-[#090B0F]">
-                Gestión Curricular
+              <Settings2 className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
+              <span className="text-xs sm:text-sm font-bold text-[var(--nexus-ink)]">
+                Gestión del plan de estudio
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-slate-900/[0.06] text-[10px] font-mono text-slate-600">
-                {userRole}
+              <span className="px-2 py-0.5 rounded-full bg-[var(--nexus-ink)]/[0.08] text-[10px] font-medium text-[var(--nexus-ink)]/75">
+                {ROLE_LABELS[userRole]}
               </span>
             </div>
             <ChevronDown
-              className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+              className={`w-4 h-4 text-[var(--nexus-ink)]/60 transition-transform duration-200 ${
                 mgmtOpen ? 'rotate-180' : ''
               }`}
               strokeWidth={2}
@@ -415,14 +432,14 @@ export function CatalogDagExplorerClient({
           </button>
 
           {mgmtOpen && (
-            <div className="px-5 sm:px-7 pb-6 pt-2 border-t border-slate-900/10 space-y-4">
+            <div className="px-5 sm:px-7 pb-6 pt-2 border-t border-[var(--nexus-ink)]/10 space-y-4">
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    { id: 'term', label: 'Período Académico' },
-                    { id: 'path', label: 'Ruta de Aprendizaje' },
+                    { id: 'term', label: 'Período académico' },
+                    { id: 'path', label: 'Plan de estudio' },
                     { id: 'course', label: 'Curso' },
-                    { id: 'module_lesson', label: 'Módulo / Lección' },
+                    { id: 'module_lesson', label: 'Módulo y lección' },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -434,8 +451,8 @@ export function CatalogDagExplorerClient({
                     }}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                       activeTab === tab.id
-                        ? 'bg-[#090B0F] text-white'
-                        : 'bg-white border border-slate-900/10 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
+                        : 'bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/80 hover:bg-[var(--nexus-surface)]'
                     }`}
                   >
                     {tab.label}
@@ -447,14 +464,14 @@ export function CatalogDagExplorerClient({
                 <div
                   className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 ${
                     mgmtFeedback.type === 'success'
-                      ? 'bg-emerald-500/10 border border-emerald-600/25 text-emerald-800'
-                      : 'bg-red-500/10 border border-red-500/30 text-red-800'
+                      ? 'bg-emerald-500/15 border border-emerald-500/30 text-[var(--nexus-ink)]'
+                      : 'bg-red-500/15 border border-red-500/30 text-[var(--nexus-ink)]'
                   }`}
                 >
                   {mgmtFeedback.type === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
                   ) : (
-                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <ShieldAlert className="w-4 h-4 shrink-0 text-red-500" />
                   )}
                   <span>{mgmtFeedback.message}</span>
                 </div>
@@ -463,54 +480,99 @@ export function CatalogDagExplorerClient({
               {activeTab === 'term' && (
                 <form
                   onSubmit={handleCreateTerm}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs items-end"
                 >
-                  <input
-                    required
-                    placeholder="Código (ej. 2027-II)"
-                    value={termCode}
-                    onChange={(e) => setTermCode(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
-                  />
-                  <input
-                    required
-                    placeholder="Nombre del período"
-                    value={termName}
-                    onChange={(e) => setTermName(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
-                  />
-                  <input
-                    required
-                    type="date"
-                    value={termStartDate}
-                    onChange={(e) => setTermStartDate(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
-                  />
-                  <input
-                    required
-                    type="date"
-                    value={termEndDate}
-                    onChange={(e) => setTermEndDate(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
-                  />
-                  <div className="flex gap-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="term-code"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Código
+                    </label>
+                    <input
+                      id="term-code"
+                      required
+                      placeholder="Código (ej. 2027-II)"
+                      value={termCode}
+                      onChange={(e) => setTermCode(e.target.value)}
+                      className="w-full bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="term-name"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Nombre del período
+                    </label>
+                    <input
+                      id="term-name"
+                      required
+                      placeholder="Nombre del período"
+                      value={termName}
+                      onChange={(e) => setTermName(e.target.value)}
+                      className="w-full bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="term-status"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Estado
+                    </label>
                     <select
+                      id="term-status"
                       value={termStatus}
                       onChange={(e) => setTermStatus(e.target.value as TermStatus)}
-                      className="flex-1 bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
                     >
-                      <option value="planning">planning</option>
-                      <option value="enrollment_open">enrollment_open</option>
-                      <option value="in_progress">in_progress</option>
-                      <option value="closed">closed</option>
+                      <option value="planning">Planificación</option>
+                      <option value="enrollment_open">Inscripciones abiertas</option>
+                      <option value="in_progress">En curso</option>
+                      <option value="closed">Cerrado</option>
                     </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="term-start-date"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Fecha de inicio
+                    </label>
+                    <input
+                      id="term-start-date"
+                      required
+                      type="date"
+                      value={termStartDate}
+                      onChange={(e) => setTermStartDate(e.target.value)}
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="term-end-date"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Fecha de fin
+                    </label>
+                    <input
+                      id="term-end-date"
+                      required
+                      type="date"
+                      value={termEndDate}
+                      onChange={(e) => setTermEndDate(e.target.value)}
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
+                    />
+                  </div>
+                  <div className="flex items-end">
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                      className="w-full sm:w-auto btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Crear</span>
+                      <span>Crear período</span>
                     </button>
                   </div>
                 </form>
@@ -523,53 +585,53 @@ export function CatalogDagExplorerClient({
                 >
                   <input
                     required
-                    placeholder="Slug (ej. cloud-architect)"
+                    placeholder="Identificador (ej. ingenieria-cloud)"
                     value={pathSlug}
                     onChange={(e) => setPathSlug(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <input
                     required
-                    placeholder="Facultad (ej. Ingeniería Cloud)"
+                    placeholder="Facultad o área (ej. Ingeniería)"
                     value={pathFaculty}
                     onChange={(e) => setPathFaculty(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <input
                     required
-                    placeholder="Título de la ruta"
+                    placeholder="Nombre del plan de estudio"
                     value={pathTitle}
                     onChange={(e) => setPathTitle(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <select
                     value={pathIconKey}
                     onChange={(e) => setPathIconKey(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
                   >
-                    <option value="code">code</option>
-                    <option value="cpu">cpu</option>
-                    <option value="shield">shield</option>
-                    <option value="palette">palette</option>
-                    <option value="dollar">dollar</option>
-                    <option value="database">database</option>
+                    <option value="code">Programación</option>
+                    <option value="cpu">Tecnología</option>
+                    <option value="shield">Seguridad</option>
+                    <option value="palette">Diseño</option>
+                    <option value="dollar">Finanzas</option>
+                    <option value="database">Datos</option>
                   </select>
                   <input
                     required
-                    placeholder="Resumen"
+                    placeholder="Descripción breve"
                     value={pathSummary}
                     onChange={(e) => setPathSummary(e.target.value)}
-                    className="sm:col-span-2 bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="sm:col-span-2 bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <input
                     required
                     type="number"
                     min={0}
                     step="0.01"
-                    placeholder="Precio Paquete USD"
+                    placeholder="Precio completo (USD)"
                     value={pathPrice}
                     onChange={(e) => setPathPrice(Number(e.target.value))}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <div className="flex items-center gap-2">
                     <input
@@ -579,9 +641,9 @@ export function CatalogDagExplorerClient({
                       placeholder="Semanas"
                       value={pathWeeks}
                       onChange={(e) => setPathWeeks(Number(e.target.value))}
-                      className="w-20 bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                      className="w-20 bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                     />
-                    <label className="flex items-center gap-1.5 text-slate-700">
+                    <label className="flex items-center gap-1.5 text-[var(--nexus-ink)]/80">
                       <input
                         type="checkbox"
                         checked={pathPublished}
@@ -595,7 +657,7 @@ export function CatalogDagExplorerClient({
                       className="ml-auto btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Crear</span>
+                      <span>Crear plan</span>
                     </button>
                   </div>
                 </form>
@@ -604,108 +666,146 @@ export function CatalogDagExplorerClient({
               {activeTab === 'course' && (
                 <form
                   onSubmit={handleCreateCourse}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"
                 >
                   <input
                     required
                     placeholder="Código (ej. CS-301)"
                     value={courseCode}
                     onChange={(e) => setCourseCode(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="w-full bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <input
                     required
-                    placeholder="Slug (ej. sistemas-distribuidos)"
+                    placeholder="Identificador (ej. sistemas-distribuidos)"
                     value={courseSlug}
                     onChange={(e) => setCourseSlug(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="w-full bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <input
                     required
-                    placeholder="Título del curso"
+                    placeholder="Nombre del curso"
                     value={courseTitle}
                     onChange={(e) => setCourseTitle(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="w-full bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <input
                     required
                     placeholder="Nivel (ej. Avanzado)"
                     value={courseLevel}
                     onChange={(e) => setCourseLevel(e.target.value)}
-                    className="bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="w-full bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
                   <input
                     required
-                    placeholder="Resumen del sílabo"
+                    placeholder="Resumen del programa del curso"
                     value={courseSummary}
                     onChange={(e) => setCourseSummary(e.target.value)}
-                    className="sm:col-span-2 bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                    className="sm:col-span-2 w-full bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                   />
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="course-price"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Precio (USD)
+                    </label>
                     <input
+                      id="course-price"
                       required
                       type="number"
                       min={0}
-                      title="Precio USD"
                       value={coursePrice}
                       onChange={(e) => setCoursePrice(Number(e.target.value))}
-                      className="bg-white px-2 py-2 rounded-xl border border-slate-900/15"
-                    />
-                    <input
-                      required
-                      type="number"
-                      min={1}
-                      title="Créditos"
-                      value={courseCredits}
-                      onChange={(e) => setCourseCredits(Number(e.target.value))}
-                      className="bg-white px-2 py-2 rounded-xl border border-slate-900/15"
-                    />
-                    <input
-                      required
-                      type="number"
-                      min={1}
-                      title="Horas totales"
-                      value={courseHours}
-                      onChange={(e) => setCourseHours(Number(e.target.value))}
-                      className="bg-white px-2 py-2 rounded-xl border border-slate-900/15"
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="course-credits"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Créditos
+                    </label>
                     <input
+                      id="course-credits"
+                      required
+                      type="number"
+                      min={1}
+                      value={courseCredits}
+                      onChange={(e) => setCourseCredits(Number(e.target.value))}
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="course-hours"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Horas
+                    </label>
+                    <input
+                      id="course-hours"
+                      required
+                      type="number"
+                      min={1}
+                      value={courseHours}
+                      onChange={(e) => setCourseHours(Number(e.target.value))}
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="course-min-grade"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Nota mínima
+                    </label>
+                    <input
+                      id="course-min-grade"
                       required
                       type="number"
                       min={0}
                       max={100}
-                      title="Nota mínima"
                       value={courseMinGrade}
                       onChange={(e) => setCourseMinGrade(Number(e.target.value))}
-                      className="w-16 bg-white px-2 py-2 rounded-xl border border-slate-900/15"
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
                     />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="course-min-attendance"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Asistencia mínima (%)
+                    </label>
                     <input
+                      id="course-min-attendance"
                       required
                       type="number"
                       min={0}
                       max={100}
-                      title="Asistencia mínima %"
                       value={courseMinAtt}
                       onChange={(e) => setCourseMinAtt(Number(e.target.value))}
-                      className="w-16 bg-white px-2 py-2 rounded-xl border border-slate-900/15"
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
                     />
-                    <label className="flex items-center gap-1 text-slate-700">
+                  </div>
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <label className="flex items-center gap-1.5 py-2 text-[var(--nexus-ink)]/80 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={coursePublished}
                         onChange={(e) => setCoursePublished(e.target.checked)}
                       />
-                      <span>Pub.</span>
+                      <span>Publicado</span>
                     </label>
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="ml-auto btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                      className="btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Crear</span>
+                      <span>Crear curso</span>
                     </button>
                   </div>
                 </form>
@@ -715,13 +815,13 @@ export function CatalogDagExplorerClient({
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
                   <form
                     onSubmit={handleCreateModule}
-                    className="p-3.5 rounded-2xl bg-white/70 border border-slate-900/10 space-y-2.5"
+                    className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-2.5"
                   >
-                    <p className="font-bold text-[#090B0F]">Nuevo Módulo de Curso</p>
+                    <p className="font-bold text-[var(--nexus-ink)]">Nuevo módulo del curso</p>
                     <select
                       value={modCourseId}
                       onChange={(e) => setModCourseId(e.target.value)}
-                      className="w-full bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
                     >
                       {courses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -735,7 +835,7 @@ export function CatalogDagExplorerClient({
                         placeholder="Título del módulo"
                         value={modTitle}
                         onChange={(e) => setModTitle(e.target.value)}
-                        className="flex-1 bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                        className="flex-1 bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                       />
                       <input
                         required
@@ -743,27 +843,27 @@ export function CatalogDagExplorerClient({
                         min={1}
                         value={modSortOrder}
                         onChange={(e) => setModSortOrder(Number(e.target.value))}
-                        className="w-16 bg-white px-2 py-2 rounded-xl border border-slate-900/15"
+                        className="w-16 bg-white text-[#090B0F] px-2 py-2 rounded-xl border border-slate-900/15"
                       />
                       <button
                         type="submit"
                         disabled={isPending || courses.length === 0}
                         className="btn-obsidian px-3.5 py-2 rounded-xl font-semibold disabled:opacity-50 cursor-pointer"
                       >
-                        Agregar
+                        Agregar módulo
                       </button>
                     </div>
                   </form>
 
                   <form
                     onSubmit={handleCreateLesson}
-                    className="p-3.5 rounded-2xl bg-white/70 border border-slate-900/10 space-y-2.5"
+                    className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-2.5"
                   >
-                    <p className="font-bold text-[#090B0F]">Nueva Lección</p>
+                    <p className="font-bold text-[var(--nexus-ink)]">Nueva lección</p>
                     <select
-                      value={lesModuleId}
+                      value={effectiveModuleId}
                       onChange={(e) => setLesModuleId(e.target.value)}
-                      className="w-full bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                      className="w-full bg-white text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15"
                     >
                       {allModules.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -777,19 +877,19 @@ export function CatalogDagExplorerClient({
                         placeholder="Título de la lección"
                         value={lesTitle}
                         onChange={(e) => setLesTitle(e.target.value)}
-                        className="flex-1 min-w-[140px] bg-white px-3 py-2 rounded-xl border border-slate-900/15"
+                        className="flex-1 min-w-[140px] bg-white text-[#090B0F] placeholder:text-slate-500 px-3 py-2 rounded-xl border border-slate-900/15"
                       />
                       <select
                         value={lesType}
                         onChange={(e) =>
                           setLesType(e.target.value as LessonContentType)
                         }
-                        className="bg-white px-2.5 py-2 rounded-xl border border-slate-900/15"
+                        className="bg-white text-[#090B0F] px-2.5 py-2 rounded-xl border border-slate-900/15"
                       >
-                        <option value="video">video</option>
-                        <option value="reading">reading</option>
-                        <option value="resource">resource</option>
-                        <option value="quiz_link">quiz_link</option>
+                        <option value="video">Video</option>
+                        <option value="reading">Lectura</option>
+                        <option value="resource">Material</option>
+                        <option value="quiz_link">Evaluación</option>
                       </select>
                       <input
                         required
@@ -798,7 +898,7 @@ export function CatalogDagExplorerClient({
                         title="Duración (min)"
                         value={lesDuration}
                         onChange={(e) => setLesDuration(Number(e.target.value))}
-                        className="w-16 bg-white px-2 py-2 rounded-xl border border-slate-900/15"
+                        className="w-16 bg-white text-[#090B0F] px-2 py-2 rounded-xl border border-slate-900/15"
                       />
                       <input
                         required
@@ -807,22 +907,22 @@ export function CatalogDagExplorerClient({
                         title="Orden"
                         value={lesSortOrder}
                         onChange={(e) => setLesSortOrder(Number(e.target.value))}
-                        className="w-14 bg-white px-2 py-2 rounded-xl border border-slate-900/15"
+                        className="w-14 bg-white text-[#090B0F] px-2 py-2 rounded-xl border border-slate-900/15"
                       />
-                      <label className="flex items-center gap-1 text-slate-700">
+                      <label className="flex items-center gap-1 text-[var(--nexus-ink)]/80">
                         <input
                           type="checkbox"
                           checked={lesFreePreview}
                           onChange={(e) => setLesFreePreview(e.target.checked)}
                         />
-                        <span>Gratis</span>
+                        <span>Acceso gratuito</span>
                       </label>
                       <button
                         type="submit"
                         disabled={isPending || allModules.length === 0}
                         className="btn-obsidian px-3.5 py-2 rounded-xl font-semibold disabled:opacity-50 cursor-pointer"
                       >
-                        Agregar
+                        Agregar lección
                       </button>
                     </div>
                   </form>
@@ -835,14 +935,14 @@ export function CatalogDagExplorerClient({
 
       <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
         <div className="@3xl/workspace:col-span-7 space-y-3.5">
-          <h2 className="text-sm sm:text-base font-bold text-[#090B0F]">
-            Malla de Prerrequisitos
+          <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+            Requisitos previos del plan de estudio
           </h2>
 
           {completedCourseIds.length === 0 && (
-            <div className="p-3.5 rounded-2xl bg-white/80 border border-slate-900/10 text-xs text-slate-600">
-              Aún no tienes cursos aprobados en tu historial académico. Los cursos sin
-              prerrequisitos pendientes están desbloqueados para iniciar tu ruta.
+            <div className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)]/70">
+              Aún no tienes cursos aprobados. Puedes iniciar por cualquier curso
+              sin requisitos previos.
             </div>
           )}
 
@@ -855,7 +955,7 @@ export function CatalogDagExplorerClient({
                   onClick={() => setSelectedCourseId(node.id)}
                   className={`rounded-2xl p-4 sm:p-5 transition cursor-pointer border ${
                     isSelected
-                      ? 'bg-white border-[#090B0F] shadow-[0_14px_34px_-10px_rgba(9,11,15,0.16)]'
+                      ? 'bg-[var(--nexus-surface)] text-[var(--nexus-ink)] border-[var(--nexus-ink)] shadow-[0_14px_34px_-10px_rgba(9,11,15,0.16)]'
                       : 'card-glass'
                   }`}
                 >
@@ -864,10 +964,10 @@ export function CatalogDagExplorerClient({
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                           node.dagState === 'completed'
-                            ? 'bg-[#090B0F] text-white border-[#090B0F]'
+                            ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] border-[var(--nexus-ink)]'
                             : node.dagState === 'unlocked'
-                            ? 'bg-amber-500/15 text-amber-700 border-amber-500/30'
-                            : 'bg-slate-100 text-slate-400 border-slate-900/10'
+                            ? 'bg-amber-500/15 text-[var(--nexus-accent)] border-amber-500/30'
+                            : 'bg-[var(--nexus-ink)]/[0.06] text-[var(--nexus-ink)]/45 border-[var(--nexus-ink)]/10'
                         }`}
                       >
                         {node.dagState === 'completed' ? (
@@ -881,25 +981,25 @@ export function CatalogDagExplorerClient({
 
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-900/[0.06] text-[11px] font-mono font-bold text-[#090B0F]">
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/[0.08] text-[11px] font-mono font-bold text-[var(--nexus-ink)]">
                             {node.code}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-mono">
+                          <span className="text-[11px] text-[var(--nexus-ink)]/70 font-mono">
                             {node.academicCredits} Créditos · {node.totalHours}h · Mín.{' '}
                             {node.minPassingGrade} pts / {node.minAttendancePct}% asist.
                           </span>
                         </div>
-                        <h3 className="text-sm font-bold text-[#090B0F] leading-snug">
+                        <h3 className="text-sm font-bold text-[var(--nexus-ink)] leading-snug">
                           {node.title}
                         </h3>
 
                         {node.dagState === 'locked' && (
-                          <div className="pt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-amber-800">
+                          <div className="pt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--nexus-ink)]/80">
                             <span>Bloqueado — Requiere aprobar:</span>
                             {node.missingPrerequisites.map((req) => (
                               <span
                                 key={req.courseId}
-                                className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 font-mono font-semibold"
+                                className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-[var(--nexus-ink)] font-mono font-semibold"
                               >
                                 {req.code} (≥{req.minGradeRequired} pts)
                               </span>
@@ -909,17 +1009,17 @@ export function CatalogDagExplorerClient({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-900/[0.06] shrink-0">
-                      <span className="text-xs font-mono font-bold text-[#090B0F]">
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--nexus-ink)]/10 shrink-0">
+                      <span className="text-xs font-mono font-bold text-[var(--nexus-ink)]">
                         ${node.priceIndividual.toFixed(0)}
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold ${
                           node.dagState === 'completed'
-                            ? 'bg-[#090B0F] text-white'
+                            ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
                             : node.dagState === 'unlocked'
-                            ? 'bg-emerald-500/15 text-emerald-800 border border-emerald-600/20'
-                            : 'bg-slate-100 text-slate-600 border border-slate-900/10'
+                            ? 'bg-emerald-500/15 text-[var(--nexus-ink)] border border-emerald-500/35'
+                            : 'bg-[var(--nexus-ink)]/[0.07] text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10'
                         }`}
                       >
                         {node.dagState === 'completed' ? (
@@ -929,7 +1029,7 @@ export function CatalogDagExplorerClient({
                           </>
                         ) : node.dagState === 'unlocked' ? (
                           <>
-                            <Unlock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <Unlock className="w-3.5 h-3.5 text-emerald-500" strokeWidth={1.75} />
                             <span>Disponible</span>
                           </>
                         ) : (
@@ -950,53 +1050,53 @@ export function CatalogDagExplorerClient({
         <div className="@3xl/workspace:col-span-5 space-y-5">
           {selectedNode && (
             <div className="card-glass rounded-3xl p-5 space-y-4">
-              <div className="border-b border-slate-900/10 pb-3 space-y-1">
+              <div className="border-b border-[var(--nexus-ink)]/10 pb-3 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-slate-500">
-                    SÍLABO OFICIAL EN POSTGRESQL · {selectedNode.code}
+                  <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70">
+                    Programa del curso · {selectedNode.code}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-slate-900/[0.06] text-[10px] font-mono font-bold text-[#090B0F]">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/[0.08] text-[10px] font-mono font-bold text-[var(--nexus-ink)]">
                     {selectedNode.levelLabel}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-[#090B0F]">{selectedNode.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <h3 className="text-base font-bold text-[var(--nexus-ink)]">{selectedNode.title}</h3>
+                <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
                   {selectedNode.summary}
                 </p>
               </div>
 
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--nexus-ink)]/70 flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>Módulos y Lecciones Registradas</span>
+                  <span>Módulos y lecciones</span>
                 </h4>
 
                 {selectedNode.modules.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-2">
-                    Este curso aún no tiene módulos publicados en el sílabo.
+                  <p className="text-xs text-[var(--nexus-ink)]/70 py-2">
+                    Este curso aún no tiene módulos publicados en su programa del curso.
                   </p>
                 ) : (
                   selectedNode.modules.map((mod) => (
                     <div
                       key={mod.id}
-                      className="rounded-2xl bg-white/80 border border-slate-900/[0.08] p-3.5 space-y-2.5"
+                      className="rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 p-3.5 space-y-2.5"
                     >
-                      <p className="text-xs font-bold text-[#090B0F]">{mod.title}</p>
+                      <p className="text-xs font-bold text-[var(--nexus-ink)]">{mod.title}</p>
                       <div className="space-y-1.5">
                         {mod.lessons.map((les) => (
                           <div
                             key={les.id}
-                            className="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-900/[0.05]"
+                            className="flex items-center justify-between text-xs p-2 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/[0.08]"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               {les.contentType === 'video' ? (
-                                <PlayCircle className="w-3.5 h-3.5 text-[#090B0F] shrink-0" />
+                                <PlayCircle className="w-3.5 h-3.5 text-[var(--nexus-ink)] shrink-0" />
                               ) : (
-                                <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                <FileText className="w-3.5 h-3.5 text-[var(--nexus-ink)]/60 shrink-0" />
                               )}
-                              <span className="text-slate-700 truncate font-medium">{les.title}</span>
+                              <span className="text-[var(--nexus-ink)]/85 truncate font-medium">{les.title}</span>
                             </div>
-                            <span className="text-[11px] font-mono text-slate-500 flex items-center gap-1 shrink-0 ml-2">
+                            <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70 flex items-center gap-1 shrink-0 ml-2">
                               <Clock className="w-3 h-3" />
                               {les.durationMinutes}m
                             </span>
@@ -1012,20 +1112,19 @@ export function CatalogDagExplorerClient({
 
           <div className="card-glass rounded-3xl p-5 space-y-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#090B0F]">
-                <Sparkles className="w-4 h-4 text-amber-600" strokeWidth={1.75} />
-                <span>Validador de Integridad Acíclica (DAG Anti-Cycle Engine)</span>
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
+                <Sparkles className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+                <span>Validador de requisitos</span>
               </div>
-              <p className="text-xs text-slate-500">
-                Verifica o registra dependencias entre cursos. El algoritmo DFS y el trigger{' '}
-                <code className="text-[#090B0F] font-semibold">enforce_dag_no_cycles</code> en PostgreSQL
-                bloquean cualquier ciclo circular.
+              <p className="text-xs text-[var(--nexus-ink)]/70">
+                Verifica o agrega requisitos previos entre cursos. El sistema
+                evita dependencias circulares automáticamente.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="space-y-1">
-                <label className="text-slate-700 font-semibold block">Curso Destino</label>
+                <label className="text-[var(--nexus-ink)]/80 font-semibold block">Curso destino</label>
                 <select
                   value={testTargetId}
                   onChange={(e) => setTestTargetId(e.target.value)}
@@ -1040,8 +1139,8 @@ export function CatalogDagExplorerClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-700 font-semibold block">
-                  Prerrequisito Propuesto
+                <label className="text-[var(--nexus-ink)]/80 font-semibold block">
+                  Requisito previo propuesto
                 </label>
                 <select
                   value={testRequiredId}
@@ -1058,38 +1157,38 @@ export function CatalogDagExplorerClient({
             </div>
 
             {isCycleDetected ? (
-              <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-2.5 text-xs text-red-800">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-red-700" strokeWidth={2} />
+              <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]">
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-red-500" strokeWidth={2} />
                 <div>
                   <span className="font-bold block">
-                    DAG_CYCLE_DETECTED — Operación Bloqueada
+                    No se puede agregar este requisito
                   </span>
                   <span>
-                    El curso destino ya es ancestro directo o indirecto del curso propuesto.
-                    PostgreSQL rechaza esta arista para proteger la malla curricular.
+                    Este curso ya forma parte de una secuencia previa. Elige otro
+                    requisito para evitar una dependencia circular.
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-600/25 flex items-center gap-2.5 text-xs text-emerald-800 font-medium">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" strokeWidth={2} />
+              <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-[var(--nexus-ink)] font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" strokeWidth={2} />
                 <span>
-                  Arista válida: No introduce ciclos en el Grafo Dirigido Acíclico (DAG).
+                  Relación válida: cumple con el orden del plan de estudio.
                 </span>
               </div>
             )}
 
             {canManageCurriculum && (
-              <div className="space-y-3 pt-2 border-t border-slate-900/10">
+              <div className="space-y-3 pt-2 border-t border-[var(--nexus-ink)]/10">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <label className="text-slate-700 font-semibold">Nota mín.:</label>
+                  <label className="text-[var(--nexus-ink)]/80 font-semibold">Nota mín.:</label>
                   <input
                     type="number"
                     min={0}
                     max={100}
                     value={minGradeRequired}
                     onChange={(e) => setMinGradeRequired(Number(e.target.value))}
-                    className="w-20 bg-white px-2.5 py-1.5 rounded-xl border border-slate-900/15 font-mono"
+                    className="w-20 bg-white text-[#090B0F] px-2.5 py-1.5 rounded-xl border border-slate-900/15 font-mono"
                   />
                   <button
                     type="button"
@@ -1098,7 +1197,7 @@ export function CatalogDagExplorerClient({
                     className="ml-auto btn-obsidian px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Registrar en PostgreSQL</span>
+                    <span>Guardar requisito</span>
                   </button>
                 </div>
 
@@ -1106,14 +1205,14 @@ export function CatalogDagExplorerClient({
                   <div
                     className={`p-3 rounded-xl text-xs font-medium flex items-start gap-2 ${
                       dagFeedback.type === 'success'
-                        ? 'bg-emerald-500/10 border border-emerald-600/25 text-emerald-800'
-                        : 'bg-red-500/10 border border-red-500/30 text-red-800'
+                        ? 'bg-emerald-500/15 border border-emerald-500/30 text-[var(--nexus-ink)]'
+                        : 'bg-red-500/15 border border-red-500/30 text-[var(--nexus-ink)]'
                     }`}
                   >
                     {dagFeedback.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" />
                     ) : (
-                      <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                      <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
                     )}
                     <span>{dagFeedback.message}</span>
                   </div>
@@ -1121,8 +1220,8 @@ export function CatalogDagExplorerClient({
 
                 {edges.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <span className="text-[11px] font-mono uppercase text-slate-500 block">
-                      Aristas Registradas ({edges.length})
+                    <span className="text-[11px] font-mono uppercase text-[var(--nexus-ink)]/70 block">
+                      Requisitos registrados ({edges.length})
                     </span>
                     <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
                       {edges.map((edge) => {
@@ -1131,9 +1230,9 @@ export function CatalogDagExplorerClient({
                         return (
                           <div
                             key={edge.id}
-                            className="flex items-center justify-between text-[11px] font-mono bg-white/80 border border-slate-900/10 rounded-xl px-3 py-1.5"
+                            className="flex items-center justify-between text-[11px] font-mono bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 rounded-xl px-3 py-1.5"
                           >
-                            <span className="truncate text-slate-700">
+                            <span className="truncate text-[var(--nexus-ink)]/85">
                               {req?.code ?? edge.requiredCourseId.slice(0, 8)} →{' '}
                               {target?.code ?? edge.courseId.slice(0, 8)} (≥{edge.minGradeRequired})
                             </span>
@@ -1141,8 +1240,9 @@ export function CatalogDagExplorerClient({
                               type="button"
                               onClick={() => handleDeleteEdge(edge.id)}
                               disabled={isPending}
-                              title="Eliminar prerrequisito"
-                              className="text-red-600 hover:text-red-800 p-1 disabled:opacity-50 cursor-pointer"
+                              title="Eliminar requisito previo"
+                              aria-label="Eliminar requisito previo"
+                              className="text-red-500 hover:text-red-400 p-1 disabled:opacity-50 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

@@ -35,7 +35,8 @@ export async function updateCurrentUserProfileRecord(input: UpdateProfileInput):
   }
 }
 
-export async function switchActiveSessionRole(_role: AppRole): Promise<void> {
+export async function switchActiveSessionRole(role?: AppRole): Promise<void> {
+  void role;
   throw new Error(
     'El cambio de rol por cookie de sesión fue eliminado. Los cambios de rol deben realizarse mediante rpc_assign_user_role.'
   );

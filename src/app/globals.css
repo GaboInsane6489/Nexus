@@ -22,87 +22,143 @@
   --color-platinum-border: rgba(15, 23, 42, 0.08);
 }
 
+:root {
+  --nexus-bg: #F3F5F9;
+  --nexus-surface: #FFFFFF;
+  --nexus-ink: #090B0F;
+  --nexus-accent: #D97706;
+}
+
 @layer base {
   html,
   body {
-    background-color: #f3f5f9;
-    color: #090b0f;
+    background-color: var(--nexus-bg);
+    color: var(--nexus-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 }
 
 /* Fondo atmosférico nacarado con luz suave superior */
-.ambient-alabaster {
-  background-color: #f3f5f9;
+.ambient-alabaster,
+.bg-style-ambient {
+  background-color: var(--nexus-bg);
   background-image:
-    radial-gradient(ellipse 75% 45% at 70% -5%, rgba(255, 255, 255, 0.95), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 15% 10%, rgba(226, 232, 240, 0.65), transparent 70%),
-    radial-gradient(circle at 80% 35%, rgba(245, 158, 11, 0.06), transparent 45%);
+    radial-gradient(ellipse 75% 45% at 70% -5%, color-mix(in srgb, var(--nexus-surface) 92%, transparent), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 15% 10%, color-mix(in srgb, var(--nexus-ink) 6%, transparent), transparent 70%),
+    radial-gradient(circle at 80% 35%, color-mix(in srgb, var(--nexus-accent) 7%, transparent), transparent 45%);
+}
+
+/* Malla orgánica multi-punto */
+.bg-style-mesh {
+  background-color: var(--nexus-bg);
+  background-image:
+    radial-gradient(at 12% 18%, color-mix(in srgb, var(--nexus-accent) 14%, transparent) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, color-mix(in srgb, var(--nexus-surface) 88%, transparent) 0px, transparent 48%),
+    radial-gradient(at 82% 84%, color-mix(in srgb, var(--nexus-accent) 10%, transparent) 0px, transparent 55%),
+    radial-gradient(at 18% 85%, color-mix(in srgb, var(--nexus-ink) 7%, transparent) 0px, transparent 50%);
+}
+
+/* Cuadrícula arquitectónica fina */
+.bg-style-grid {
+  background-color: var(--nexus-bg);
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in srgb, var(--nexus-accent) 6%, transparent), transparent 70%),
+    linear-gradient(to right, color-mix(in srgb, var(--nexus-ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--nexus-ink) 6%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
+/* Trama punteada sutil de estudio */
+.bg-style-dots {
+  background-color: var(--nexus-bg);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 75% 0%, color-mix(in srgb, var(--nexus-surface) 75%, transparent), transparent 65%),
+    radial-gradient(color-mix(in srgb, var(--nexus-ink) 14%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+/* Plano sólido limpio */
+.bg-style-solid {
+  background-color: var(--nexus-bg);
+  background-image: none;
 }
 
 /* Botón Primario Obsidiana Sólido con Micro-bisel Metálico */
 .btn-obsidian {
-  background: linear-gradient(180deg, #161b24 0%, #090b0f 100%);
-  color: #ffffff;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nexus-ink) 88%, var(--nexus-surface)) 0%,
+    var(--nexus-ink) 100%
+  );
+  color: var(--nexus-surface);
   box-shadow:
-    0 10px 25px -5px rgba(9, 11, 15, 0.32),
-    0 2px 6px -1px rgba(9, 11, 15, 0.18),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+    0 10px 25px -5px color-mix(in srgb, var(--nexus-ink) 32%, transparent),
+    0 2px 6px -1px color-mix(in srgb, var(--nexus-ink) 18%, transparent),
+    inset 0 1px 0 0 color-mix(in srgb, var(--nexus-surface) 22%, transparent);
   transition: all 0.26s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-obsidian:hover {
-  background: linear-gradient(180deg, #1f2633 0%, #0d1016 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nexus-ink) 82%, var(--nexus-surface)) 0%,
+    color-mix(in srgb, var(--nexus-ink) 94%, var(--nexus-surface)) 100%
+  );
   box-shadow:
-    0 16px 32px -6px rgba(9, 11, 15, 0.38),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.32);
+    0 16px 32px -6px color-mix(in srgb, var(--nexus-ink) 38%, transparent),
+    inset 0 1px 0 0 color-mix(in srgb, var(--nexus-surface) 32%, transparent);
   transform: translateY(-1.5px);
 }
 
 /* Botón Secundario Cristal Translúcido */
 .btn-glass {
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--nexus-surface) 80%, transparent);
   backdrop-filter: blur(16px);
-  color: #090b0f;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+  color: var(--nexus-ink);
+  border: 1px solid color-mix(in srgb, var(--nexus-ink) 14%, transparent);
+  box-shadow: 0 4px 16px -4px color-mix(in srgb, var(--nexus-ink) 10%, transparent);
   transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-glass:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(15, 23, 42, 0.25);
+  background: color-mix(in srgb, var(--nexus-surface) 96%, transparent);
+  border-color: color-mix(in srgb, var(--nexus-ink) 26%, transparent);
   transform: translateY(-1px);
 }
 
 /* Tarjeta Porcelana Glassmorphic */
 .card-glass {
-  background: rgba(255, 255, 255, 0.76);
+  background: color-mix(in srgb, var(--nexus-surface) 84%, transparent);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: var(--nexus-ink);
+  border: 1px solid color-mix(in srgb, var(--nexus-ink) 10%, transparent);
   box-shadow:
-    0 10px 35px -10px rgba(15, 23, 42, 0.07),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+    0 10px 35px -10px color-mix(in srgb, var(--nexus-ink) 10%, transparent),
+    inset 0 1px 0 0 color-mix(in srgb, var(--nexus-surface) 85%, transparent);
   transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-glass:hover {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(15, 23, 42, 0.18);
+  background: color-mix(in srgb, var(--nexus-surface) 95%, transparent);
+  border-color: color-mix(in srgb, var(--nexus-ink) 20%, transparent);
   box-shadow:
-    0 20px 45px -12px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 0 rgba(255, 255, 255, 1);
+    0 20px 45px -12px color-mix(in srgb, var(--nexus-ink) 16%, transparent),
+    inset 0 1px 0 0 color-mix(in srgb, var(--nexus-surface) 95%, transparent);
   transform: translateY(-2px);
 }
 
 /* Estado activo en navegación */
 .nav-active-obsidian {
-  background: linear-gradient(135deg, #151922 0%, #090b0f 100%);
-  color: #ffffff;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--nexus-ink) 90%, var(--nexus-surface)) 0%,
+    var(--nexus-ink) 100%
+  );
+  color: var(--nexus-surface);
   box-shadow:
-    0 8px 20px -4px rgba(9, 11, 15, 0.28),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+    0 8px 20px -4px color-mix(in srgb, var(--nexus-ink) 28%, transparent),
+    inset 0 1px 0 0 color-mix(in srgb, var(--nexus-surface) 18%, transparent);
 }
 
 /* Animaciones orgánicas de estudio/laboratorio */
