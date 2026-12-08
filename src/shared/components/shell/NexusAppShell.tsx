@@ -4,7 +4,6 @@ import React, { useState, useEffect, useOptimistic, useTransition } from 'react'
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Layers,
   PanelLeftClose,
   PanelLeftOpen,
   Home,
@@ -45,6 +44,7 @@ import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
 } from '@/shared/lib/notifications/actions';
+import { EmptyStateSvg, NexusBrandMark } from '@/shared/components/visuals';
 
 const ROLE_DISPLAY: Record<AppRole, { label: string; description: string }> = {
   super_admin: {
@@ -150,7 +150,7 @@ export function NexusAppShell({
               />
             ) : (
               <span className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center shrink-0">
-                <Layers className="w-4 h-4" strokeWidth={1.75} />
+                <NexusBrandMark className="w-5 h-5" />
               </span>
             )}
             <span className="font-bold tracking-tight text-sm text-[var(--nexus-ink)] truncate">
@@ -275,8 +275,8 @@ export function NexusAppShell({
                     className="w-8 h-8 rounded-xl object-cover shrink-0 border border-[var(--nexus-ink)]/10 group-hover:scale-105 transition"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(9,11,15,0.22)] group-hover:scale-105 transition">
-                    <Layers className="w-4 h-4 text-[var(--nexus-surface)]" strokeWidth={2.2} />
+                  <div className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(9,11,15,0.22)] group-hover:scale-105 transition">
+                    <NexusBrandMark className="w-5 h-5" />
                   </div>
                 )}
                 {!isRail && (
@@ -494,7 +494,7 @@ export function NexusAppShell({
             <div className="flex-1 overflow-y-auto divide-y divide-[var(--nexus-ink)]/10 p-2">
               {filteredNotifications.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[var(--nexus-ink)]/50 space-y-2">
-                  <Bell className="w-6 h-6 opacity-50" strokeWidth={1.5} />
+                  <EmptyStateSvg variant="notifications" className="w-20 h-20 mx-auto mb-2" />
                   <p className="text-xs font-medium text-[var(--nexus-ink)]/65">
                     Sin notificaciones nuevas
                   </p>

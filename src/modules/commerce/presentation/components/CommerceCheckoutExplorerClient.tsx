@@ -22,6 +22,7 @@ import {
   Clock,
 } from 'lucide-react';
 import type { AppRole } from '@/modules/iam';
+import { EmptyStateSvg } from '@/shared/components/visuals';
 import type {
   CohortEligibilityResult,
   CohortOfferingEntity,
@@ -471,9 +472,12 @@ export function CommerceCheckoutExplorerClient({
           </h2>
 
           {cohorts.length === 0 ? (
-            <div className="card-glass rounded-2xl p-6 text-xs text-[var(--nexus-ink)]/70">
-              No hay secciones abiertas en este momento. Vuelve pronto o
-              consulta con coordinación.
+            <div className="card-glass rounded-2xl p-6 sm:p-8 text-center text-xs text-[var(--nexus-ink)]/70">
+              <EmptyStateSvg variant="sections" className="w-20 h-20 mx-auto mb-3" />
+              <p>
+                No hay secciones abiertas en este momento. Vuelve pronto o
+                consulta con coordinación.
+              </p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -908,9 +912,12 @@ export function CommerceCheckoutExplorerClient({
         </div>
 
         {studentOrders.length === 0 ? (
-          <p className="text-xs text-[var(--nexus-ink)]/70">
-            Aún no tienes inscripciones registradas. Elige una sección arriba para comenzar.
-          </p>
+          <div className="py-4 text-center text-xs text-[var(--nexus-ink)]/70">
+            <EmptyStateSvg variant="orders" className="w-20 h-20 mx-auto mb-3" />
+            <p>
+              Aún no tienes inscripciones registradas. Elige una sección arriba para comenzar.
+            </p>
+          </div>
         ) : (
           <div className="space-y-2.5">
             {studentOrders.map((order) => {

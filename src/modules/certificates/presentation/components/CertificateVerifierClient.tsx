@@ -5,13 +5,7 @@ import {
   ShieldCheck,
   ShieldAlert,
   Search,
-  Award,
-  Flame,
-  Rocket,
-  Sparkles,
-  Calendar,
   Hash,
-  QrCode,
   CheckCircle2,
   XCircle,
   Printer,
@@ -19,6 +13,12 @@ import {
   Check,
   Link2,
 } from 'lucide-react';
+import {
+  BadgeMedallionSvg,
+  CertificateGuillocheSeal,
+  CertificateQrSvg,
+  EmptyStateSvg,
+} from '@/shared/components/visuals';
 import type { AppRole } from '@/modules/iam';
 import type {
   BadgeEntity,
@@ -29,18 +29,6 @@ import type {
   CertificateVerificationPayload,
 } from '../../domain/entities';
 import { verifyCertificateAction } from '../actions';
-
-const BADGE_ICONS: Record<
-  string,
-  React.ComponentType<{ className?: string; strokeWidth?: number }>
-> = {
-  sparkles: Sparkles,
-  flame: Flame,
-  rocket: Rocket,
-  calendar: Calendar,
-  award: Award,
-  shield: ShieldCheck,
-};
 
 const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: 'Administrador',
@@ -175,13 +163,13 @@ export function CertificateVerifierClient({
           </div>
 
           {!verification && (
-            <div className="rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10 p-5 flex items-center gap-3 text-xs">
-              <QrCode className="w-5 h-5 text-[var(--nexus-ink)]/50 shrink-0" strokeWidth={1.75} />
-              <div>
+            <div className="rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10 p-6 text-center text-xs">
+              <EmptyStateSvg variant="search" className="w-20 h-20 mx-auto mb-3" />
+              <div className="max-w-md mx-auto space-y-1">
                 <span className="font-bold text-[var(--nexus-ink)] block">
                   Consulta de certificado oficial
                 </span>
-                <span>
+                <span className="block">
                   Ingresa un código con formato{' '}
                   <code className="font-mono text-[var(--nexus-ink)] font-semibold">
                     NEX-AAAA-XXXXXXXX
@@ -257,16 +245,28 @@ export function CertificateVerifierClient({
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/10 flex items-center justify-between gap-3 text-[11px]">
-                <div className="min-w-0">
-                  <span className="text-[var(--nexus-ink)]/70 flex items-center gap-1">
-                    <Hash className="w-3 h-3" /> Sello digital de autenticidad:
-                  </span>
-                  <p className="font-mono text-[var(--nexus-ink)] truncate mt-0.5 font-medium">
-                    {verification.certificate.signatureHash}
-                  </p>
+              <div className="p-3.5 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px]">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <CertificateGuillocheSeal
+                    status="VALID"
+                    className="w-20 h-20 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[var(--nexus-ink)]/70 flex items-center gap-1">
+                      <Hash className="w-3 h-3 shrink-0" /> Sello digital de autenticidad:
+                    </span>
+                    <p className="font-mono text-[var(--nexus-ink)] truncate mt-0.5 font-medium">
+                      {verification.certificate.signatureHash}
+                    </p>
+                    <span className="text-[10px] text-[var(--nexus-ink)]/60 block mt-1">
+                      Escanea el código QR para verificación pública instantánea.
+                    </span>
+                  </div>
                 </div>
-                <QrCode className="w-7 h-7 text-[var(--nexus-ink)] shrink-0" strokeWidth={1.5} />
+                <CertificateQrSvg
+                  value={`https://nexus.local/verify/${verification.verificationCode}`}
+                  className="w-20 h-20 rounded-xl border border-[var(--nexus-ink)]/15 shrink-0 self-end sm:self-center"
+                />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 print:hidden">
@@ -307,18 +307,32 @@ export function CertificateVerifierClient({
           )}
 
           {verification?.status === 'REVOKED' && verification.certificate && (
-            <div className="rounded-2xl bg-red-50/95 border border-red-500/35 p-5 space-y-3 text-xs text-red-950">
-              <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
-                <ShieldAlert className="w-5 h-5 shrink-0" strokeWidth={2} />
-                <span>
-                  Certificado revocado ({verification.verificationCode})
-                </span>
+            <div className="rounded-2xl bg-red-50/95 border border-red-500/35 p-5 space-y-3.5 text-xs text-red-950">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
+                    <ShieldAlert className="w-5 h-5 shrink-0" strokeWidth={2} />
+                    <span>
+                      Certificado revocado ({verification.verificationCode})
+                    </span>
+                  </div>
+                  <p className="text-red-900">
+                    Titular:{' '}
+                    <strong>{verification.certificate.studentFullName}</strong> · Curso:{' '}
+                    <strong>{verification.certificate.courseCode}</strong>
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <CertificateGuillocheSeal
+                    status="REVOKED"
+                    className="w-20 h-20 shrink-0"
+                  />
+                  <CertificateQrSvg
+                    value={`https://nexus.local/verify/${verification.verificationCode}`}
+                    className="w-20 h-20 rounded-xl border border-red-500/25 shrink-0"
+                  />
+                </div>
               </div>
-              <p className="text-red-900">
-                Titular:{' '}
-                <strong>{verification.certificate.studentFullName}</strong> · Curso:{' '}
-                <strong>{verification.certificate.courseCode}</strong>
-              </p>
               <p className="p-3 rounded-xl bg-white border border-red-500/25 text-red-800">
                 Motivo de revocación:{' '}
                 {verification.certificate.revokedReason}
@@ -415,28 +429,23 @@ export function CertificateVerifierClient({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               {badges.map((badge) => {
-                const Icon = BADGE_ICONS[badge.iconKey] ?? Award;
                 const cleanName = sanitizeBadgeText(badge.name);
                 const cleanDescription = sanitizeBadgeText(badge.description);
                 return (
                   <div
                     key={badge.id}
                     title={cleanDescription}
-                    className={`p-3 rounded-2xl border transition flex items-start gap-2.5 ${
+                    className={`p-3 rounded-2xl border transition flex items-center gap-2.5 ${
                       badge.isUnlocked
                         ? 'bg-[var(--nexus-surface)]/90 border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)] shadow-xs'
                         : 'bg-[var(--nexus-surface)]/45 border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/65'
                     }`}
                   >
-                    <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        badge.isUnlocked
-                          ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
-                          : 'bg-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/60'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" strokeWidth={1.75} />
-                    </div>
+                    <BadgeMedallionSvg
+                      iconKey={badge.iconKey}
+                      unlocked={Boolean(badge.isUnlocked)}
+                      className="w-12 h-12 shrink-0"
+                    />
                     <div className="min-w-0">
                       <span className="font-bold text-xs leading-snug block line-clamp-2">
                         {cleanName}

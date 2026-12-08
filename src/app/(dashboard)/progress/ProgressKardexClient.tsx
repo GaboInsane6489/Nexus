@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Award, Check, ChevronUp, Info, TrendingUp } from 'lucide-react';
 import { type UserProfile } from '@/modules/iam';
+import { EmptyStateSvg } from '@/shared/components/visuals';
 
 export interface DayActivity {
   dateKey: string;
@@ -142,7 +143,47 @@ export function ProgressKardexClient({
           </div>
 
           {hasWeeklyXp ? (
-            <div className="h-44 pt-4 flex items-end justify-between gap-2 sm:gap-4 border-b border-dashed border-[var(--nexus-ink)]/15 pb-3 px-1">
+            <div className="relative h-44 pt-4 flex items-end justify-between gap-2 sm:gap-4 border-b border-dashed border-[var(--nexus-ink)]/15 pb-3 px-1">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-x-1 top-4 h-[calc(100%-3rem)] w-[calc(100%-0.5rem)]"
+              >
+                <line
+                  x1="0"
+                  y1="20"
+                  x2="100"
+                  y2="20"
+                  stroke="var(--nexus-ink)"
+                  strokeOpacity={0.08}
+                  strokeWidth={1}
+                  strokeDasharray="3 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1="0"
+                  y1="50"
+                  x2="100"
+                  y2="50"
+                  stroke="var(--nexus-ink)"
+                  strokeOpacity={0.08}
+                  strokeWidth={1}
+                  strokeDasharray="3 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1="0"
+                  y1="80"
+                  x2="100"
+                  y2="80"
+                  stroke="var(--nexus-ink)"
+                  strokeOpacity={0.08}
+                  strokeWidth={1}
+                  strokeDasharray="3 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
               {weeklyActivity.map((day) => {
                 const isSelected = selectedDay.dateKey === day.dateKey;
                 const barHeightPx =
@@ -153,7 +194,7 @@ export function ProgressKardexClient({
                     key={day.dateKey}
                     type="button"
                     onClick={() => setSelectedDateKey(day.dateKey)}
-                    className="group flex-1 flex flex-col items-center gap-2 focus:outline-none cursor-pointer"
+                    className="relative z-10 group flex-1 flex flex-col items-center gap-2 focus:outline-none cursor-pointer"
                   >
                     <div
                       style={{ height: `${barHeightPx}px` }}
@@ -177,8 +218,8 @@ export function ProgressKardexClient({
               })}
             </div>
           ) : (
-            <div className="h-44 flex flex-col items-center justify-center text-center border border-dashed border-[var(--nexus-ink)]/15 rounded-2xl px-4 bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]">
-              <TrendingUp className="w-6 h-6 text-[var(--nexus-ink)]/50 mb-2" strokeWidth={1.6} />
+            <div className="min-h-44 py-4 flex flex-col items-center justify-center text-center border border-dashed border-[var(--nexus-ink)]/15 rounded-2xl px-4 bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]">
+              <EmptyStateSvg variant="activity" className="w-20 h-20 mx-auto mb-2" />
               <p className="text-sm font-semibold text-[var(--nexus-ink)]">
                 Sin puntos registrados en los últimos 7 días
               </p>

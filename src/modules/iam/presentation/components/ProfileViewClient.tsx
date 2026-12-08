@@ -20,6 +20,10 @@ import {
   getInitials,
   updateProfileAction,
 } from '@/modules/iam';
+import {
+  CertificateGuillocheSeal,
+  EmptyStateSvg,
+} from '@/shared/components/visuals';
 
 const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: 'Administrador',
@@ -121,14 +125,86 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
                 'radial-gradient(circle, var(--nexus-accent) 0%, transparent 70%)',
             }}
           />
-          <div className="w-24 h-10 rounded-2xl bg-[var(--nexus-accent)] rotate-[-12deg] opacity-85 shadow-[0_12px_30px_rgba(217,119,6,0.25)] mr-6 animate-float-slow relative z-10" />
-          <div className="w-12 h-12 rounded-2xl border-2 border-[var(--nexus-ink)]/20 rotate-12 mr-6 animate-float-reverse relative z-10" />
-          <div className="grid grid-cols-2 gap-1.5 rotate-6 relative z-10">
-            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]" />
-            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]/20" />
-            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]/20" />
-            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]" />
-          </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 960 220"
+            preserveAspectRatio="xMaxYMid slice"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="pointer-events-none absolute inset-0 w-full h-full"
+          >
+            {/* Subtle architectural coordinate grid */}
+            <path
+              d="M0 55H960M0 110H960M0 165H960M180 0V220M360 0V220M540 0V220M720 0V220M900 0V220"
+              stroke="var(--nexus-ink)"
+              strokeWidth="1"
+              strokeOpacity="0.05"
+            />
+            {/* Diagonal drafting vectors */}
+            <path
+              d="M420 220L640 0M560 220L780 0M700 220L920 0"
+              stroke="var(--nexus-ink)"
+              strokeWidth="1"
+              strokeDasharray="4 6"
+              strokeOpacity="0.1"
+            />
+            {/* Concentric orbital geometry */}
+            <circle
+              cx="810"
+              cy="110"
+              r="92"
+              stroke="var(--nexus-ink)"
+              strokeWidth="1.25"
+              strokeOpacity="0.12"
+            />
+            <circle
+              cx="810"
+              cy="110"
+              r="62"
+              stroke="var(--nexus-accent)"
+              strokeWidth="1.25"
+              strokeDasharray="3 4"
+              strokeOpacity="0.35"
+            />
+            <circle
+              cx="810"
+              cy="110"
+              r="30"
+              fill="var(--nexus-accent)"
+              fillOpacity="0.08"
+              stroke="var(--nexus-accent)"
+              strokeWidth="1.25"
+              strokeOpacity="0.4"
+            />
+            {/* Isometric architectural prism & modular nodes */}
+            <polygon
+              points="690,46 734,72 734,124 690,150 646,124 646,72"
+              stroke="var(--nexus-ink)"
+              strokeWidth="1.25"
+              strokeOpacity="0.14"
+            />
+            <polygon
+              points="810,82 838,110 810,138 782,110"
+              fill="var(--nexus-accent)"
+              fillOpacity="0.14"
+              stroke="var(--nexus-accent)"
+              strokeWidth="1.25"
+              strokeOpacity="0.45"
+            />
+            <rect
+              x="548"
+              y="62"
+              width="34"
+              height="34"
+              rx="8"
+              stroke="var(--nexus-ink)"
+              strokeWidth="1.25"
+              strokeOpacity="0.15"
+            />
+            <circle cx="565" cy="79" r="4" fill="var(--nexus-accent)" fillOpacity="0.45" />
+            <circle cx="690" cy="46" r="3" fill="var(--nexus-ink)" fillOpacity="0.22" />
+            <circle cx="902" cy="110" r="3.5" fill="var(--nexus-accent)" fillOpacity="0.4" />
+          </svg>
         </div>
 
         <div className="px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-end justify-between -mt-12 relative z-10 gap-4">
@@ -353,9 +429,7 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
 
         {certificates.length === 0 ? (
           <div className="card-glass rounded-2xl p-8 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-[var(--nexus-ink)]/10 mx-auto flex items-center justify-center text-[var(--nexus-ink)]/70">
-              <Award className="w-5 h-5" strokeWidth={1.75} />
-            </div>
+            <EmptyStateSvg variant="activity" className="w-20 h-20 mx-auto mb-3" />
             <p className="text-sm font-semibold text-[var(--nexus-ink)]">
               Aún no tienes certificados verificables emitidos
             </p>
@@ -384,8 +458,16 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
                       </span>
                     )}
                   </div>
-                  <h3 className="text-sm font-bold text-[var(--nexus-ink)] leading-snug">{cert.courseTitle}</h3>
-                  <p className="text-[11px] text-[var(--nexus-ink)]/70">Sello digital de autenticidad</p>
+                  <div className="flex items-start justify-between gap-3 pt-1">
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="text-sm font-bold text-[var(--nexus-ink)] leading-snug">{cert.courseTitle}</h3>
+                      <p className="text-[11px] text-[var(--nexus-ink)]/70">Sello digital de autenticidad</p>
+                    </div>
+                    <CertificateGuillocheSeal
+                      status={cert.isRevoked ? 'REVOKED' : 'VALID'}
+                      className="w-10 h-10 shrink-0"
+                    />
+                  </div>
                 </div>
 
                 <div className="pt-3 border-t border-[var(--nexus-ink)]/10 flex items-center justify-between text-xs">

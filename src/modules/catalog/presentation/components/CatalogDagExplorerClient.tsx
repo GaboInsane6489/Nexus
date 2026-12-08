@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useMemo, useTransition } from 'react';
+import React, { useId, useState, useMemo, useTransition } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { EmptyStateSvg } from '@/shared/components/visuals';
 import {
   GitBranch,
   CheckCircle2,
@@ -64,6 +66,49 @@ const ROLE_LABELS: Record<AppRole, string> = {
   student: 'Estudiante',
 };
 
+const DISCIPLINE_ARTWORK_MAP: Record<string, { src: string; alt: string }> = {
+  database: {
+    src: '/images/paths/data.jpg',
+    alt: 'Arte disciplinar de Ciencia de Datos y Analítica',
+  },
+  cpu: {
+    src: '/images/paths/data.jpg',
+    alt: 'Arte disciplinar de Tecnología y Sistemas',
+  },
+  dollar: {
+    src: '/images/paths/data.jpg',
+    alt: 'Arte disciplinar de Finanzas y Analítica',
+  },
+  code: {
+    src: '/images/paths/code.jpg',
+    alt: 'Arte disciplinar de Programación y Desarrollo',
+  },
+  shield: {
+    src: '/images/paths/security.jpg',
+    alt: 'Arte disciplinar de Ciberseguridad',
+  },
+  palette: {
+    src: '/images/paths/design.jpg',
+    alt: 'Arte disciplinar de Diseño y Producto',
+  },
+};
+
+function getDisciplineArtwork(iconKey?: string): { src: string; alt: string } {
+  if (iconKey && iconKey in DISCIPLINE_ARTWORK_MAP) {
+    return DISCIPLINE_ARTWORK_MAP[iconKey];
+  }
+  return DISCIPLINE_ARTWORK_MAP.code;
+}
+
+type FlowVisualState = 'completed' | 'available' | 'blocked';
+
+interface FlowConnector {
+  key: string;
+  fromIndex: number;
+  toIndex: number;
+  state: FlowVisualState;
+}
+
 export function CatalogDagExplorerClient({
   terms,
   paths,
@@ -73,6 +118,8 @@ export function CatalogDagExplorerClient({
   completedCourseIds,
 }: CatalogDagExplorerClientProps) {
   const router = useRouter();
+  const rawId = useId();
+  const svgUid = rawId.replace(/:/g, '');
   const [isPending, startTransition] = useTransition();
   const canManageCurriculum =
     userRole === 'coordinator' || userRole === 'super_admin';
@@ -356,36 +403,98 @@ export function CatalogDagExplorerClient({
   };
 
   const primaryPath = paths[0];
+  const pathArtwork = getDisciplineArtwork(primaryPath?.iconKey);
   const bundlePriceUsd =
     primaryPath?.priceBundle ??
     courses.reduce((sum, course) => sum + course.priceIndividual, 0);
 
+  const flowConnectors = useMemo<FlowConnector[]>(() => {
+    if (evaluatedNodes.length < 2) {
+      return [];
+    }
+
+    const indexById = new Map<string, number>();
+    evaluatedNodes.forEach((node, idx) => {
+      indexById.set(node.id, idx);
+    });
+
+    const resolveConnectorState = (fromIndex: number, toIndex: number): FlowVisualState => {
+      const fromNode = evaluatedNodes[fromIndex];
+      const toNode = evaluatedNodes[toIndex];
+      if (fromNode.dagState === 'completed' && toNode.dagState === 'completed') {
+        return 'completed';
+      }
+      if (toNode.dagState === 'unlocked') {
+        return 'available';
+      }
+      return 'blocked';
+    };
+
+    const validEdges = edges
+      .map((edge) => {
+        const fromIndex = indexById.get(edge.requiredCourseId);
+        const toIndex = indexById.get(edge.courseId);
+        if (fromIndex === undefined || toIndex === undefined || fromIndex === toIndex) {
+          return null;
+        }
+        return {
+          key: edge.id,
+          fromIndex,
+          toIndex,
+          state: resolveConnectorState(fromIndex, toIndex),
+        };
+      })
+      .filter((item): item is FlowConnector => item !== null);
+
+    if (validEdges.length > 0) {
+      return validEdges;
+    }
+
+    return evaluatedNodes.slice(0, -1).map((_, idx) => ({
+      key: `seq-${idx}-${idx + 1}`,
+      fromIndex: idx,
+      toIndex: idx + 1,
+      state: resolveConnectorState(idx, idx + 1),
+    }));
+  }, [evaluatedNodes, edges]);
+
   return (
     <div className="space-y-7 animate-reveal">
       <div className="card-glass rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-        <div className="space-y-2 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[11px] font-semibold">
-              <GitBranch className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-              <span>Plan de estudio</span>
-            </span>
-            {terms.map((t) => (
-              <span
-                key={t.id}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-mono text-[var(--nexus-ink)]/80"
-              >
-                <Calendar className="w-3 h-3 text-[var(--nexus-ink)]/60" />
-                {t.code} · {TERM_STATUS_LABELS[t.status]}
-              </span>
-            ))}
+        <div className="flex items-start gap-4 max-w-2xl">
+          <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shrink-0 border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]">
+            <Image
+              src={pathArtwork.src}
+              alt={pathArtwork.alt}
+              fill
+              sizes="(min-width: 640px) 80px, 64px"
+              className="object-cover"
+            />
           </div>
+          <div className="space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[11px] font-semibold">
+                <GitBranch className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+                <span>Plan de estudio</span>
+              </span>
+              {terms.map((t) => (
+                <span
+                  key={t.id}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-mono text-[var(--nexus-ink)]/80"
+                >
+                  <Calendar className="w-3 h-3 text-[var(--nexus-ink)]/60" />
+                  {t.code} · {TERM_STATUS_LABELS[t.status]}
+                </span>
+              ))}
+            </div>
 
-          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
-            {primaryPath?.title ?? 'Plan de estudio'}
-          </h1>
-          <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
-            {primaryPath?.summary}
-          </p>
+            <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+              {primaryPath?.title ?? 'Plan de estudio'}
+            </h1>
+            <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
+              {primaryPath?.summary}
+            </p>
+          </div>
         </div>
 
         <div className="w-full lg:w-auto flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--nexus-ink)]/10">
@@ -944,7 +1053,264 @@ export function CatalogDagExplorerClient({
             </div>
           )}
 
-          <div className="space-y-3">
+          {evaluatedNodes.length > 0 && (() => {
+            const nodeWidth = 144;
+            const nodeHeight = 52;
+            const gapX = 42;
+            const stepX = nodeWidth + gapX;
+            const padX = 12;
+            const topY = 26;
+            const svgWidth = Math.max(
+              320,
+              padX * 2 + evaluatedNodes.length * nodeWidth + Math.max(0, evaluatedNodes.length - 1) * gapX
+            );
+            const svgHeight = topY + nodeHeight + 14;
+
+            return (
+              <div className="card-glass rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-[var(--nexus-ink)]/80">
+                    Secuencia visual de requisitos
+                  </span>
+                  <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-[var(--nexus-ink)]/70">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3.5 h-0.5 bg-[var(--nexus-ink)] rounded-full" />
+                      <span>Aprobado</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3.5 h-0.5 bg-[var(--nexus-accent)] rounded-full" />
+                      <span>Disponible</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3.5 border-t border-dashed border-[var(--nexus-ink)]/30" />
+                      <span>Bloqueado</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto pb-1">
+                  <svg
+                    viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                    width={svgWidth}
+                    height={svgHeight}
+                    role="img"
+                    aria-label="Diagrama secuencial de requisitos previos del plan de estudio"
+                    className="block min-w-full"
+                  >
+                    <defs>
+                      <marker
+                        id={`arrow-completed-${svgUid}`}
+                        viewBox="0 0 8 8"
+                        refX="7"
+                        refY="4"
+                        markerWidth="6"
+                        markerHeight="6"
+                        orient="auto"
+                      >
+                        <path
+                          d="M1 1.5L7 4L1 6.5"
+                          fill="none"
+                          stroke="var(--nexus-ink)"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </marker>
+                      <marker
+                        id={`arrow-available-${svgUid}`}
+                        viewBox="0 0 8 8"
+                        refX="7"
+                        refY="4"
+                        markerWidth="6"
+                        markerHeight="6"
+                        orient="auto"
+                      >
+                        <path
+                          d="M1 1.5L7 4L1 6.5"
+                          fill="none"
+                          stroke="var(--nexus-accent)"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </marker>
+                      <marker
+                        id={`arrow-blocked-${svgUid}`}
+                        viewBox="0 0 8 8"
+                        refX="7"
+                        refY="4"
+                        markerWidth="6"
+                        markerHeight="6"
+                        orient="auto"
+                      >
+                        <path
+                          d="M1 1.5L7 4L1 6.5"
+                          fill="none"
+                          stroke="var(--nexus-ink)"
+                          strokeOpacity={0.3}
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </marker>
+                    </defs>
+
+                    {flowConnectors.map((connector) => {
+                      const fromX = padX + connector.fromIndex * stepX;
+                      const toX = padX + connector.toIndex * stepX;
+                      const centerY = topY + nodeHeight / 2;
+                      const strokeColor =
+                        connector.state === 'available'
+                          ? 'var(--nexus-accent)'
+                          : 'var(--nexus-ink)';
+                      const strokeOpacity = connector.state === 'blocked' ? 0.3 : 0.85;
+                      const strokeDasharray =
+                        connector.state === 'blocked' ? '4 3' : undefined;
+                      const markerId =
+                        connector.state === 'completed'
+                          ? `arrow-completed-${svgUid}`
+                          : connector.state === 'available'
+                          ? `arrow-available-${svgUid}`
+                          : `arrow-blocked-${svgUid}`;
+
+                      if (connector.toIndex === connector.fromIndex + 1) {
+                        return (
+                          <line
+                            key={connector.key}
+                            x1={fromX + nodeWidth}
+                            y1={centerY}
+                            x2={toX - 3}
+                            y2={centerY}
+                            stroke={strokeColor}
+                            strokeOpacity={strokeOpacity}
+                            strokeWidth={1.5}
+                            strokeDasharray={strokeDasharray}
+                            markerEnd={`url(#${markerId})`}
+                          />
+                        );
+                      }
+
+                      const startCenter = fromX + nodeWidth / 2;
+                      const endCenter = toX + nodeWidth / 2;
+                      const arcLift = Math.min(22, 10 + Math.abs(connector.toIndex - connector.fromIndex) * 4);
+                      const controlY = Math.max(4, topY - arcLift);
+
+                      return (
+                        <path
+                          key={connector.key}
+                          d={`M ${startCenter} ${topY} Q ${(startCenter + endCenter) / 2} ${controlY} ${endCenter} ${topY - 3}`}
+                          fill="none"
+                          stroke={strokeColor}
+                          strokeOpacity={strokeOpacity}
+                          strokeWidth={1.5}
+                          strokeDasharray={strokeDasharray}
+                          markerEnd={`url(#${markerId})`}
+                        />
+                      );
+                    })}
+
+                    {evaluatedNodes.map((node, index) => {
+                      const x = padX + index * stepX;
+                      const isSelected = selectedNode?.id === node.id;
+                      const nodeTitle =
+                        node.title.length > 18
+                          ? `${node.title.slice(0, 17)}…`
+                          : node.title;
+                      const nodeStroke =
+                        node.dagState === 'unlocked'
+                          ? 'var(--nexus-accent)'
+                          : 'var(--nexus-ink)';
+                      const nodeStrokeOpacity =
+                        node.dagState === 'locked' ? 0.3 : 1;
+                      const nodeDash =
+                        node.dagState === 'locked' ? '4 3' : undefined;
+
+                      return (
+                        <g
+                          key={node.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Seleccionar ${node.code} ${node.title}`}
+                          onClick={() => setSelectedCourseId(node.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedCourseId(node.id);
+                            }
+                          }}
+                          className="cursor-pointer focus:outline-none"
+                        >
+                          <rect
+                            x={x}
+                            y={topY}
+                            width={nodeWidth}
+                            height={nodeHeight}
+                            rx={12}
+                            fill="var(--nexus-surface)"
+                            fillOpacity={isSelected ? 1 : 0.85}
+                            stroke={nodeStroke}
+                            strokeOpacity={nodeStrokeOpacity}
+                            strokeWidth={isSelected ? 2 : 1.35}
+                            strokeDasharray={nodeDash}
+                          />
+                          <circle
+                            cx={x + 15}
+                            cy={topY + 18}
+                            r={3.5}
+                            fill={
+                              node.dagState === 'completed'
+                                ? 'var(--nexus-ink)'
+                                : node.dagState === 'unlocked'
+                                ? 'var(--nexus-accent)'
+                                : 'none'
+                            }
+                            stroke={
+                              node.dagState === 'locked'
+                                ? 'var(--nexus-ink)'
+                                : 'none'
+                            }
+                            strokeOpacity={0.35}
+                            strokeWidth={1.25}
+                          />
+                          <text
+                            x={x + 24}
+                            y={topY + 21}
+                            fill="var(--nexus-ink)"
+                            fillOpacity={node.dagState === 'locked' ? 0.6 : 0.95}
+                            fontSize={10.5}
+                            fontWeight={700}
+                            fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                          >
+                            {node.code}
+                          </text>
+                          <text
+                            x={x + 12}
+                            y={topY + 39}
+                            fill="var(--nexus-ink)"
+                            fillOpacity={node.dagState === 'locked' ? 0.55 : 0.78}
+                            fontSize={10.5}
+                            fontWeight={500}
+                          >
+                            {nodeTitle}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              </div>
+            );
+          })()}
+
+          {evaluatedNodes.length === 0 ? (
+            <div className="card-glass rounded-2xl p-6 text-center space-y-2">
+              <EmptyStateSvg variant="sections" className="w-20 h-20 mx-auto mb-2" />
+              <p className="text-xs text-[var(--nexus-ink)]/70">
+                Aún no hay cursos registrados en este plan de estudio.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
             {evaluatedNodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
               return (
@@ -1042,25 +1408,37 @@ export function CatalogDagExplorerClient({
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="@3xl/workspace:col-span-5 space-y-5">
           {selectedNode && (
             <div className="card-glass rounded-3xl p-5 space-y-4">
-              <div className="border-b border-[var(--nexus-ink)]/10 pb-3 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70">
-                    Programa del curso · {selectedNode.code}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/[0.08] text-[10px] font-mono font-bold text-[var(--nexus-ink)]">
-                    {selectedNode.levelLabel}
-                  </span>
+              <div className="border-b border-[var(--nexus-ink)]/10 pb-3 flex items-start gap-3.5">
+                <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shrink-0 border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]">
+                  <Image
+                    src={pathArtwork.src}
+                    alt={`${selectedNode.title} — ${pathArtwork.alt}`}
+                    fill
+                    sizes="(min-width: 640px) 80px, 64px"
+                    className="object-cover"
+                  />
                 </div>
-                <h3 className="text-base font-bold text-[var(--nexus-ink)]">{selectedNode.title}</h3>
-                <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
-                  {selectedNode.summary}
-                </p>
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70 truncate">
+                      Programa del curso · {selectedNode.code}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/[0.08] text-[10px] font-mono font-bold text-[var(--nexus-ink)] shrink-0">
+                      {selectedNode.levelLabel}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-[var(--nexus-ink)]">{selectedNode.title}</h3>
+                  <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
+                    {selectedNode.summary}
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -1070,9 +1448,12 @@ export function CatalogDagExplorerClient({
                 </h4>
 
                 {selectedNode.modules.length === 0 ? (
-                  <p className="text-xs text-[var(--nexus-ink)]/70 py-2">
-                    Este curso aún no tiene módulos publicados en su programa del curso.
-                  </p>
+                  <div className="rounded-2xl bg-[var(--nexus-surface)]/80 border border-[var(--nexus-ink)]/10 p-4 text-center">
+                    <EmptyStateSvg variant="sections" className="w-16 h-16 mx-auto mb-2" />
+                    <p className="text-xs text-[var(--nexus-ink)]/70">
+                      Este curso aún no tiene módulos publicados en su programa del curso.
+                    </p>
+                  </div>
                 ) : (
                   selectedNode.modules.map((mod) => (
                     <div

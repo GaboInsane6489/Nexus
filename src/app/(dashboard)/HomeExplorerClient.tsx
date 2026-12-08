@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   Code2,
@@ -22,6 +23,18 @@ import type {
   CourseEntity,
   LearningPathEntity,
 } from '@/modules/catalog';
+import { EmptyStateSvg } from '@/shared/components/visuals';
+
+const PATH_THUMBNAIL_MAP: Record<string, string> = {
+  database: '/images/paths/data.jpg',
+  cpu: '/images/paths/data.jpg',
+  code: '/images/paths/code.jpg',
+  shield: '/images/paths/security.jpg',
+  palette: '/images/paths/design.jpg',
+  dollar: '/images/paths/data.jpg',
+};
+
+const DEFAULT_PATH_THUMBNAIL = '/images/paths/code.jpg';
 
 const ICON_MAP: Record<
   string,
@@ -207,24 +220,74 @@ export function HomeExplorerClient({
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative flex items-center justify-center min-h-[260px] sm:min-h-[300px]">
-            <div className="absolute w-64 h-64 rounded-full bg-gradient-to-tr from-[var(--nexus-ink)]/10 via-[var(--nexus-surface)]/40 to-[var(--nexus-accent)]/20 blur-2xl" />
+          <div className="lg:col-span-5 relative flex items-center justify-center min-h-[280px] sm:min-h-[320px]">
+            <div className="absolute w-72 h-72 rounded-full bg-gradient-to-tr from-[var(--nexus-ink)]/10 via-[var(--nexus-surface)]/40 to-[var(--nexus-accent)]/20 blur-2xl" />
 
-            <div className="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+            <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
               <div className="absolute inset-0 rounded-full border border-[var(--nexus-ink)]/10 animate-orbit-slow" />
               <div className="absolute inset-4 rounded-full border border-dashed border-[var(--nexus-ink)]/20 animate-orbit-slow" />
 
-              <div className="animate-float-slow relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-[var(--nexus-surface)]/95 via-[var(--nexus-surface)]/80 to-[var(--nexus-bg)]/90 backdrop-blur-2xl border border-[var(--nexus-ink)]/15 shadow-[0_25px_60px_-10px_rgba(15,23,42,0.18)] flex flex-col items-center justify-center text-center p-4">
-                <Award className="w-7 h-7 text-[var(--nexus-ink)] mb-1.5" strokeWidth={1.5} />
-                <span className="font-serif text-lg text-[var(--nexus-ink)] leading-tight">
-                  Aval oficial
-                </span>
-                <span className="text-[10px] font-medium text-[var(--nexus-ink)]/65 mt-1 leading-snug">
-                  Certificados verificables
-                </span>
+              {/* Graduated orbital calibration ticks */}
+              <svg
+                viewBox="0 0 280 280"
+                fill="none"
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+              >
+                <circle
+                  cx="140"
+                  cy="140"
+                  r="128"
+                  stroke="var(--nexus-accent)"
+                  strokeOpacity={0.28}
+                  strokeWidth={1}
+                  strokeDasharray="2 6"
+                />
+                {Array.from({ length: 24 }, (_, tickIdx) => {
+                  const angle = (tickIdx * 15 * Math.PI) / 180;
+                  const isMajor = tickIdx % 6 === 0;
+                  const innerR = isMajor ? 116 : 121;
+                  const outerR = 128;
+                  const x1 = 140 + innerR * Math.cos(angle);
+                  const y1 = 140 + innerR * Math.sin(angle);
+                  const x2 = 140 + outerR * Math.cos(angle);
+                  const y2 = 140 + outerR * Math.sin(angle);
+                  return (
+                    <line
+                      key={tickIdx}
+                      x1={x1.toFixed(2)}
+                      y1={y1.toFixed(2)}
+                      x2={x2.toFixed(2)}
+                      y2={y2.toFixed(2)}
+                      stroke="var(--nexus-accent)"
+                      strokeWidth={isMajor ? 1.75 : 1.1}
+                      strokeOpacity={isMajor ? 0.75 : 0.38}
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
+              </svg>
+
+              {/* Frosted medallion with academic studio imagery */}
+              <div className="animate-float-slow relative w-48 h-48 sm:w-56 sm:h-56 rounded-full overflow-hidden bg-[var(--nexus-surface)]/85 backdrop-blur-2xl border border-[var(--nexus-ink)]/15 shadow-[0_25px_60px_-10px_rgba(15,23,42,0.22)]">
+                <Image
+                  src="/images/hero-academic-studio.jpg"
+                  alt="Estudio académico Nexus"
+                  width={440}
+                  height={330}
+                  priority
+                  className="w-full h-full object-cover scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#090B0F]/80 via-[#090B0F]/15 to-transparent" />
+                <div className="absolute inset-x-3 bottom-3 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1.5 flex items-center justify-center gap-1.5 text-white">
+                  <Award className="w-3.5 h-3.5 text-amber-300 shrink-0" strokeWidth={1.75} />
+                  <span className="text-[10px] font-semibold tracking-wide truncate">
+                    Aval oficial
+                  </span>
+                </div>
               </div>
 
-              <div className="animate-float-reverse absolute -top-1 right-4 w-11 h-11 rounded-2xl rotate-12 bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 shadow-[0_12px_25px_rgba(217,119,6,0.38),inset_0_2px_4px_rgba(255,255,255,0.7)] flex items-center justify-center">
+              <div className="animate-float-reverse absolute top-1 right-3 w-11 h-11 rounded-2xl rotate-12 bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 shadow-[0_12px_25px_rgba(217,119,6,0.38),inset_0_2px_4px_rgba(255,255,255,0.7)] flex items-center justify-center">
                 <Sparkles className="w-4 h-4 text-white" strokeWidth={2} />
               </div>
 
@@ -325,6 +388,7 @@ export function HomeExplorerClient({
 
         {filteredPaths.length === 0 ? (
           <div className="card-glass rounded-2xl p-6 text-center space-y-3">
+            <EmptyStateSvg variant="search" className="w-20 h-20 mx-auto mb-3" />
             <p className="text-xs text-[var(--nexus-ink)]/70">
               {searchQuery.trim().length > 0
                 ? <>No hay coincidencias para &ldquo;{searchQuery.trim()}&rdquo;.</>
@@ -344,15 +408,25 @@ export function HomeExplorerClient({
           <div className="grid grid-cols-1 @md/workspace:grid-cols-2 @2xl/workspace:grid-cols-3 gap-4">
             {filteredPaths.map((path, idx) => {
               const Icon = ICON_MAP[path.iconKey] ?? Code2;
+              const thumbnailSrc = PATH_THUMBNAIL_MAP[path.iconKey] ?? DEFAULT_PATH_THUMBNAIL;
               return (
                 <Link
                   key={path.id}
                   href="/paths"
                   style={{ animationDelay: `${idx * 60}ms` }}
-                  className="card-glass animate-reveal rounded-2xl p-5 flex items-center gap-4 group"
+                  className="card-glass animate-reveal rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 group"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-[var(--nexus-ink)]/[0.06] border border-[var(--nexus-ink)]/10 group-hover:bg-[var(--nexus-ink)] group-hover:text-[var(--nexus-surface)] flex items-center justify-center shrink-0 transition-colors duration-200">
-                    <Icon className="w-5 h-5" strokeWidth={1.75} />
+                  <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-[var(--nexus-ink)]/10 bg-[var(--nexus-bg)] shrink-0">
+                    <Image
+                      src={thumbnailSrc}
+                      alt={path.facultyName}
+                      width={96}
+                      height={96}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-[var(--nexus-ink)]/[0.06] border border-[var(--nexus-ink)]/10 group-hover:bg-[var(--nexus-ink)] group-hover:text-[var(--nexus-surface)] flex items-center justify-center shrink-0 transition-colors duration-200">
+                    <Icon className="w-4 h-4" strokeWidth={1.75} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="text-sm font-bold text-[var(--nexus-ink)] truncate">

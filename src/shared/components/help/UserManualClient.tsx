@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AppRole } from '@/modules/iam';
+import { EmptyStateSvg, RoleSpotSvg } from '@/shared/components/visuals';
 
 interface HelpQuickLink {
   href: string;
@@ -610,11 +611,14 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
 
       {/* Resumen del rol activo */}
       <section className="card-glass rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="space-y-1.5 max-w-prose">
-          <h2 className="font-serif text-xl text-[var(--nexus-ink)] tracking-tight">
-            {activeSection.headline}
-          </h2>
-          <p className="text-sm text-[var(--nexus-ink)]/70 leading-relaxed">{activeSection.intro}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+          <RoleSpotSvg role={activeRole} className="w-20 h-20 sm:w-24 sm:h-24 shrink-0" />
+          <div className="space-y-1.5 max-w-prose">
+            <h2 className="font-serif text-xl text-[var(--nexus-ink)] tracking-tight">
+              {activeSection.headline}
+            </h2>
+            <p className="text-sm text-[var(--nexus-ink)]/70 leading-relaxed">{activeSection.intro}</p>
+          </div>
         </div>
 
         {/* Accesos directos del rol */}
@@ -660,8 +664,9 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
 
       {/* Resultados vacíos en búsqueda */}
       {isSearching && totalCurrentMatches === 0 && (
-        <div className="card-glass rounded-2xl p-6 space-y-4">
-          <div className="space-y-1 max-w-prose">
+        <div className="card-glass rounded-2xl p-6 text-center space-y-4">
+          <EmptyStateSvg variant="search" className="w-20 h-20 mx-auto mb-3" />
+          <div className="space-y-1 max-w-prose mx-auto">
             <h3 className="text-sm font-semibold text-[var(--nexus-ink)]">
               No hay coincidencias para &ldquo;{searchQuery}&rdquo; en {activeSection.tabLabel}
             </h3>
@@ -671,7 +676,7 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
           </div>
 
           {otherRoleMatches.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <span className="text-xs text-[var(--nexus-ink)]/70">Coincidencias en otros roles:</span>
               {otherRoleMatches.map((match) => (
                 <button

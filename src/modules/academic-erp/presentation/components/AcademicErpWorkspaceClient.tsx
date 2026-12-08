@@ -36,6 +36,7 @@ import {
 } from '../actions';
 
 import type { RiskLevel } from '@/shared/types/database.types';
+import { EmptyStateSvg } from '@/shared/components/visuals';
 
 const EVALUATION_TYPE_LABELS: Record<EvaluationType, string> = {
   assignment: 'Tarea',
@@ -233,9 +234,7 @@ export function AcademicErpWorkspaceClient({
     return (
       <div className="pt-4 sm:pt-6 animate-reveal">
         <div className="card-glass rounded-3xl p-8 sm:p-12 text-center space-y-4 max-w-2xl mx-auto">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center mx-auto shadow-sm">
-            <BookOpen className="w-5 h-5" strokeWidth={1.75} />
-          </div>
+          <EmptyStateSvg variant="sections" className="w-24 h-24 mx-auto mb-4" />
           <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
             Sin secciones activas
           </h1>
