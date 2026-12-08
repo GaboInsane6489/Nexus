@@ -36,25 +36,25 @@ flowchart TD
     subgraph ResponsiveEngine["Motor Responsive Adaptativo (Tailwind CSS v4)"]
         Viewport["Detección Fluida de Viewport + Container Queries (@container)"]
         
-        subgraph Mobile["Móvil (< 768px : Base -> sm:)"]
-            M1["Topbar Compacto Sticky (h-14) con Omnibox Modal"]
-            M2["Bottom Navigation Dock Fijo (5 vistas principales con iconos SVG)"]
-            M3["Drawer de Notificaciones como Bottom Sheet / Full Overlay (h-dvh)"]
-            M4["Grillas de 1 columna (grid-cols-1) y Tablas ERP en modo Tarjeta Expandible"]
-        end
+    subgraph Mobile["Móvil (< 768px : Base -> sm:)"]
+        M1["Topbar Compacto Sticky (h-14) con Omnibox Modal y Menu de Cuenta"]
+        M2["Bottom Navigation Dock Fijo acotado por Rol (4-5 vistas con iconos SVG)"]
+        M3["Drawer de Notificaciones como Bottom Sheet / Full Overlay (h-dvh)"]
+        M4["Grillas de 1 columna (grid-cols-1) y NexusDataGrid @container en Tarjeta/Scroll Fijo"]
+    end
 
-        subgraph Tablet["Tablet (768px - 1023px : md:)"]
-            T1["Sidebar en modo Icon Rail (md:w-16) expandible con transición suave"]
-            T2["Drawer acoplado relativo al Rail (left-full) con Backdrop Blur"]
-            T3["Grillas de 2 columnas (@md:grid-cols-2) y Split View apilado"]
-        end
+    subgraph Tablet["Tablet (768px - 1023px : md:)"]
+        T1["Sidebar Directo en Icon Rail (md:w-16) expandible con transición suave"]
+        T2["Drawer acoplado relativo al Rail (left-full) con Backdrop Blur"]
+        T3["Grillas de 2 columnas (@md:grid-cols-2) y Split View apilado"]
+    end
 
-        subgraph Desktop["Desktop & Ultrawide (1024px+ : lg: / xl: / 2xl:)"]
-            D1["Sidebar Completo Colapsable (lg:w-60 -> lg:w-16 con estado persistente)"]
-            D2["Workspace con Container Queries (@container/main) que reacomoda columnas al abrir Drawers"]
-            D3["Grillas de 3 a 4 columnas (@lg:grid-cols-3 @2xl:grid-cols-4)"]
-            D4["Libro de Calificaciones ERP completo con columnas sticky"]
-        end
+    subgraph Desktop["Desktop & Ultrawide (1024px+ : lg: / xl: / 2xl:)"]
+        D1["Sidebar Directo Colapsable de 4-6 Items por Rol (lg:w-60 -> lg:w-16)"]
+        D2["Workspace con Container Queries (@container/main) que reacomoda columnas al abrir Drawers"]
+        D3["Grillas de 3 a 4 columnas (@lg:grid-cols-3 @2xl:grid-cols-4)"]
+        D4["NexusDataGrid Tipo Excel (11-12px, 32px fila, sticky header + alumno)"]
+    end
 
         Viewport --> Mobile
         Viewport --> Tablet
@@ -111,6 +111,85 @@ Las rutas reales de **Nexus** en Next.js App Router aplican el sistema **Luminou
 - **`/profile`**: Banner geométrico en Liquid Platinum, cabecera responsiva con insignia de nivel, acciones adaptativas (`w-full sm:w-auto`) y grilla responsiva (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-5`) de métricas académicas, insignias y certificados SHA-256.
 
 ### 4.5 Verificación Pública (`/verify`), Analítica (`/analytics`) y Gestión IAM (`/admin/users`)
-- **`/verify`**: Portal público SSR de validación criptográfica SHA-256 para certificados emitidos (`VALID`, `REVOKED`, `NOT_FOUND`).
+- **`/verify`**: Portal público SSR de validación criptográfica SHA-256 para certificados, boletas consolidadas y constancias emitidas (`VALID`, `REVOKED`, `NOT_FOUND`).
 - **`/analytics`**: Tablero ejecutivo con métricas en tiempo real de catálogo, ingresos/cupos, desempeño ERP y gamificación.
-- **`/admin/users`**: Consola de gobierno IAM para asignación de roles (`super_admin`, `coordinator`, `instructor`, `student`) y auditoría operativa.
+- **`/admin/users` y `/admin`**: Consola unificada de gobierno (`Sede y Equipo`) para asignación de roles (`super_admin`, `coordinator`, `instructor`, `guardian`, `student`), identidad visual (`--nexus-bg`, `--nexus-surface`, `--nexus-ink`, `--nexus-accent`), presets (`background_style`) y auditoría operativa.
+
+---
+
+## 5. Tablas Interactivas Tipo Excel (`NexusDataGrid`)
+
+Para reemplazar el flujo manual en hojas de cálculo sin sacrificar velocidad ni densidad de información, toda carga de calificaciones (`01–20`), asistencia (`P/T/A/J`), solvencia BCV y consolidación de lapsos utiliza el componente estándar **`NexusDataGrid`**:
+
+### 5.1 Densidad Compacta, Tipografía Tabular y Fijación (`Sticky`)
+| Propiedad Visual / Técnica | Estándar Obligatorio en `NexusDataGrid` |
+| :--- | :--- |
+| **Tamaño tipográfico de celda** | `11px`–`12px` (`text-[11px] sm:text-xs`) en `Plus Jakarta Sans` para texto y `JetBrains Mono` con `tabular-nums` para notas, cédulas, porcentajes y montos. |
+| **Altura de fila (`Row Height`)** | Compacta de `32px` (`h-8`) con relleno horizontal ajustado (`px-2.5`) y líneas divisorias de `1px` en platino (`border-slate-900/10`) para maximizar filas visibles sin fatiga visual. |
+| **Cabecera y columna fija** | Encabezado de columnas con `sticky top-0 z-20` y columna de estudiante/cédula con `sticky left-0 z-10` sobre superficie sólida/translúcida nítida (`backdrop-blur-md`) y sombra lateral al desplazarse. |
+| **Estados cromáticos discretos** | Escala `01–20` con badge numérico neutro para aprobados (`>= 10.00`), ámbar (`#D97706`) para riesgo/límite (`10.00–11.99`) y carmesí sobrio para reprobados (`< 10.00`). Cero emojis en estados. |
+
+### 5.2 Navegación por Teclado, Edición Directa y Feedback en Celda
+1. **Flujo por teclado tipo hoja de cálculo**:
+   - `Tab` / `Shift+Tab`: avanza o retrocede entre celdas editables en la misma fila.
+   - `Enter`: confirma el valor ingresado, recalcula el promedio ponderado/definitivo al instante y mueve el foco a la fila inmediatamente inferior.
+   - **Flechas direccionales (`↑` `↓` `←` `→`)**: navegación directa entre celdas cuando no hay edición de texto activa; `Escape` cancela la edición de la celda y restaura el valor previo.
+2. **Validación inmediata y guardado optimista (`useOptimistic`)**:
+   - Bloquea valores fuera de rango (`< 01` o `> 20`, o códigos distintos de `P/T/A/J`), muestra el indicador de guardado en lote en tiempo real y respeta el estado del acta (`draft | published | locked`).
+3. **Feedback por celda o fila (`grid_cell_feedback`)**:
+   - Las celdas con observaciones muestran un marcador vectorial discreto en su esquina superior derecha (acento ámbar `#D97706` para notas compartidas con la familia o tinta obsidiana para notas internas).
+   - Al hacer clic o presionar el atajo de comentario se abre un **Popover / Panel Lateral de Feedback** con hilo contextual docente $\leftrightarrow$ coordinación $\leftrightarrow$ representante (`internal | family`).
+
+### 5.3 Exportación Real, Enlaces Compartidos (`/s/[token]`) y `@container` Responsive
+- **Barra de herramientas de Planilla**:
+  - **Descarga `.xlsx` real**: Genera libro de Excel nativo con encabezados fijados, tipos numéricos y fórmulas/totales consistentes.
+  - **Descarga `.csv` (UTF-8 BOM)**: Codificación con BOM para apertura directa sin ruptura de tildes ni eñes en Excel en español.
+  - **Descarga PDF institucional**: Formato imprimible membretado con datos de `institution_settings`, docente, sección y lapso.
+  - **Compartir enlace (`/s/[token]`)**: Crea un enlace seguro respaldado por `shared_links` (`token_hash`) con selector de alcance (`Solo lectura` o `Lectura + Feedback`), fecha de expiración, límite de vistas y revocación inmediata.
+- **Adaptación `@container/grid` en móvil**:
+  - En contenedores estrechos (`@max-md/grid`), `NexusDataGrid` mantiene la columna del estudiante fijada con scroll horizontal táctil fluido (`overscroll-x-contain`) y ofrece un conmutador instantáneo a **Vista Compacta por Estudiante** (tarjetas apiladas de `1 columna` con edición rápida de cada rubro y feedback inline), evitando desbordamientos horizontales del documento.
+
+---
+
+## 6. Sidebar Directo sin Redundancias y Navegación Acotada por Rol
+
+Para eliminar carga cognitiva, duplicación de destinos y métricas irrelevantes para el personal escolar, `NexusAppShell.tsx` aplica una arquitectura de **Sidebar Directo (4–6 ítems por rol)**:
+
+```mermaid
+flowchart LR
+    subgraph Admin["Dirección / Coordinación"]
+        A1["Inicio"]
+        A2["Planillas"]
+        A3["Secciones y Lapsos"]
+        A4["Caja BCV"]
+        A5["Sede y Equipo"]
+    end
+
+    subgraph Docente["Docente (instructor)"]
+        D1["Inicio"]
+        D2["Mis Planillas"]
+        D3["Observaciones"]
+    end
+
+    subgraph Familia["Representante / Estudiante"]
+        F1["Resumen"]
+        F2["Notas y Asistencia"]
+        F3["Pagos BCV (solo Representante)"]
+        F4["Constancias QR"]
+    end
+
+    Account["Menú de Cuenta Superior: Perfil + Ayuda + Cerrar Sesión"]
+```
+
+### 6.1 Reglas Estrictas de Higiene de Navegación
+1. **Máximo 4 a 6 enlaces primarios por rol en Sidebar**:
+   - **Dirección / Coordinación (`super_admin`, `coordinator`)**: `Inicio`, `Planillas`, `Secciones y Lapsos`, `Caja BCV`, `Sede y Equipo` (`/admin`, unificando `Usuarios y roles` + `Identidad y tema`).
+   - **Docente (`instructor`)**: `Inicio`, `Mis Planillas`, `Observaciones`.
+   - **Representante (`guardian`)**: `Resumen`, `Notas y Asistencia`, `Pagos BCV`, `Constancias QR`.
+   - **Estudiante (`student`)**: `Resumen`, `Notas y Asistencia`, `Constancias QR`.
+2. **Cero duplicación en barra lateral**:
+   - Se eliminan los enlaces repetidos de **Perfil**, **Ayuda/Manual** e **Identidad/Configuración** dentro del sidebar; **Perfil** y **Ayuda** viven exclusivamente en el menú desplegable de cuenta del Topbar.
+3. **Mobile Bottom Dock dependiente del rol**:
+   - En pantallas `< 768px`, el dock inferior renderiza exactamente los ítems principales del rol autenticado (4–5 accesos directos) con iconos vectoriales `lucide-react`, evitando botones muertos o enlaces sin permiso.
+4. **Visibilidad exclusiva de Gamificación**:
+   - Los contadores de **XP, nivel y racha diaria** se renderizan únicamente para el rol `student`. Para `super_admin`, `coordinator`, `instructor` y `guardian` permanecen ocultos tanto en el shell como en las cabeceras operativas.

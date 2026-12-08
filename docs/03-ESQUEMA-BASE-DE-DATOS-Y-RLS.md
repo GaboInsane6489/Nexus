@@ -1,36 +1,52 @@
 # 03 — Esquema de Base de Datos (ERD), Diccionario de Tablas y Seguridad RLS
 
-> **Propósito de este documento**: Definir el modelo de datos completo en **PostgreSQL (Supabase)** para **Nexus**, dividido en 4 diagramas Entidad-Relación (ERD) por dominio, el diccionario de las **24 tablas del sistema**, sus tipos enumerados (`ENUMs`), índices críticos y las políticas de seguridad **Row Level Security (RLS)**.
+> **Propósito de este documento**: Documentar con precisión empírica el modelo de datos actual en **PostgreSQL 17 (Supabase)** para **Nexus** —**30 tablas activas en `public` con RLS habilitado y 12 tipos `ENUM`** (verificado sobre `supabase/migrations/` y el entorno vivo)— junto con las **incidencias SQL detectadas (`INC-012`, `INC-013`)** y la **evolución planificada Fase 15+** para el modelo de **Liceo Venezolano**, **Planillas tipo Excel (`NexusDataGrid`)** y **Enlaces Compartidos**.
 
 ---
 
-## 1. Tipos Enumerados Globales (`PostgreSQL ENUMs`)
+## 0. Inventario Empírico Verificado (Estado Actual en `public`)
 
-Antes de crear las tablas, el esquema define tipos enumerados estrictos para garantizar integridad referencial:
+La auditoría directa de `supabase/migrations/` (Fases 2 a 13) confirma:
+- **30 tablas activas en `public` con Row Level Security (RLS) habilitado**:
+  - **IAM, Auditoría, Notificaciones y Sede (5)**: `profiles`, `user_roles`, `audit_logs`, `notifications`, `institution_settings`.
+  - **Catálogo y Rutas DAG (7)**: `academic_terms`, `learning_paths`, `courses`, `learning_path_items`, `course_prerequisites`, `course_modules`, `lessons`.
+  - **Comercio, Cohortes y Matrículas (6)**: `cohorts`, `coupons`, `orders`, `order_items`, `enrollments`, `path_entitlements`.
+  - **Motor ERP Académico (7)**: `class_sessions`, `attendance_records`, `attendance_justifications`, `evaluation_items`, `submissions`, `grade_rectifications`, `lesson_progress`.
+  - **Gamificación y Certificados SHA-256 (5)**: `user_gamification`, `xp_ledger`, `badges`, `user_badges`, `certificates`.
+- **Desfase de sincronización detectado en utilidades locales**: `scripts/verify-supabase.mjs` verifica actualmente 29 tablas (omite `institution_settings`) y `src/shared/types/database.types.ts` refleja 28 tablas (omite `notifications` e `institution_settings`), lo cual se unificará en el Bloque A (Fase 15).
+
+---
+
+## 1. Tipos Enumerados Globales (`12 PostgreSQL ENUMs`)
+
+El esquema vigente define exactamente **12 tipos enumerados** para garantizar integridad referencial en `public`:
 
 ```sql
-CREATE TYPE app_role AS ENUM ('super_admin', 'coordinator', 'instructor', 'student');
-CREATE TYPE term_status AS ENUM ('planning', 'enrollment_open', 'in_progress', 'closed');
-CREATE TYPE cohort_status AS ENUM ('upcoming', 'active', 'grading', 'closed', 'cancelled');
-CREATE TYPE order_status AS ENUM ('pending', 'under_review', 'paid', 'failed', 'refunded');
-CREATE TYPE payment_method AS ENUM ('stripe', 'mercadopago', 'bank_transfer', 'scholarship');
-CREATE TYPE enrollment_status AS ENUM ('active', 'completed', 'failed_grade', 'failed_attendance', 'dropped');
-CREATE TYPE risk_level AS ENUM ('normal', 'warning', 'critical_dropout_risk');
-CREATE TYPE attendance_status AS ENUM ('present', 'late', 'absent', 'excused');
-CREATE TYPE evaluation_type AS ENUM ('exam', 'quiz', 'assignment', 'project', 'participation');
-CREATE TYPE rectification_status AS ENUM ('pending', 'approved', 'rejected');
+CREATE TYPE public.app_role AS ENUM ('super_admin', 'coordinator', 'instructor', 'student');
+CREATE TYPE public.term_status AS ENUM ('planning', 'enrollment_open', 'in_progress', 'closed');
+CREATE TYPE public.lesson_content_type AS ENUM ('video', 'reading', 'resource', 'quiz_link');
+CREATE TYPE public.cohort_status AS ENUM ('upcoming', 'active', 'grading', 'closed', 'cancelled');
+CREATE TYPE public.order_status AS ENUM ('pending', 'under_review', 'paid', 'failed', 'refunded');
+CREATE TYPE public.payment_method AS ENUM ('stripe', 'mercadopago', 'bank_transfer', 'scholarship');
+CREATE TYPE public.order_item_type AS ENUM ('single_course', 'learning_path', 'retake_fee');
+CREATE TYPE public.enrollment_status AS ENUM ('active', 'completed', 'failed_grade', 'failed_attendance', 'dropped');
+CREATE TYPE public.risk_level AS ENUM ('normal', 'warning', 'critical_dropout_risk');
+CREATE TYPE public.attendance_status AS ENUM ('present', 'late', 'absent', 'excused');
+CREATE TYPE public.evaluation_type AS ENUM ('exam', 'quiz', 'assignment', 'project', 'participation');
+CREATE TYPE public.rectification_status AS ENUM ('pending', 'approved', 'rejected');
 ```
 
 ---
 
-## 2. Diagramas Entidad-Relación (ERD) por Dominio
+## 2. Diagramas Entidad-Relación (ERD) del Esquema Base (30 Tablas)
 
-### 2.1 Dominio 1: Identidad (IAM) y Catálogo Curricular (Rutas DAG y Cursos)
+### 2.1 Dominio 1: Identidad (IAM), Sede Institucional, Notificaciones y Catálogo Curricular
 
 ```mermaid
 erDiagram
     PROFILES ||--o{ USER_ROLES : "posee"
     PROFILES ||--o{ AUDIT_LOGS : "ejecuta"
+    PROFILES ||--o{ NOTIFICATIONS : "recibe"
     ACADEMIC_TERMS ||--o{ COHORTS : "enmarca"
     LEARNING_PATHS ||--o{ LEARNING_PATH_ITEMS : "estructura"
     COURSES ||--o{ LEARNING_PATH_ITEMS : "integra"
@@ -38,14 +54,33 @@ erDiagram
     COURSES ||--o{ COURSE_MODULES : "divide_en"
     COURSE_MODULES ||--o{ LESSONS : "contiene"
 
+    INSTITUTION_SETTINGS {
+        int id PK "Singleton CHECK (id = 1)"
+        string institution_name
+        string institution_tagline
+        string logo_url
+        string certificate_prefix "Default: NEX"
+        string theme_preset
+        string background_style
+        string bg_color
+        string surface_color
+        string ink_color
+        string accent_color
+        int grading_scale "20 | 100"
+        numeric min_passing_grade "Default: 10.00"
+        jsonb accepted_payment_methods
+        text payment_instructions
+        timestamptz updated_at
+    }
+
     PROFILES {
         uuid id PK "FK a auth.users.id"
         string email UK
         string full_name
-        string document_id UK "DNI / Cédula / Matrícula"
+        string document_id UK "Cedula / DNI / Matricula"
         string phone
         string avatar_url
-        string timezone "Default: America/La_Paz o local"
+        string timezone
         boolean is_active
         timestamptz created_at
     }
@@ -58,10 +93,34 @@ erDiagram
         timestamptz created_at
     }
 
+    AUDIT_LOGS {
+        uuid id PK
+        uuid actor_id FK
+        string action_code
+        string entity_table
+        uuid entity_id
+        jsonb previous_data
+        jsonb new_data
+        string ip_address
+        timestamptz created_at
+    }
+
+    NOTIFICATIONS {
+        uuid id PK
+        uuid user_id FK "FK a auth.users.id"
+        string category "academic | launch | system"
+        string tag
+        string title
+        text body
+        string action_url
+        boolean is_read
+        timestamptz created_at
+    }
+
     ACADEMIC_TERMS {
         uuid id PK
-        string code UK "Ej: 2027-I"
-        string name "Primer Semestre 2027"
+        string code UK "Ej: 2026-2027"
+        string name
         date start_date
         date end_date
         term_status status
@@ -72,22 +131,22 @@ erDiagram
         string slug UK
         string title
         text description
-        numeric price_bundle "Precio pago único de ruta"
+        numeric price_bundle
         boolean is_published
         timestamptz created_at
     }
 
     COURSES {
         uuid id PK
-        string code UK "Ej: ING-101"
+        string code UK
         string slug UK
         string title
         text summary
-        numeric price_individual "Precio pago único individual"
+        numeric price_individual
         int academic_credits
         int total_hours
-        numeric min_passing_grade "Default: 70.00"
-        numeric min_attendance_pct "Default: 80.00"
+        numeric min_passing_grade
+        numeric min_attendance_pct
         boolean is_published
     }
 
@@ -95,15 +154,15 @@ erDiagram
         uuid id PK
         uuid learning_path_id FK
         uuid course_id FK
-        int step_order "Nivel secuencial en el grafo"
+        int step_order
         boolean is_mandatory
     }
 
     COURSE_PREREQUISITES {
         uuid id PK
-        uuid course_id FK "Curso destino"
-        uuid required_course_id FK "Curso requisito previo"
-        numeric min_grade_required "Nota mínima requerida"
+        uuid course_id FK
+        uuid required_course_id FK
+        numeric min_grade_required
     }
 
     COURSE_MODULES {
@@ -117,7 +176,7 @@ erDiagram
         uuid id PK
         uuid module_id FK
         string title
-        string content_type "video | reading | resource | quiz_link"
+        lesson_content_type content_type "video | reading | resource | quiz_link"
         string video_url
         text markdown_body
         int duration_minutes
@@ -126,7 +185,7 @@ erDiagram
     }
 ```
 
-### 2.2 Dominio 2: Comercio (Órdenes Pago Único) y Matrículas
+### 2.2 Dominio 2: Comercio, Cupones y Matrículas
 
 ```mermaid
 erDiagram
@@ -139,7 +198,7 @@ erDiagram
 
     COUPONS {
         uuid id PK
-        string code UK "Ej: BECA2027"
+        string code UK
         numeric discount_pct "0.00 a 100.00"
         int max_uses
         int current_uses
@@ -154,12 +213,12 @@ erDiagram
         numeric subtotal_amount
         numeric discount_amount
         numeric total_amount
-        string currency "USD | local"
+        string currency
         payment_method method
         order_status payment_status
-        string provider_reference "ID de Stripe/MercadoPago"
-        string receipt_file_url "URL comprobante si transferencia"
-        uuid reviewed_by FK "Admin/Coord que aprobó transferencia"
+        string provider_reference
+        string receipt_file_url
+        uuid reviewed_by FK
         timestamptz paid_at
         timestamptz created_at
     }
@@ -167,10 +226,10 @@ erDiagram
     ORDER_ITEMS {
         uuid id PK
         uuid order_id FK
-        string item_type "single_course | learning_path | retake_fee"
-        uuid course_id FK "Nullable si es ruta"
-        uuid learning_path_id FK "Nullable si es curso"
-        uuid target_cohort_id FK "Cohorte seleccionada al comprar"
+        order_item_type item_type "single_course | learning_path | retake_fee"
+        uuid course_id FK
+        uuid learning_path_id FK
+        uuid target_cohort_id FK
         numeric unit_price
     }
 
@@ -180,7 +239,7 @@ erDiagram
         uuid order_id FK
         uuid learning_path_id FK
         uuid course_id FK
-        boolean is_consumed "True cuando activa cohorte del curso"
+        boolean is_consumed
         uuid consumed_enrollment_id FK
     }
 
@@ -190,8 +249,8 @@ erDiagram
         uuid cohort_id FK
         uuid order_id FK
         enrollment_status status
-        numeric final_grade "0.00 a 100.00"
-        numeric attendance_pct "0.00 a 100.00"
+        numeric final_grade
+        numeric attendance_pct
         risk_level academic_risk_level
         timestamptz enrolled_at
         timestamptz completed_at
@@ -216,7 +275,7 @@ erDiagram
 
     COHORTS {
         uuid id PK
-        string code UK "Ej: ING101-2027I-A"
+        string code UK
         uuid course_id FK
         uuid academic_term_id FK
         uuid instructor_id FK
@@ -224,7 +283,7 @@ erDiagram
         int enrolled_count
         date start_date
         date end_date
-        cohort_status status "upcoming | active | grading | closed"
+        cohort_status status "upcoming | active | grading | closed | cancelled"
         uuid closed_by FK
         timestamptz closed_at
     }
@@ -236,7 +295,7 @@ erDiagram
         string title
         timestamptz starts_at
         timestamptz ends_at
-        string meeting_Or_room_url
+        string meeting_or_room_url
         boolean is_attendance_taken
     }
 
@@ -262,9 +321,9 @@ erDiagram
     EVALUATION_ITEMS {
         uuid id PK
         uuid cohort_id FK
-        string title "Parcial 1, Proyecto Final"
+        string title
         evaluation_type type
-        numeric weight_pct "Peso sobre 100%"
+        numeric weight_pct
         timestamptz due_date
         boolean allow_late_submission
         int sort_order
@@ -276,7 +335,7 @@ erDiagram
         uuid enrollment_id FK
         string file_url
         text submission_text
-        numeric score "0.00 a 100.00"
+        numeric score
         text instructor_feedback
         timestamptz submitted_at
         uuid graded_by FK
@@ -330,17 +389,17 @@ erDiagram
     XP_LEDGER {
         uuid id PK
         uuid user_id FK
-        string event_type "lesson_completed | session_ontime | submission_early | course_completed"
-        uuid reference_id "ID de lección, sesión o evaluación"
+        string event_type
+        uuid reference_id
         int base_xp
-        numeric multiplier "Ej: 1.0, 1.2, 1.5"
+        numeric multiplier
         int final_xp_awarded
         timestamptz created_at
     }
 
     BADGES {
         uuid id PK
-        string code UK "Ej: FIRST_COURSE, PERFECT_ATTENDANCE"
+        string code UK
         string name
         string description
         string icon_url
@@ -351,13 +410,13 @@ erDiagram
         uuid id PK
         uuid user_id FK
         uuid badge_id FK
-        uuid cohort_id FK "Opcional: cohorte donde la ganó"
+        uuid cohort_id FK
         timestamptz awarded_at
     }
 
     CERTIFICATES {
         uuid id PK
-        string verification_code UK "Ej: NEX-2027-8K4M9P2X"
+        string verification_code UK
         uuid enrollment_id FK UK
         uuid student_id FK
         uuid course_id FK
@@ -373,38 +432,102 @@ erDiagram
 
 ---
 
-## 3. Restricciones Únicas e Índices Críticos de Rendimiento
-
-Para garantizar que el sistema soporte decenas de miles de matrículas, asistencias y transacciones de XP sin degradación:
+## 3. Restricciones Únicas, Triggers e Índices Críticos
 
 1. **Claves Compuestas de Unicidad (`UNIQUE CONSTRAINTS`)**:
-   - `enrollments`: `UNIQUE (student_id, cohort_id)` — Un estudiante no puede matricularse dos veces en la misma cohorte.
-   - `attendance_records`: `UNIQUE (session_id, enrollment_id)` — Solo un registro de asistencia por alumno y sesión.
+   - `enrollments`: `UNIQUE (student_id, cohort_id)` — Impide doble inscripción en la misma cohorte/sección.
+   - `attendance_records`: `UNIQUE (session_id, enrollment_id)` — Un solo registro de asistencia por alumno y sesión.
    - `submissions`: `UNIQUE (evaluation_id, enrollment_id)` — Una entrega activa por rubro evaluativo y matrícula.
-   - `xp_ledger`: `UNIQUE (user_id, event_type, reference_id)` — **Barrera física Anti-Farming** a nivel de motor de base de datos.
+   - `xp_ledger`: `UNIQUE (user_id, event_type, reference_id)` — Barrera física Anti-Farming en PostgreSQL.
    - `course_prerequisites`: `UNIQUE (course_id, required_course_id)` + `CHECK (course_id <> required_course_id)`.
-
-2. **Índices Compuestos (`B-Tree Indexes`)**:
-   - `idx_enrollments_cohort_status ON enrollments(cohort_id, status)` (acelera el libro de calificaciones del profesor).
-   - `idx_cohorts_instructor_term ON cohorts(instructor_id, academic_term_id, status)` (acelera el dashboard docente).
-   - `idx_xp_ledger_user_created ON xp_ledger(user_id, created_at DESC)` (acelera el historial de puntos y rankings).
-   - `idx_certificates_verification_code ON certificates(verification_code)` (búsqueda $O(\log n)$ instantánea en `/verify/[code]`).
+   - `institution_settings`: Singleton garantizado mediante `id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1)`.
+2. **Triggers e Indexación Avanzada Activa**:
+   - Triggers `handle_updated_at()`, sincronización de rol hacia `auth.users`, prevención recursiva de ciclos DAG (`WITH RECURSIVE`) e inmutabilidad de actas al cerrar cohorte.
+   - Índices `INCLUDE` covering (`idx_user_roles_userid_covering_role`), índices GIN Trigram (`pg_trgm`) para búsqueda instantánea en `profiles`, índices parciales (`WHERE is_active = true`, `WHERE payment_status = 'under_review'`), índice compuesto `idx_notifications_user_unread_created` y `idx_certificates_verification_code` para `/verify/[code]`.
 
 ---
 
 ## 4. Especificación de Políticas Row Level Security (RLS)
 
-Todas las 24 tablas tienen `ROW LEVEL SECURITY` activado. A continuación se resumen las reglas de acceso en PostgreSQL:
+Todas las **30 tablas** en `public` tienen `ENABLE ROW LEVEL SECURITY` activo:
 
 | Tabla | Política `SELECT` | Política `INSERT` | Política `UPDATE` | Política `DELETE` |
 | :--- | :--- | :--- | :--- | :--- |
-| `profiles` | Propio usuario, profesores de su cohorte o staff (`coordinator`, `super_admin`) | Automático vía Trigger de `auth.users` | Solo propio usuario (campos no sensibles) o `super_admin` | Solo `super_admin` |
-| `courses`, `learning_paths` | Público si `is_published = true`; staff ve todos | `super_admin`, `coordinator` | `super_admin`, `coordinator` | Solo `super_admin` |
-| `lessons` | Metadatos públicos; `video_url` y `markdown_body` solo si `is_free_preview = true` OR `is_enrolled_student()` OR staff | `super_admin`, `coordinator`, `instructor` asignado | `super_admin`, `coordinator`, `instructor` asignado | `super_admin`, `coordinator` |
-| `orders` | `student_id = auth.uid()` OR `is_admin_or_coordinator()` | `student_id = auth.uid()` | Solo vía RPC `SECURITY DEFINER` o `super_admin` | Nadie (inmutable, se usa estado) |
-| `enrollments` | `student_id = auth.uid()` OR `is_cohort_instructor(cohort_id)` OR `is_admin_or_coordinator()` | Solo vía RPC transaccional al confirmar pago | Solo vía RPC de cálculo de notas / asistencia | Nadie (se usa `status = 'dropped'`) |
-| `attendance_records` | Alumno dueño de la matrícula, instructor de la cohorte o staff | Instructor de la cohorte (si `cohort.status = 'active'`) o staff | Instructor (si `cohort.status = 'active'`) o Coordinador (justificaciones) | Prohibido |
-| `submissions` | Alumno dueño, instructor de la cohorte o staff | Alumno dueño (si `now() <= due_date` o `allow_late_submission`) | Alumno (antes de ser calificado) / Instructor (`score`, `feedback` mientras `cohort.status IN ('active','grading')`) | Prohibido |
-| `grade_rectifications` | Instructor solicitante, `coordinator` y `super_admin` | Instructor de la cohorte (cuando `cohort.status = 'closed'`) | Solo `coordinator` o `super_admin` | Prohibido (auditoría) |
-| `xp_ledger` | Alumno dueño o miembros de su cohorte (para leaderboard) | Solo vía función interna `rpc_award_xp_idempotent` | Prohibido (Libro contable inmutable) | Prohibido |
-| `certificates` | Público por `verification_code` (vía vista/RPC segura); dueño y staff | Solo vía función de cierre de acta / aprobación | Solo `super_admin` (para `is_revoked = true`) | Prohibido |
+| `profiles` | Propio usuario, profesores de su cohorte o staff (`coordinator`, `super_admin`) | Automático vía Trigger de `auth.users` | Propio usuario (campos no sensibles) o `super_admin` | Solo `super_admin` |
+| `user_roles` | Propio usuario o staff (`coordinator`, `super_admin`) | Solo `super_admin` | Solo `super_admin` | Solo `super_admin` |
+| `audit_logs` | Solo `super_admin` y `coordinator` | Solo funciones/triggers internos `SECURITY DEFINER` o staff autorizado | Prohibido (inmutable) | Prohibido (inmutable) |
+| `notifications` | Propio usuario (`auth.uid() = user_id`) | `super_admin` y `coordinator` | Propio usuario (`is_read`) | Prohibido / Staff según política |
+| `institution_settings` | Público (`anon`, `authenticated`) para theming/branding | Singleton (`id = 1`) | Solo `super_admin` | Prohibido |
+| `courses`, `learning_paths`, `academic_terms` | Público si publicado / activo; staff ve todos | `super_admin`, `coordinator` | `super_admin`, `coordinator` | Solo `super_admin` |
+| `lessons` | Metadatos públicos; contenido solo si `is_free_preview = true`, matriculado o staff | `super_admin`, `coordinator`, `instructor` asignado | `super_admin`, `coordinator`, `instructor` asignado | `super_admin`, `coordinator` |
+| `orders` | `student_id = auth.uid()` o `is_admin_or_coordinator()` | `student_id = auth.uid()` | Solo vía RPC `SECURITY DEFINER` o `super_admin` | Nadie (inmutable, se usa estado) |
+| `enrollments` | `student_id = auth.uid()`, instructor de la cohorte o staff | Solo vía RPC transaccional al confirmar pago/matrícula | Solo vía RPC de cálculo de notas / asistencia | Nadie (se usa `status = 'dropped'`) |
+| `attendance_records` | Alumno dueño, instructor de la cohorte o staff | Instructor de la cohorte (`active`) o staff | Instructor (`active`) o Coordinador (justificaciones) | Prohibido |
+| `submissions` | Alumno dueño, instructor de la cohorte o staff | Alumno dueño (en fecha o con prórroga) | Alumno (antes de calificar) / Instructor (`active`, `grading`) | Prohibido |
+| `grade_rectifications` | Instructor solicitante, `coordinator` y `super_admin` | Instructor de la cohorte (`closed`) | Solo `coordinator` o `super_admin` | Prohibido (auditoría) |
+| `xp_ledger` | Alumno dueño o miembros de su cohorte | Solo vía `rpc_award_xp_idempotent` | Prohibido (libro contable inmutable) | Prohibido |
+| `certificates` | Público por `verification_code` (vía RPC segura); dueño y staff | Solo vía función de cierre de acta / emisión | Solo `super_admin` (`is_revoked = true`) | Prohibido |
+
+---
+
+## 5. Incidencias SQL Detectadas en Auditoría Empírica (`INC-012`, `INC-013`)
+
+La revisión directa de las migraciones de Fases 12 y 13 contra PostgreSQL 17 detectó dos defectos activos que deben corregirse antes del despliegue del modelo Liceo (Bloque A / Fase 15):
+
+1. **`INC-012` (`rpc_approve_grade_rectification` y trigger de inmutabilidad)**:
+   - La función RPC definida en Fase 13 intenta insertar en `grade_rectifications` utilizando nombres de columna inexistentes (`requested_by`, `approved_by`, `reason`) en lugar de las columnas reales de la tabla (`requested_by_instructor_id`, `approved_by_coordinator_id`, `justification_reason`).
+   - Adicionalmente, establece `SET LOCAL nexus.allow_rectification = 'true'`, parámetro de sesión que el trigger `enforce_closed_cohort_immutability()` no evalúa actualmente al bloquear modificaciones en cohortes cerradas.
+2. **`INC-013` (`rpc_confirm_order_and_enroll` y sobrecarga huérfana de XP)**:
+   - La función `rpc_confirm_order_and_enroll` de Fase 12 intenta castear el literal `'free'` al ENUM `payment_method`, valor inexistente en el tipo actual (`'stripe'`, `'mercadopago'`, `'bank_transfer'`, `'scholarship'`).
+   - Coexiste una sobrecarga huérfana de 4 argumentos de `rpc_award_xp_idempotent` junto a la versión de 5 argumentos, generando ambigüedad de mantenimiento.
+
+---
+
+## 6. Evolución Planificada del Esquema (Fase 15+ — Liceo Venezolano & Planillas Excel)
+
+Para cerrar las brechas estructurales entre el esquema actual de 30 tablas y la operación completa de un Liceo Venezolano con `NexusDataGrid`, las siguientes migraciones incrementales componen la evolución Fase 15+:
+
+### 6.1 Extensión de ENUMs y Escala `01–20`
+- **`app_role`**: Incorporar `'guardian'` (`Representante Legal`).
+- **`payment_method`**: Incorporar métodos venezolanos reales (`'pago_movil'`, `'transferencia_bs'`, `'zelle'`, `'binance'`, `'efectivo'`, conservando `'scholarship'` y compatibilidad heredada controlada).
+- **Escala `01–20`**: Alinear columnas y RPCs (`courses.min_passing_grade`, `submissions.score`, `enrollments.final_grade`, `rpc_close_cohort_gradebook`) al rango `0.00–20.00` con nota mínima aprobatoria `10.00` y redondeo oficial (`>= 0.5`).
+
+### 6.2 Nuevas Tablas Planificadas por Bloque
+
+| Tabla Planificada | Bloque / Fase | Propósito y Relación Principal |
+| :--- | :--- | :--- |
+| **`grade_levels`** | Bloque A / Fase 15 | Catálogo de años escolares de Media General (`1er Año` a `5to Año`) ordenados por nivel oficial. |
+| **`sections`** | Bloque A / Fase 15 | Secciones por año escolar y `grade_level` (ej. `1er Año A`) con `homeroom_teacher_id` (docente guía) y cupo. |
+| **`section_subjects`** | Bloque A / Fase 15 | Relación N:M entre `sections`, `courses` (asignaturas del pensum) y docente asignado (`instructor_id`), habilitando 9–12 materias paralelas por alumno. |
+| **`academic_lapsos`** | Bloque A / Fase 15 | Subdivisión del `academic_term` en `Lapso 1`, `Lapso 2`, `Lapso 3` y `Revisión`, con fechas de apertura, cierre y estado de acta. |
+| **`student_guardians`** | Bloque A / Fase 15 | Vínculo familiar entre `profiles` (`guardian`) y uno o varios estudiantes (hermanos), con parentesco, autorización de retiro/pagos y políticas RLS familiares. |
+| **`data_grids`** | Bloque B / Fase 16 | Definición persistente de planillas tipo Excel (`NexusDataGrid`) asociadas a sección/materia/lapso, esquema de columnas, estado (`draft`, `published`, `locked`) y `version` optimista. |
+| **`grid_cell_feedback`** | Bloque B / Fase 16 | Hilos de comentarios anclados a `(grid_id, row_key, col_key)` con visibilidad explícita (`internal` solo staff/docentes o `family` visible para representante/estudiante). |
+| **`shared_links`** | Bloque B / Fase 16 | Enlaces compartidos (`/s/[token]`) con `token_hash`, `resource_type`, `resource_id`, `scope` (`read` o `feedback`), `expires_at`, `max_views` e `is_revoked`. |
+| **`bcv_exchange_rates`** | Bloque D / Fase 18 | Histórico diario de tasa oficial USD/Bs. publicada por el BCV para cálculo automático en taquilla y comprobantes. |
+| **`tuition_invoices`** | Bloque D / Fase 18 | Facturación de inscripción y mensualidades escolares por estudiante/núcleo familiar en USD referencial y Bs. al cambio BCV, con verificación de referencia Pago Móvil/Zelle/Binance. |
+
+### 6.3 Mapa Conceptual de la Evolución Fase 15+
+
+```mermaid
+flowchart LR
+    subgraph Escolar["Nucleo Escolar VE (Fase 15)"]
+        GL["grade_levels (1ro-5to Ano)"] --> SEC["sections (Docente Guia)"]
+        SEC --> SUB["section_subjects (9-12 Materias)"]
+        AT["academic_terms"] --> LAP["academic_lapsos (Lapsos 1-3 + Revision)"]
+        SG["student_guardians (Rol guardian + Hermanos)"]
+    end
+
+    subgraph Planillas["Planillas Tipo Excel y Compartir (Fase 16)"]
+        DG["data_grids (draft/published/locked)"] --> GCF["grid_cell_feedback (internal | family)"]
+        DG --> SL["shared_links (/s/token read|feedback)"]
+    end
+
+    subgraph Taquilla["Taquilla BCV (Fase 18)"]
+        BCV["bcv_exchange_rates (Tasa diaria USD/Bs)"] --> TI["tuition_invoices (Mensualidades)"]
+        SG --> TI
+    end
+
+    SUB --> DG
+    LAP --> DG
+```
