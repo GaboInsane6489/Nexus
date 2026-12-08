@@ -39,10 +39,52 @@ export interface CohortSubmissionItem {
   submittedAt: string;
 }
 
+export interface CohortCellFeedbackItem {
+  id: string;
+  cohortId: string;
+  enrollmentId: string;
+  rowKey: string;
+  colKey: string;
+  authorName: string;
+  body: string;
+  visibility: 'internal' | 'family';
+  isResolved: boolean;
+  createdAt: string;
+}
+
 export interface CohortErpFullBundle extends CohortErpBundle {
   enrollments: CohortStudentRosterItem[];
   attendanceRecords: CohortAttendanceRecordItem[];
   submissions: CohortSubmissionItem[];
+  cellFeedback: CohortCellFeedbackItem[];
+  gradingScale: string;
+  institutionMinPassingGrade: number | null;
+}
+
+interface RawCellFeedbackRow {
+  id: string;
+  cohort_id: string;
+  enrollment_id: string;
+  row_key: string;
+  col_key: string;
+  author_id?: string | null;
+  author_name?: string | null;
+  body: string;
+  visibility: string;
+  is_resolved?: boolean | null;
+  created_at: string;
+}
+
+interface RawInstitutionSettingsRow {
+  grading_scale?: string | null;
+  min_passing_grade?: number | null;
+}
+
+function isMissingTableError(error: { code?: string | null; message?: string | null } | null): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  const msg = (error.message ?? '').toLowerCase();
+  return msg.includes('could not find the table') || msg.includes('does not exist');
 }
 
 export interface CohortErpQueryOptions {
@@ -114,28 +156,102 @@ export async function listCohortErpBundles(
   const evalIds = evalRows.map((e) => e.id);
   const studentIds = Array.from(new Set(enrollmentRows.map((enr) => enr.student_id)));
 
-  const [profilesRes, attendanceRes, submissionsRes] = await Promise.all([
-    studentIds.length > 0
-      ? supabase
-          .from('profiles')
-          .select('id, full_name, email, avatar_url')
-          .in('id', studentIds)
-      : Promise.resolve({ data: [] as { id: string; full_name: string; email: string; avatar_url: string | null }[] }),
-    sessionIds.length > 0
-      ? supabase
-          .from('attendance_records')
-          .select('id, session_id, enrollment_id, status, recorded_at')
-          .in('session_id', sessionIds)
-      : Promise.resolve({ data: [] as { id: string; session_id: string; enrollment_id: string; status: AttendanceStatus; recorded_at: string }[] }),
-    evalIds.length > 0
-      ? supabase
-          .from('submissions')
-          .select(
-            'id, evaluation_id, enrollment_id, score, instructor_feedback, graded_at, submitted_at'
-          )
-          .in('evaluation_id', evalIds)
-      : Promise.resolve({ data: [] as { id: string; evaluation_id: string; enrollment_id: string; score: number | null; instructor_feedback: string | null; graded_at: string | null; submitted_at: string }[] }),
-  ]);
+  const [profilesRes, attendanceRes, submissionsRes, feedbackRes, settingsRes] =
+    await Promise.all([
+      studentIds.length > 0
+        ? supabase
+            .from('profiles')
+            .select('id, full_name, email, avatar_url')
+            .in('id', studentIds)
+        : Promise.resolve({
+            data: [] as {
+              id: string;
+              full_name: string;
+              email: string;
+              avatar_url: string | null;
+            }[],
+          }),
+      sessionIds.length > 0
+        ? supabase
+            .from('attendance_records')
+            .select('id, session_id, enrollment_id, status, recorded_at')
+            .in('session_id', sessionIds)
+        : Promise.resolve({
+            data: [] as {
+              id: string;
+              session_id: string;
+              enrollment_id: string;
+              status: AttendanceStatus;
+              recorded_at: string;
+            }[],
+          }),
+      evalIds.length > 0
+        ? supabase
+            .from('submissions')
+            .select(
+              'id, evaluation_id, enrollment_id, score, instructor_feedback, graded_at, submitted_at'
+            )
+            .in('evaluation_id', evalIds)
+        : Promise.resolve({
+            data: [] as {
+              id: string;
+              evaluation_id: string;
+              enrollment_id: string;
+              score: number | null;
+              instructor_feedback: string | null;
+              graded_at: string | null;
+              submitted_at: string;
+            }[],
+          }),
+      supabase
+        .from('grid_cell_feedback')
+        .select('*')
+        .in('cohort_id', cohortIds)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('institution_settings')
+        .select('grading_scale, min_passing_grade')
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+  const rawFeedbackRows: RawCellFeedbackRow[] =
+    feedbackRes.error || !Array.isArray(feedbackRes.data)
+      ? isMissingTableError(feedbackRes.error)
+        ? []
+        : []
+      : (feedbackRes.data as unknown as RawCellFeedbackRow[]);
+
+  const feedbackAuthorIds = Array.from(
+    new Set(
+      rawFeedbackRows
+        .map((row) => row.author_id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    )
+  );
+
+  const feedbackAuthorMap = new Map<string, string>();
+  if (feedbackAuthorIds.length > 0) {
+    const { data: authorProfiles } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', feedbackAuthorIds);
+    for (const p of authorProfiles ?? []) {
+      feedbackAuthorMap.set(p.id, p.full_name);
+    }
+  }
+
+  const settingsRow =
+    settingsRes.error || !settingsRes.data
+      ? null
+      : (settingsRes.data as unknown as RawInstitutionSettingsRow);
+  const gradingScale = settingsRow?.grading_scale?.trim() || 've_20';
+  const institutionMinPassingGrade =
+    settingsRow?.min_passing_grade !== null &&
+    settingsRow?.min_passing_grade !== undefined &&
+    Number.isFinite(Number(settingsRow.min_passing_grade))
+      ? Number(settingsRow.min_passing_grade)
+      : null;
 
   const courseMap = new Map<
     string,
@@ -254,6 +370,29 @@ export async function listCohortErpBundles(
     submissionsByCohort.set(cohortId, arr);
   }
 
+  const cellFeedbackByCohort = new Map<string, CohortCellFeedbackItem[]>();
+  for (const fb of rawFeedbackRows) {
+    const arr = cellFeedbackByCohort.get(fb.cohort_id) ?? [];
+    const authorName =
+      fb.author_name?.trim() ||
+      (fb.author_id ? feedbackAuthorMap.get(fb.author_id) : undefined) ||
+      'Docente';
+    const visibility = fb.visibility === 'internal' ? 'internal' : 'family';
+    arr.push({
+      id: fb.id,
+      cohortId: fb.cohort_id,
+      enrollmentId: fb.enrollment_id,
+      rowKey: fb.row_key,
+      colKey: fb.col_key,
+      authorName,
+      body: fb.body,
+      visibility,
+      isResolved: Boolean(fb.is_resolved),
+      createdAt: fb.created_at,
+    });
+    cellFeedbackByCohort.set(fb.cohort_id, arr);
+  }
+
   const bundles: CohortErpFullBundle[] = [];
 
   for (const cohort of cohortsData) {
@@ -295,6 +434,9 @@ export async function listCohortErpBundles(
       enrollments: enrollmentsByCohort.get(cohort.id) ?? [],
       attendanceRecords: attendanceByCohort.get(cohort.id) ?? [],
       submissions: submissionsByCohort.get(cohort.id) ?? [],
+      cellFeedback: cellFeedbackByCohort.get(cohort.id) ?? [],
+      gradingScale,
+      institutionMinPassingGrade,
     });
   }
 

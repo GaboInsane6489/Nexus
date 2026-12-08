@@ -1,14 +1,25 @@
 'use server';
 
+import { createHash, randomBytes } from 'node:crypto';
 import { createSupabaseServerClient } from '@/shared/lib/supabase/server';
 import type {
+  AddCellFeedbackOutput,
+  BatchGradeSubmissionsOutput,
   CompleteLessonOutput,
   CreateEvaluationItemOutput,
   CreateSessionOutput,
+  CreateSharedLinkOutput,
   GradeSubmissionOutput,
   RecordAttendanceOutput,
   RectifyGradeOutput,
 } from '../application/schemas';
+
+function isMissingTableError(error: { code?: string | null; message?: string | null } | null): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  const msg = (error.message ?? '').toLowerCase();
+  return msg.includes('could not find the table') || msg.includes('does not exist');
+}
 
 export async function insertClassSessionRecord(
   input: CreateSessionOutput
@@ -39,6 +50,35 @@ export async function upsertAttendanceRecords(
   recordedBy: string
 ): Promise<{ count: number }> {
   const supabase = await createSupabaseServerClient();
+
+  const { data: sessionMeta, error: sessionFetchError } = await supabase
+    .from('class_sessions')
+    .select('cohort_id')
+    .eq('id', input.sessionId)
+    .maybeSingle();
+
+  if (sessionFetchError) {
+    throw new Error(sessionFetchError.message);
+  }
+  if (!sessionMeta) {
+    throw new Error('Sesión de clase no encontrada.');
+  }
+
+  const { data: cohortMeta, error: cohortFetchError } = await supabase
+    .from('cohorts')
+    .select('status')
+    .eq('id', sessionMeta.cohort_id)
+    .maybeSingle();
+
+  if (cohortFetchError) {
+    throw new Error(cohortFetchError.message);
+  }
+  if (cohortMeta?.status === 'closed') {
+    throw new Error(
+      'El acta de esta cohorte está cerrada. No se pueden modificar registros de asistencia.'
+    );
+  }
+
   const now = new Date().toISOString();
 
   const rows = input.records.map((rec) => ({
@@ -241,5 +281,145 @@ export async function upsertLessonProgressAndAwardXp(
   return {
     completed: true,
     xpResult: (xpData as Record<string, unknown>) ?? {},
+  };
+}
+
+export async function batchUpsertSubmissionGradeRecords(
+  input: BatchGradeSubmissionsOutput,
+  gradedBy: string
+): Promise<{ count: number }> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data: cohortMeta, error: cohortError } = await supabase
+    .from('cohorts')
+    .select('status')
+    .eq('id', input.cohortId)
+    .maybeSingle();
+
+  if (cohortError) {
+    throw new Error(cohortError.message);
+  }
+  if (!cohortMeta) {
+    throw new Error('La cohorte indicada no existe.');
+  }
+  if (cohortMeta.status === 'closed') {
+    throw new Error(
+      'El acta de esta cohorte está cerrada. Utiliza una rectificación aprobada para modificar calificaciones.'
+    );
+  }
+
+  const now = new Date().toISOString();
+  const deduped = new Map<string, BatchGradeSubmissionsOutput['grades'][number]>();
+  for (const grade of input.grades) {
+    deduped.set(`${grade.evaluationId}:${grade.enrollmentId}`, grade);
+  }
+
+  const rows = Array.from(deduped.values()).map((grade) => ({
+    evaluation_id: grade.evaluationId,
+    enrollment_id: grade.enrollmentId,
+    score: grade.score,
+    graded_by: gradedBy,
+    graded_at: now,
+  }));
+
+  const { error: upsertError } = await supabase
+    .from('submissions')
+    .upsert(rows, { onConflict: 'evaluation_id,enrollment_id' });
+
+  if (upsertError) {
+    throw new Error(upsertError.message);
+  }
+
+  return { count: rows.length };
+}
+
+export async function insertGridCellFeedbackRecord(
+  input: AddCellFeedbackOutput,
+  authorId: string,
+  authorName: string
+): Promise<{ id: string; createdAt: string; authorName: string }> {
+  const supabase = await createSupabaseServerClient();
+
+  const basePayload = {
+    cohort_id: input.cohortId,
+    enrollment_id: input.enrollmentId,
+    row_key: input.rowKey,
+    col_key: input.colKey,
+    body: input.body,
+    visibility: input.visibility,
+  };
+
+  let { data, error } = await supabase
+    .from('grid_cell_feedback')
+    .insert({ ...basePayload, author_id: authorId })
+    .select('id, created_at')
+    .single();
+
+  if (
+    error &&
+    ((error.code === '23502' && error.message.includes('author_name')) ||
+      (error.code === '42703' && error.message.includes('author_id')))
+  ) {
+    const retryPayload = error.message.includes('author_id')
+      ? { ...basePayload, author_name: authorName }
+      : { ...basePayload, author_id: authorId, author_name: authorName };
+    const retryRes = await supabase
+      .from('grid_cell_feedback')
+      .insert(retryPayload)
+      .select('id, created_at')
+      .single();
+    data = retryRes.data;
+    error = retryRes.error;
+  }
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      throw new Error(
+        'PGRST205: La tabla grid_cell_feedback aún no está disponible en Supabase. Ejecuta la migración SQL de Fase 16 para habilitar comentarios persistentes por celda.'
+      );
+    }
+    throw new Error(error.message);
+  }
+
+  return {
+    id: data?.id ?? `fb-${Date.now()}`,
+    createdAt: data?.created_at ?? new Date().toISOString(),
+    authorName,
+  };
+}
+
+export async function insertSharedPlanillaLinkRecord(
+  input: CreateSharedLinkOutput,
+  createdBy: string
+): Promise<{ sharePath: string; expiresAt: string }> {
+  const supabase = await createSupabaseServerClient();
+  const rawToken = randomBytes(24).toString('base64url');
+  const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+  const expiresAt = new Date(
+    Date.now() + input.expiresInDays * 86400_000
+  ).toISOString();
+
+  const { error } = await supabase.from('shared_links').insert({
+    token_hash: tokenHash,
+    cohort_id: input.cohortId,
+    resource_type: input.resourceType,
+    title: input.title,
+    scope: input.scope,
+    created_by: createdBy,
+    expires_at: expiresAt,
+  });
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      throw new Error(
+        'PGRST205: La tabla shared_links aún no está disponible en Supabase. Ejecuta la migración SQL de Fase 16 para generar enlaces compartidos.'
+      );
+    }
+    throw new Error(error.message);
+  }
+
+  return {
+    sharePath: `/s/${rawToken}`,
+    expiresAt,
   };
 }

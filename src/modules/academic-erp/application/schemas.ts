@@ -83,6 +83,61 @@ export const completeLessonSchema = z.object({
   watchedSeconds: z.coerce.number().int().min(0).default(0),
 });
 
+export const batchGradeSubmissionsSchema = z.object({
+  cohortId: z.string().uuid('ID de cohorte inválido.'),
+  grades: z
+    .array(
+      z.object({
+        enrollmentId: z.string().uuid('ID de matrícula inválido.'),
+        evaluationId: z.string().uuid('ID de evaluación inválido.'),
+        score: z.coerce
+          .number()
+          .min(0, 'La nota mínima es 0.')
+          .max(100, 'La nota máxima es 100.'),
+      })
+    )
+    .min(1, 'Debe enviar al menos una calificación para guardar.'),
+});
+
+export const cellFeedbackVisibilitySchema = z.enum(['internal', 'family']);
+
+export const addCellFeedbackSchema = z.object({
+  cohortId: z.string().uuid('ID de cohorte inválido.'),
+  enrollmentId: z.string().uuid('ID de matrícula inválido.'),
+  rowKey: z.string().trim().min(1, 'Clave de fila requerida.').max(120),
+  colKey: z.string().trim().min(1, 'Clave de columna requerida.').max(120),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'La observación no puede estar vacía.')
+    .max(1000, 'La observación no puede superar los 1000 caracteres.'),
+  visibility: cellFeedbackVisibilitySchema.default('family'),
+});
+
+export const sharedResourceTypeSchema = z.enum([
+  'planilla_notas',
+  'planilla_asistencia',
+]);
+
+export const sharedLinkScopeSchema = z.enum(['read', 'feedback']);
+
+export const createSharedLinkSchema = z.object({
+  cohortId: z.string().uuid('ID de cohorte inválido.'),
+  resourceType: sharedResourceTypeSchema,
+  title: z
+    .string()
+    .trim()
+    .min(3, 'El título del enlace debe tener al menos 3 caracteres.')
+    .max(180),
+  scope: sharedLinkScopeSchema.default('read'),
+  expiresInDays: z.coerce
+    .number()
+    .int('Los días de vigencia deben ser un número entero.')
+    .min(1, 'La vigencia mínima es de 1 día.')
+    .max(365, 'La vigencia máxima es de 365 días.')
+    .default(14),
+});
+
 export type GradeRectificationRequestInput = z.infer<typeof gradeRectificationRequestSchema>;
 export type CreateSessionInput = z.input<typeof createSessionSchema>;
 export type CreateSessionOutput = z.output<typeof createSessionSchema>;
@@ -97,3 +152,9 @@ export type RectifyGradeInput = z.input<typeof rectifyGradeSchema>;
 export type RectifyGradeOutput = z.output<typeof rectifyGradeSchema>;
 export type CompleteLessonInput = z.input<typeof completeLessonSchema>;
 export type CompleteLessonOutput = z.output<typeof completeLessonSchema>;
+export type BatchGradeSubmissionsInput = z.input<typeof batchGradeSubmissionsSchema>;
+export type BatchGradeSubmissionsOutput = z.output<typeof batchGradeSubmissionsSchema>;
+export type AddCellFeedbackInput = z.input<typeof addCellFeedbackSchema>;
+export type AddCellFeedbackOutput = z.output<typeof addCellFeedbackSchema>;
+export type CreateSharedLinkInput = z.input<typeof createSharedLinkSchema>;
+export type CreateSharedLinkOutput = z.output<typeof createSharedLinkSchema>;

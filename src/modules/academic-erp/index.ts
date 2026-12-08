@@ -34,6 +34,12 @@ export {
   closeCohortSchema,
   rectifyGradeSchema,
   completeLessonSchema,
+  batchGradeSubmissionsSchema,
+  cellFeedbackVisibilitySchema,
+  addCellFeedbackSchema,
+  sharedResourceTypeSchema,
+  sharedLinkScopeSchema,
+  createSharedLinkSchema,
   type GradeRectificationRequestInput,
   type CreateSessionInput,
   type RecordAttendanceInput,
@@ -42,12 +48,16 @@ export {
   type CloseCohortInput,
   type RectifyGradeInput,
   type CompleteLessonInput,
+  type BatchGradeSubmissionsInput,
+  type AddCellFeedbackInput,
+  type CreateSharedLinkInput,
 } from './application/schemas';
 export {
   listCohortErpBundles,
   type CohortStudentRosterItem,
   type CohortAttendanceRecordItem,
   type CohortSubmissionItem,
+  type CohortCellFeedbackItem,
   type CohortErpFullBundle,
 } from './infrastructure/queries';
 export {
@@ -58,5 +68,8 @@ export {
   closeCohortGradebookAction,
   rectifyGradeAction,
   completeLessonAction,
+  batchGradeSubmissionsAction,
+  addCellFeedbackAction,
+  createSharedPlanillaLinkAction,
 } from './presentation/actions';
 export { AcademicErpWorkspaceClient } from './presentation/components/AcademicErpWorkspaceClient';

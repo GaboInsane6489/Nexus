@@ -24,7 +24,7 @@ function loadEnvLocal() {
 
 async function verifySupabase() {
   console.log('===================================================================');
-  console.log(' NEXUS DEDUCTIVE VERIFICATION — AUDITORÍA E2E DE SUPABASE (30 CORE + FASE 15)');
+  console.log(' NEXUS DEDUCTIVE VERIFICATION — AUDITORÍA E2E DE SUPABASE (30 CORE + FASE 15 + FASE 16)');
   console.log('===================================================================\n');
 
   const env = loadEnvLocal();
@@ -86,6 +86,12 @@ async function verifySupabase() {
     'student_guardians',
   ];
 
+  const phase16Tables = [
+    'data_grids',
+    'grid_cell_feedback',
+    'shared_links',
+  ];
+
   for (const table of requiredTables) {
     const { count, error } = await supabase
       .from(table)
@@ -139,6 +145,43 @@ async function verifySupabase() {
   }
 
   console.log('\n-------------------------------------------------------------------');
+  console.log(' 1C. VERIFICACIÓN DE TABLAS FASE 16 (PLANILLAS, FEEDBACK Y ENLACES)');
+  console.log('-------------------------------------------------------------------');
+
+  let phase16ReadyCount = 0;
+  const phase16PendingTables = [];
+
+  for (const table of phase16Tables) {
+    const { count, error } = await supabase
+      .from(table)
+      .select('*', { count: 'exact' })
+      .limit(1);
+
+    if (error) {
+      const isMissingRelation =
+        error.code === 'PGRST205' ||
+        error.code === '42P01' ||
+        /schema cache|does not exist/i.test(error.message);
+
+      if (isMissingRelation) {
+        phase16PendingTables.push(table);
+        console.log(
+          `[PENDING_SQL] public.${table.padEnd(26)} -> Pendiente ejecutar migración Fase 16 en Supabase SQL Editor (${error.code ?? 'MISSING'})`
+        );
+        continue;
+      }
+
+      console.error(`[ERROR EN TABLA FASE 16 ${table}]: ${error.message} (code: ${error.code})`);
+      process.exit(1);
+    }
+
+    phase16ReadyCount += 1;
+    console.log(
+      `[OK] Tabla Fase 16 verificada con RLS: public.${table.padEnd(26)} (Filas públicas: ${count ?? 0})`
+    );
+  }
+
+  console.log('\n-------------------------------------------------------------------');
   console.log(' 2. PRUEBAS E2E DE FUNCIONES RPC EN VIVO CONTRA POSTGRESQL 17');
   console.log('-------------------------------------------------------------------');
 
@@ -169,13 +212,24 @@ async function verifySupabase() {
   );
 
   console.log('\n===================================================================');
-  if (phase15PendingTables.length === 0) {
+  if (phase15PendingTables.length === 0 && phase16PendingTables.length === 0) {
     console.log(
-      ` [VERIFICACIÓN DEDUCTIVA COMPLETA]: ${requiredTables.length} TABLAS CORE + ${phase15ReadyCount} TABLAS FASE 15 + RPCs EN PRODUCCIÓN`
+      ` [VERIFICACIÓN DEDUCTIVA COMPLETA]: ${requiredTables.length} TABLAS CORE + ${phase15ReadyCount} TABLAS FASE 15 + ${phase16ReadyCount} TABLAS FASE 16 + RPCs EN PRODUCCIÓN`
     );
   } else {
+    const pendingParts = [];
+    if (phase15PendingTables.length > 0) {
+      pendingParts.push(
+        `FASE 15 PENDIENTE SQL (${phase15PendingTables.length}/${phase15Tables.length}: ${phase15PendingTables.join(', ')})`
+      );
+    }
+    if (phase16PendingTables.length > 0) {
+      pendingParts.push(
+        `FASE 16 PENDIENTE SQL (${phase16PendingTables.length}/${phase16Tables.length}: ${phase16PendingTables.join(', ')})`
+      );
+    }
     console.log(
-      ` [VERIFICACIÓN DEDUCTIVA CORE]: ${requiredTables.length} TABLAS CORE + RPCs OK | FASE 15 PENDIENTE SQL (${phase15PendingTables.length}/${phase15Tables.length}: ${phase15PendingTables.join(', ')})`
+      ` [VERIFICACIÓN DEDUCTIVA CORE]: ${requiredTables.length} TABLAS CORE + RPCs OK | ${pendingParts.join(' | ')}`
     );
   }
   console.log('===================================================================\n');

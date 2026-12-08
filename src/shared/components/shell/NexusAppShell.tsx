@@ -22,7 +22,6 @@ import {
   ArrowLeft,
   CheckCheck,
   Building2,
-  ArrowRight,
   Command,
   LogOut,
   HelpCircle,
@@ -119,10 +118,9 @@ export function NexusAppShell({
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
 
   const unreadCount = optimisticNotifications.filter((n) => !n.isRead).length;
-  const roleDisplay = ROLE_DISPLAY[user?.role ?? 'student'];
-  const isSuperAdmin = user?.role === 'super_admin';
-  const canViewAnalytics =
-    user?.role === 'coordinator' || user?.role === 'super_admin';
+  const role: AppRole = user?.role ?? 'student';
+  const roleDisplay = ROLE_DISPLAY[role];
+  const isStudent = role === 'student';
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -202,58 +200,158 @@ export function NexusAppShell({
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }
 
-  const navItems: NavItem[] = [
-    { href: '/', label: 'Inicio', icon: Home },
-    { href: '/paths', label: 'Rutas de estudio', icon: GitBranch },
-    { href: '/commerce', label: 'Inscripciones', icon: CreditCard },
-    { href: '/erp', label: 'Aula y notas', icon: BookOpen },
-  ];
+  interface CommandAction {
+    label: string;
+    href: string;
+    tag: string;
+  }
 
-  const progressNavItems: NavItem[] = [
-    { href: '/progress', label: 'Mi progreso', icon: BarChart3 },
-    { href: '/profile', label: 'Mi perfil', icon: UserCheck },
-    { href: '/verify', label: 'Certificados', icon: Sparkles },
-    ...(canViewAnalytics
-      ? [{ href: '/analytics', label: 'Analítica', icon: Activity }]
-      : []),
-    { href: '/help', label: 'Centro de ayuda', icon: HelpCircle },
-  ];
+  type MobileDockItem =
+    | {
+        type: 'link';
+        href: string;
+        label: string;
+        icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+      }
+    | {
+        type: 'alerts';
+        label: string;
+        icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+      };
 
-  const adminNavItems: NavItem[] = isSuperAdmin
-    ? [
-        { href: '/admin/users', label: 'Usuarios y roles', icon: Users },
-        { href: '/settings', label: 'Identidad y tema', icon: Palette },
-      ]
-    : [];
+  const primaryNavByRole: Record<AppRole, NavItem[]> = {
+    super_admin: [
+      { href: '/', label: 'Inicio', icon: Home },
+      { href: '/erp', label: 'Planillas', icon: BookOpen },
+      { href: '/paths', label: 'Secciones', icon: GitBranch },
+      { href: '/commerce', label: 'Caja BCV', icon: CreditCard },
+      { href: '/analytics', label: 'Analítica', icon: Activity },
+    ],
+    coordinator: [
+      { href: '/', label: 'Inicio', icon: Home },
+      { href: '/erp', label: 'Planillas', icon: BookOpen },
+      { href: '/paths', label: 'Secciones', icon: GitBranch },
+      { href: '/commerce', label: 'Caja BCV', icon: CreditCard },
+      { href: '/analytics', label: 'Analítica', icon: Activity },
+    ],
+    instructor: [
+      { href: '/', label: 'Inicio', icon: Home },
+      { href: '/erp', label: 'Mis Planillas', icon: BookOpen },
+      { href: '/paths', label: 'Secciones', icon: GitBranch },
+    ],
+    guardian: [
+      { href: '/', label: 'Resumen', icon: Home },
+      { href: '/progress', label: 'Notas y Boletas', icon: BarChart3 },
+      { href: '/commerce', label: 'Pagos BCV', icon: CreditCard },
+      { href: '/verify', label: 'Constancias QR', icon: Sparkles },
+    ],
+    student: [
+      { href: '/', label: 'Inicio', icon: Home },
+      { href: '/progress', label: 'Mis Notas', icon: BarChart3 },
+      { href: '/erp', label: 'Aula y Planillas', icon: BookOpen },
+      { href: '/verify', label: 'Certificados', icon: Sparkles },
+    ],
+  };
 
-  const commandActions = [
-    { label: 'Ir al inicio', href: '/', tag: 'Inicio' },
-    { label: 'Explorar rutas de estudio y materias', href: '/paths', tag: 'Programas' },
-    { label: 'Inscripciones, secciones y pagos', href: '/commerce', tag: 'Inscripciones' },
-    { label: 'Abrir aula virtual y registro de notas', href: '/erp', tag: 'Académico' },
-    { label: 'Consultar mi progreso y asistencia', href: '/progress', tag: 'Progreso' },
-    { label: 'Ver mi perfil y récord académico', href: '/profile', tag: 'Perfil' },
-    { label: 'Verificar certificados emitidos', href: '/verify', tag: 'Certificados' },
-    ...(canViewAnalytics
-      ? [{ label: 'Consultar analítica académica', href: '/analytics', tag: 'Analítica' }]
-      : []),
-    ...(isSuperAdmin
+  const navItems = primaryNavByRole[role];
+
+  const adminNavItems: NavItem[] =
+    role === 'super_admin'
       ? [
-          {
-            label: 'Gestionar usuarios y roles',
-            href: '/admin/users',
-            tag: 'Administración',
-          },
-          {
-            label: 'Configurar identidad y tema institucional',
-            href: '/settings',
-            tag: 'Institución',
-          },
+          { href: '/admin/users', label: 'Usuarios y roles', icon: Users },
+          { href: '/settings', label: 'Identidad y tema', icon: Palette },
         ]
-      : []),
-    { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
-    { label: 'Iniciar sesión o cambiar de cuenta', href: '/login', tag: 'Cuenta' },
-  ].filter((item) => item.label.toLowerCase().includes(cmdQuery.trim().toLowerCase()));
+      : [];
+
+  const mobileDockByRole: Record<AppRole, MobileDockItem[]> = {
+    super_admin: [
+      { type: 'link', href: '/', label: 'Inicio', icon: Home },
+      { type: 'link', href: '/erp', label: 'Planillas', icon: BookOpen },
+      { type: 'link', href: '/paths', label: 'Secciones', icon: GitBranch },
+      { type: 'alerts', label: 'Alertas', icon: Bell },
+      { type: 'link', href: '/analytics', label: 'Analítica', icon: Activity },
+    ],
+    coordinator: [
+      { type: 'link', href: '/', label: 'Inicio', icon: Home },
+      { type: 'link', href: '/erp', label: 'Planillas', icon: BookOpen },
+      { type: 'link', href: '/paths', label: 'Secciones', icon: GitBranch },
+      { type: 'alerts', label: 'Alertas', icon: Bell },
+      { type: 'link', href: '/analytics', label: 'Analítica', icon: Activity },
+    ],
+    instructor: [
+      { type: 'link', href: '/', label: 'Inicio', icon: Home },
+      { type: 'link', href: '/erp', label: 'Planillas', icon: BookOpen },
+      { type: 'link', href: '/paths', label: 'Secciones', icon: GitBranch },
+      { type: 'alerts', label: 'Alertas', icon: Bell },
+      { type: 'link', href: '/profile', label: 'Perfil', icon: UserCheck },
+    ],
+    guardian: [
+      { type: 'link', href: '/', label: 'Inicio', icon: Home },
+      { type: 'link', href: '/progress', label: 'Notas', icon: BarChart3 },
+      { type: 'link', href: '/commerce', label: 'Pagos', icon: CreditCard },
+      { type: 'alerts', label: 'Alertas', icon: Bell },
+      { type: 'link', href: '/profile', label: 'Perfil', icon: UserCheck },
+    ],
+    student: [
+      { type: 'link', href: '/', label: 'Inicio', icon: Home },
+      { type: 'link', href: '/erp', label: 'Aula', icon: BookOpen },
+      { type: 'link', href: '/progress', label: 'Notas', icon: BarChart3 },
+      { type: 'alerts', label: 'Alertas', icon: Bell },
+      { type: 'link', href: '/profile', label: 'Perfil', icon: UserCheck },
+    ],
+  };
+
+  const mobileDockItems = mobileDockByRole[role];
+
+  const commandActionsByRole: Record<AppRole, CommandAction[]> = {
+    super_admin: [
+      { label: 'Ir al inicio', href: '/', tag: 'Inicio' },
+      { label: 'Gestionar planillas de notas y asistencia', href: '/erp', tag: 'Planillas' },
+      { label: 'Explorar secciones y mallas', href: '/paths', tag: 'Secciones' },
+      { label: 'Caja BCV, inscripciones y pagos', href: '/commerce', tag: 'Caja BCV' },
+      { label: 'Consultar analítica académica', href: '/analytics', tag: 'Analítica' },
+      { label: 'Gestionar usuarios y roles', href: '/admin/users', tag: 'Sede' },
+      { label: 'Configurar identidad y tema institucional', href: '/settings', tag: 'Sede' },
+      { label: 'Ver mi perfil y récord', href: '/profile', tag: 'Perfil' },
+      { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
+    ],
+    coordinator: [
+      { label: 'Ir al inicio', href: '/', tag: 'Inicio' },
+      { label: 'Gestionar planillas de notas y asistencia', href: '/erp', tag: 'Planillas' },
+      { label: 'Explorar secciones y mallas', href: '/paths', tag: 'Secciones' },
+      { label: 'Caja BCV, inscripciones y pagos', href: '/commerce', tag: 'Caja BCV' },
+      { label: 'Consultar analítica académica', href: '/analytics', tag: 'Analítica' },
+      { label: 'Ver mi perfil y récord', href: '/profile', tag: 'Perfil' },
+      { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
+    ],
+    instructor: [
+      { label: 'Ir al inicio', href: '/', tag: 'Inicio' },
+      { label: 'Abrir mis planillas y asistencia', href: '/erp', tag: 'Planillas' },
+      { label: 'Explorar secciones asignadas', href: '/paths', tag: 'Secciones' },
+      { label: 'Ver mi perfil y récord', href: '/profile', tag: 'Perfil' },
+      { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
+    ],
+    guardian: [
+      { label: 'Ir al resumen del representante', href: '/', tag: 'Resumen' },
+      { label: 'Consultar notas y boletas', href: '/progress', tag: 'Boletas' },
+      { label: 'Gestionar pagos BCV', href: '/commerce', tag: 'Pagos' },
+      { label: 'Verificar constancias QR', href: '/verify', tag: 'Constancias' },
+      { label: 'Ver mi perfil y récord', href: '/profile', tag: 'Perfil' },
+      { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
+    ],
+    student: [
+      { label: 'Ir al inicio', href: '/', tag: 'Inicio' },
+      { label: 'Consultar mis notas y progreso', href: '/progress', tag: 'Notas' },
+      { label: 'Abrir aula y planillas', href: '/erp', tag: 'Aula' },
+      { label: 'Verificar certificados emitidos', href: '/verify', tag: 'Certificados' },
+      { label: 'Ver mi perfil y récord académico', href: '/profile', tag: 'Perfil' },
+      { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
+    ],
+  };
+
+  const commandActions = commandActionsByRole[role].filter((item) =>
+    item.label.toLowerCase().includes(cmdQuery.trim().toLowerCase())
+  );
 
   return (
     <div
@@ -310,9 +408,16 @@ export function NexusAppShell({
 
             {/* Navegación Principal */}
             <nav className="space-y-1 text-[13px]">
+              {!isRail && (
+                <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
+                  Operación
+                </div>
+              )}
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href;
+                const isActive =
+                  pathname === item.href ||
+                  (item.href !== '/' && pathname.startsWith(`${item.href}/`));
                 return (
                   <Link
                     key={item.href}
@@ -362,40 +467,12 @@ export function NexusAppShell({
               </button>
             </nav>
 
-            {/* Sección: Seguimiento académico */}
-            <div className="pt-2.5 space-y-1 border-t border-[var(--nexus-ink)]/10">
-              {!isRail && (
-                <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
-                  Seguimiento
-                </div>
-              )}
-              {progressNavItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setIsDrawerOpen(false)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
-                      isActive
-                        ? 'nav-active-obsidian'
-                        : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                    {!isRail && <span className="truncate">{item.label}</span>}
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Sección: Gestión institucional */}
+            {/* Sección: Sede */}
             {adminNavItems.length > 0 && (
               <div className="pt-2.5 space-y-1 border-t border-[var(--nexus-ink)]/10">
                 {!isRail && (
                   <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
-                    Administración
+                    Sede
                   </div>
                 )}
                 {adminNavItems.map((item) => {
@@ -403,7 +480,7 @@ export function NexusAppShell({
                   const isActive =
                     item.href === '/admin/users'
                       ? pathname.startsWith('/admin')
-                      : pathname === item.href;
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
                   return (
                     <Link
                       key={item.href}
@@ -427,7 +504,7 @@ export function NexusAppShell({
           {/* Tarjeta Inferior Institucional */}
           {!isRail && (
             <div className="p-3.5 space-y-3 shrink-0">
-              <div className="p-3.5 rounded-2xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/10 shadow-sm space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/10 shadow-sm space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
                   <Building2 className="w-4 h-4 text-[var(--nexus-accent)] shrink-0" strokeWidth={1.75} />
                   <span className="truncate">Rol: {roleDisplay.label}</span>
@@ -435,15 +512,6 @@ export function NexusAppShell({
                 <p className="text-[11px] text-[var(--nexus-ink)]/65 leading-relaxed">
                   {roleDisplay.description}
                 </p>
-                {isSuperAdmin && (
-                  <Link
-                    href="/admin/users"
-                    className="w-full py-1.5 px-3 rounded-xl bg-[var(--nexus-ink)]/[0.06] hover:bg-[var(--nexus-ink)] hover:text-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)] font-semibold flex items-center justify-center gap-1.5 transition"
-                  >
-                    <span>Usuarios y roles</span>
-                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
-                  </Link>
-                )}
               </div>
             </div>
           )}
@@ -552,21 +620,23 @@ export function NexusAppShell({
               className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2"
               strokeWidth={1.75}
             />
-            <span className="truncate">Buscar rutas, cursos o secciones...</span>
+            <span className="truncate">Buscar planillas, secciones o alumnos...</span>
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--nexus-ink)]/65 px-1.5 py-0.5 rounded-full bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10">
               ⌘K
             </span>
           </button>
 
-          {/* Barra Derecha: Racha Ámbar + Perfil Obsidiana */}
+          {/* Barra Derecha: Racha Ámbar (solo estudiante) + Perfil Obsidiana */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nexus-bg)]/75 border border-[var(--nexus-ink)]/10 text-xs shadow-xs"
-              title="Racha activa de estudio"
-            >
-              <Rocket className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-              <span className="font-mono font-bold text-[var(--nexus-ink)]">{user.streakDays}</span>
-            </div>
+            {isStudent && (
+              <div
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nexus-bg)]/75 border border-[var(--nexus-ink)]/10 text-xs shadow-xs"
+                title="Racha activa de estudio"
+              >
+                <Rocket className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+                <span className="font-mono font-bold text-[var(--nexus-ink)]">{user.streakDays}</span>
+              </div>
+            )}
 
             {/* Menú de Perfil y Rol */}
             <div className="relative">
@@ -577,9 +647,15 @@ export function NexusAppShell({
                 <div className="w-7 h-7 rounded-full bg-[var(--nexus-surface)]/15 border border-[var(--nexus-surface)]/25 flex items-center justify-center text-[11px] font-bold text-[var(--nexus-surface)]">
                   {getInitials(user.fullName)}
                 </div>
-                <span className="hidden sm:inline text-xs font-mono font-semibold text-[var(--nexus-surface)]">
-                  {user.xpTotal.toLocaleString('es-VE')} pts
-                </span>
+                {isStudent ? (
+                  <span className="hidden sm:inline text-xs font-mono font-semibold text-[var(--nexus-surface)]">
+                    {user.xpTotal.toLocaleString('es-VE')} pts
+                  </span>
+                ) : (
+                  <span className="hidden sm:inline text-xs font-medium text-[var(--nexus-surface)]">
+                    {roleDisplay.label}
+                  </span>
+                )}
                 <ChevronDown
                   className="w-3.5 h-3.5 text-[var(--nexus-surface)]/75"
                   strokeWidth={1.75}
@@ -619,16 +695,6 @@ export function NexusAppShell({
                       <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Centro de ayuda</span>
                     </Link>
-                    {isSuperAdmin && (
-                      <Link
-                        href="/settings"
-                        onClick={() => setIsRoleMenuOpen(false)}
-                        className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
-                      >
-                        <Palette className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        <span>Identidad y tema</span>
-                      </Link>
-                    )}
                     <form action={signOutAction}>
                       <button
                         type="submit"
@@ -652,55 +718,48 @@ export function NexusAppShell({
 
         {/* BOTTOM NAVIGATION DOCK PARA MÓVIL */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-[var(--nexus-surface)]/85 backdrop-blur-xl border-t border-[var(--nexus-ink)]/10 flex items-center justify-around px-2 z-40">
-          <Link
-            href="/"
-            className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/' ? 'text-[var(--nexus-ink)] font-bold' : 'text-[var(--nexus-ink)]/55'
-            }`}
-          >
-            <Home className="w-4 h-4" strokeWidth={1.75} />
-            <span>Inicio</span>
-          </Link>
-          <Link
-            href="/erp"
-            className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/erp'
-                ? 'text-[var(--nexus-ink)] font-bold'
-                : 'text-[var(--nexus-ink)]/55'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" strokeWidth={1.75} />
-            <span>Aula</span>
-          </Link>
-          <Link
-            href="/progress"
-            className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/progress'
-                ? 'text-[var(--nexus-ink)] font-bold'
-                : 'text-[var(--nexus-ink)]/55'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" strokeWidth={1.75} />
-            <span>Progreso</span>
-          </Link>
-          <button
-            onClick={() => setIsDrawerOpen((prev) => !prev)}
-            className="flex flex-col items-center gap-1 text-[11px] text-[var(--nexus-ink)]/55 hover:text-[var(--nexus-ink)] py-1 px-3 cursor-pointer"
-          >
-            <Bell className="w-4 h-4" strokeWidth={1.75} />
-            <span>Alertas</span>
-          </button>
-          <Link
-            href="/profile"
-            className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
-              pathname === '/profile'
-                ? 'text-[var(--nexus-ink)] font-bold'
-                : 'text-[var(--nexus-ink)]/55'
-            }`}
-          >
-            <UserCheck className="w-4 h-4" strokeWidth={1.75} />
-            <span>Perfil</span>
-          </Link>
+          {mobileDockItems.map((item) => {
+            const Icon = item.icon;
+            if (item.type === 'alerts') {
+              return (
+                <button
+                  key="mobile-alerts"
+                  type="button"
+                  onClick={() => setIsDrawerOpen((prev) => !prev)}
+                  className={`relative flex flex-col items-center gap-1 text-[11px] py-1 px-3 cursor-pointer ${
+                    isDrawerOpen
+                      ? 'text-[var(--nexus-ink)] font-bold'
+                      : 'text-[var(--nexus-ink)]/55 hover:text-[var(--nexus-ink)] font-medium'
+                  }`}
+                >
+                  <div className="relative">
+                    <Icon className="w-4 h-4" strokeWidth={1.75} />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--nexus-accent)]" />
+                    )}
+                  </div>
+                  <span>{item.label}</span>
+                </button>
+              );
+            }
+
+            const isActive =
+              pathname === item.href ||
+              (item.href !== '/' && pathname.startsWith(`${item.href}/`));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setIsDrawerOpen(false)}
+                className={`flex flex-col items-center gap-1 text-[11px] font-medium py-1 px-3 ${
+                  isActive ? 'text-[var(--nexus-ink)] font-bold' : 'text-[var(--nexus-ink)]/55'
+                }`}
+              >
+                <Icon className="w-4 h-4" strokeWidth={1.75} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
 

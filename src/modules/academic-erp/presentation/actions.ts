@@ -4,26 +4,35 @@ import { revalidatePath } from 'next/cache';
 import { getCurrentUserProfile, type AppRole, type UserProfile } from '@/modules/iam';
 import type { ActionResult } from '@/shared/types/action-result';
 import {
+  addCellFeedbackSchema,
+  batchGradeSubmissionsSchema,
   closeCohortSchema,
   completeLessonSchema,
   createEvaluationItemSchema,
   createSessionSchema,
+  createSharedLinkSchema,
   gradeSubmissionSchema,
   recordAttendanceSchema,
   rectifyGradeSchema,
+  type AddCellFeedbackInput,
+  type BatchGradeSubmissionsInput,
   type CloseCohortInput,
   type CompleteLessonInput,
   type CreateEvaluationItemInput,
   type CreateSessionInput,
+  type CreateSharedLinkInput,
   type GradeSubmissionInput,
   type RecordAttendanceInput,
   type RectifyGradeInput,
 } from '../application/schemas';
 import {
+  batchUpsertSubmissionGradeRecords,
   callCloseCohortGradebookRpc,
   insertClassSessionRecord,
   insertEvaluationItemRecord,
   insertGradeRectificationAndUpdateScore,
+  insertGridCellFeedbackRecord,
+  insertSharedPlanillaLinkRecord,
   upsertAttendanceRecords,
   upsertLessonProgressAndAwardXp,
   upsertSubmissionGradeRecord,
@@ -332,6 +341,153 @@ export async function completeLessonAction(
         code: 'DB_PROGRESS_FAILED',
         message:
           err instanceof Error ? err.message : 'Error al registrar el progreso de la lección.',
+      },
+    };
+  }
+}
+
+export async function batchGradeSubmissionsAction(
+  input: BatchGradeSubmissionsInput
+): Promise<ActionResult<{ count: number }>> {
+  const auth = await requireRoles(
+    ['instructor', 'coordinator', 'super_admin'],
+    'Se requiere rol instructor, coordinator o super_admin para guardar calificaciones en lote.'
+  );
+  if ('failure' in auth) return auth.failure;
+
+  const parsed = batchGradeSubmissionsSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Datos de calificaciones en lote inválidos.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
+    };
+  }
+
+  try {
+    const result = await batchUpsertSubmissionGradeRecords(
+      parsed.data,
+      auth.profile.id
+    );
+    revalidateErpRoutes();
+    return {
+      success: true,
+      data: result,
+      message: `Se guardaron ${result.count} calificación(es) correctamente.`,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: {
+        code: 'DB_BATCH_UPSERT_FAILED',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Error al guardar las calificaciones en lote.',
+      },
+    };
+  }
+}
+
+export async function addCellFeedbackAction(
+  input: AddCellFeedbackInput
+): Promise<ActionResult<{ id: string; createdAt: string; authorName: string }>> {
+  const auth = await requireRoles(
+    ['instructor', 'coordinator', 'super_admin'],
+    'Se requiere rol instructor, coordinator o super_admin para agregar notas por celda.'
+  );
+  if ('failure' in auth) return auth.failure;
+
+  const parsed = addCellFeedbackSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Datos de observación por celda inválidos.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
+    };
+  }
+
+  const authorName =
+    auth.profile.fullName?.trim() || auth.profile.email || 'Docente';
+
+  try {
+    const created = await insertGridCellFeedbackRecord(
+      parsed.data,
+      auth.profile.id,
+      authorName
+    );
+    revalidateErpRoutes();
+    return {
+      success: true,
+      data: created,
+      message: 'Observación guardada en la celda.',
+    };
+  } catch (err) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : 'Error al guardar la observación de celda.';
+    return {
+      success: false,
+      error: {
+        code: message.includes('PGRST205')
+          ? 'MISSING_TABLE_PGRST205'
+          : 'DB_INSERT_FAILED',
+        message,
+      },
+    };
+  }
+}
+
+export async function createSharedPlanillaLinkAction(
+  input: CreateSharedLinkInput
+): Promise<ActionResult<{ sharePath: string; expiresAt: string }>> {
+  const auth = await requireRoles(
+    ['instructor', 'coordinator', 'super_admin'],
+    'Se requiere rol instructor, coordinator o super_admin para compartir planillas.'
+  );
+  if ('failure' in auth) return auth.failure;
+
+  const parsed = createSharedLinkSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Datos del enlace compartido inválidos.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
+    };
+  }
+
+  try {
+    const created = await insertSharedPlanillaLinkRecord(
+      parsed.data,
+      auth.profile.id
+    );
+    return {
+      success: true,
+      data: created,
+      message: 'Enlace compartido generado correctamente.',
+    };
+  } catch (err) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : 'Error al generar el enlace compartido.';
+    return {
+      success: false,
+      error: {
+        code: message.includes('PGRST205')
+          ? 'MISSING_TABLE_PGRST205'
+          : 'DB_INSERT_FAILED',
+        message,
       },
     };
   }

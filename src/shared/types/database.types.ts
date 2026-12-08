@@ -522,6 +522,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      data_grids: {
+        Row: {
+          cohort_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          grid_type: string;
+          id: string;
+          lapso_id: string | null;
+          published_at: string | null;
+          section_id: string | null;
+          status: string;
+          title: string;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          cohort_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          grid_type: string;
+          id?: string;
+          lapso_id?: string | null;
+          published_at?: string | null;
+          section_id?: string | null;
+          status?: string;
+          title: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          cohort_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          grid_type?: string;
+          id?: string;
+          lapso_id?: string | null;
+          published_at?: string | null;
+          section_id?: string | null;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       enrollments: {
         Row: {
           academic_risk_level: Database['public']['Enums']['risk_level'];
@@ -678,6 +723,57 @@ export type Database = {
           status?: Database['public']['Enums']['rectification_status'];
           submission_id?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      grid_cell_feedback: {
+        Row: {
+          author_id: string;
+          body: string;
+          cohort_id: string;
+          col_key: string;
+          created_at: string;
+          enrollment_id: string;
+          grid_id: string | null;
+          id: string;
+          is_resolved: boolean;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          row_key: string;
+          updated_at: string;
+          visibility: string;
+        };
+        Insert: {
+          author_id: string;
+          body: string;
+          cohort_id: string;
+          col_key: string;
+          created_at?: string;
+          enrollment_id: string;
+          grid_id?: string | null;
+          id?: string;
+          is_resolved?: boolean;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          row_key: string;
+          updated_at?: string;
+          visibility?: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          cohort_id?: string;
+          col_key?: string;
+          created_at?: string;
+          enrollment_id?: string;
+          grid_id?: string | null;
+          id?: string;
+          is_resolved?: boolean;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          row_key?: string;
+          updated_at?: string;
+          visibility?: string;
         };
         Relationships: [];
       };
@@ -1164,6 +1260,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      shared_links: {
+        Row: {
+          cohort_id: string | null;
+          created_at: string;
+          created_by: string;
+          expires_at: string | null;
+          id: string;
+          is_revoked: boolean;
+          max_views: number | null;
+          resource_id: string;
+          resource_type: string;
+          scope: string;
+          title: string;
+          token_hash: string;
+          updated_at: string;
+          view_count: number;
+        };
+        Insert: {
+          cohort_id?: string | null;
+          created_at?: string;
+          created_by: string;
+          expires_at?: string | null;
+          id?: string;
+          is_revoked?: boolean;
+          max_views?: number | null;
+          resource_id: string;
+          resource_type: string;
+          scope?: string;
+          title: string;
+          token_hash: string;
+          updated_at?: string;
+          view_count?: number;
+        };
+        Update: {
+          cohort_id?: string | null;
+          created_at?: string;
+          created_by?: string;
+          expires_at?: string | null;
+          id?: string;
+          is_revoked?: boolean;
+          max_views?: number | null;
+          resource_id?: string;
+          resource_type?: string;
+          scope?: string;
+          title?: string;
+          token_hash?: string;
+          updated_at?: string;
+          view_count?: number;
+        };
+        Relationships: [];
+      };
       student_guardians: {
         Row: {
           created_at: string;
@@ -1449,6 +1596,10 @@ export type Database = {
         Args: { p_enrollment_id: string };
         Returns: Json;
       };
+      rpc_resolve_shared_link: {
+        Args: { p_token_hash: string };
+        Returns: Json;
+      };
     };
     Enums: {
       app_role:
@@ -1513,3 +1664,6 @@ export type DatabaseSectionRow = Database['public']['Tables']['sections']['Row']
 export type DatabaseAcademicLapsoRow = Database['public']['Tables']['academic_lapsos']['Row'];
 export type DatabaseSectionSubjectRow = Database['public']['Tables']['section_subjects']['Row'];
 export type DatabaseStudentGuardianRow = Database['public']['Tables']['student_guardians']['Row'];
+export type DatabaseDataGridRow = Database['public']['Tables']['data_grids']['Row'];
+export type DatabaseGridCellFeedbackRow = Database['public']['Tables']['grid_cell_feedback']['Row'];
+export type DatabaseSharedLinkRow = Database['public']['Tables']['shared_links']['Row'];

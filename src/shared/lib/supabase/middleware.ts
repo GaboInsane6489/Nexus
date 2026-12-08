@@ -5,8 +5,8 @@ import type { AppRole } from '@/shared/types/database.types';
 
 const ROLE_ROUTE_GUARDS: Array<{ prefix: string; allowed: AppRole[] }> = [
   { prefix: '/admin', allowed: ['super_admin'] },
-  { prefix: '/coordinator', allowed: ['super_admin', 'coordinator'] },
-  { prefix: '/instructor', allowed: ['super_admin', 'coordinator', 'instructor'] },
+  { prefix: '/settings', allowed: ['super_admin'] },
+  { prefix: '/analytics', allowed: ['super_admin', 'coordinator'] },
 ];
 
 export async function updateSessionAndEnforceRBAC(request: NextRequest) {
@@ -61,7 +61,8 @@ export async function updateSessionAndEnforceRBAC(request: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/register') ||
     pathname === '/verify' ||
-    pathname.startsWith('/verify/');
+    pathname.startsWith('/verify/') ||
+    pathname.startsWith('/s/');
 
   if (!user && !isPublicRoute) {
     if (pathname === '/api/v1' || pathname.startsWith('/api/v1/')) {
