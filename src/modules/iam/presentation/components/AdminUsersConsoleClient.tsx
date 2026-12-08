@@ -21,6 +21,7 @@ const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: 'Administrador',
   coordinator: 'Coordinación',
   instructor: 'Docente',
+  guardian: 'Representante',
   student: 'Estudiante',
 };
 
@@ -97,8 +98,8 @@ export function AdminUsersConsoleClient({
             Gestión de roles
           </h1>
           <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">
-            Administra los permisos de administradores, coordinación, docentes y estudiantes.
-            Tu rol actual es:{' '}
+            Administra los permisos de administradores, coordinación, docentes, representantes y
+            estudiantes. Tu rol actual es:{' '}
             <strong className="text-[var(--nexus-ink)]">{ROLE_LABELS[currentUser.role]}</strong>
           </p>
         </div>
@@ -153,7 +154,7 @@ export function AdminUsersConsoleClient({
 
         <div className="flex items-center gap-1.5 text-xs overflow-x-auto pb-1 md:pb-0">
           <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--nexus-ink)]/50 mr-1 shrink-0" />
-          {(['all', 'super_admin', 'coordinator', 'instructor', 'student'] as const).map((r) => (
+          {(['all', 'super_admin', 'coordinator', 'instructor', 'guardian', 'student'] as const).map((r) => (
             <button
               key={r}
               onClick={() => setRoleFilter(r)}
@@ -212,6 +213,7 @@ export function AdminUsersConsoleClient({
                     className="w-full sm:w-44 bg-white text-xs text-[#090B0F] px-3 py-2 rounded-xl border border-slate-900/15 focus:outline-none focus:border-[#090B0F] cursor-pointer"
                   >
                     <option value="student">Estudiante</option>
+                    <option value="guardian">Representante</option>
                     <option value="instructor">Docente</option>
                     <option value="coordinator">Coordinación</option>
                     <option value="super_admin">Administrador</option>

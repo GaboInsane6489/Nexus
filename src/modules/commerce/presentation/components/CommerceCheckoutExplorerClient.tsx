@@ -88,6 +88,12 @@ const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   mercadopago: 'Pago en línea',
   bank_transfer: 'Transferencia / Pago Móvil',
   scholarship: 'Beca',
+  pago_movil: 'Pago Móvil (Bs.)',
+  transferencia_bs: 'Transferencia Bancaria (Bs.)',
+  zelle: 'Zelle (USD)',
+  binance: 'Binance Pay (USDT)',
+  efectivo: 'Efectivo en Taquilla',
+  free: 'Exonerado / Beca Total',
 };
 
 const ELIGIBILITY_BLOCKED_COPY: Record<

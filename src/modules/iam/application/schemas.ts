@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-export const appRoleSchema = z.enum(['super_admin', 'coordinator', 'instructor', 'student']);
+export const appRoleSchema = z.enum([
+  'super_admin',
+  'coordinator',
+  'instructor',
+  'guardian',
+  'student',
+]);
 
 export const loginSchema = z.object({
   email: z.string().email('Ingresa un correo electrónico institucional o personal válido.'),

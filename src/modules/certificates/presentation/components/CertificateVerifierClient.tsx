@@ -34,6 +34,7 @@ const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: 'Administrador',
   coordinator: 'Coordinación',
   instructor: 'Docente',
+  guardian: 'Representante',
   student: 'Estudiante',
 };
 

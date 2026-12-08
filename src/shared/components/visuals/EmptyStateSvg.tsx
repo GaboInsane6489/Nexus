@@ -306,7 +306,12 @@ export function EmptyStateSvg({ variant, className = 'h-24 w-24' }: EmptyStateSv
   );
 }
 
-export type NexusRoleKey = 'student' | 'instructor' | 'coordinator' | 'super_admin';
+export type NexusRoleKey =
+  | 'student'
+  | 'guardian'
+  | 'instructor'
+  | 'coordinator'
+  | 'super_admin';
 
 export interface RoleSpotSvgProps {
   role: NexusRoleKey;
@@ -351,6 +356,50 @@ export function RoleSpotSvg({ role, className = 'h-14 w-14' }: RoleSpotSvgProps)
               strokeWidth={1.5}
               strokeLinecap="round"
               strokeOpacity={0.45}
+            />
+          </g>
+        );
+
+      case 'guardian':
+        return (
+          <g>
+            {/* Protective family crest & linked guardian-student nodes */}
+            <path
+              d="M32 12L50 19V33C50 43.5 42.2 50.8 32 54C21.8 50.8 14 43.5 14 33V19L32 12Z"
+              stroke={ink}
+              strokeWidth={1.5}
+              strokeLinejoin="round"
+            />
+            <path
+              d="M24 38C24 34.5 27.5 32 32 32C36.5 32 40 34.5 40 38"
+              stroke={ink}
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeOpacity={0.75}
+            />
+            <circle
+              cx="26"
+              cy="27"
+              r="3.2"
+              fill="var(--nexus-surface)"
+              stroke={ink}
+              strokeWidth={1.5}
+            />
+            <circle
+              cx="38"
+              cy="28"
+              r="2.8"
+              fill={accent}
+              fillOpacity={0.24}
+              stroke={accent}
+              strokeWidth={1.5}
+            />
+            <path
+              d="M28.5 39.5L31 42L36 37"
+              stroke={accent}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
           </g>
         );

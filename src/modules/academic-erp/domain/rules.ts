@@ -2,6 +2,8 @@ import type {
   AttendanceCalculationResult,
   AttendanceStatus,
   EvaluationItemEntity,
+  LiceoAnnualDefinitiveResult,
+  LiceoLapsoGradeInput,
 } from './entities';
 
 export const ATTENDANCE_WEIGHT_MAP: Record<AttendanceStatus, number> = {
@@ -101,4 +103,95 @@ export function determineFinalEnrollmentVerdict(
     return 'failed_grade';
   }
   return 'completed';
+}
+
+/**
+ * Redondea una calificación en escala venezolana 0–20 usando aproximación estándar half-up
+ * (`Math.floor(score + 0.5)`, p. ej. `9.5 -> 10`), acotada al rango cerrado [0, 20].
+ */
+export function roundVenezuelanGrade(rawScore: number): number {
+  if (!Number.isFinite(rawScore)) {
+    return 0;
+  }
+  const clamped = Math.min(20, Math.max(0, rawScore));
+  return Math.min(20, Math.max(0, Math.floor(clamped + 0.5)));
+}
+
+/**
+ * Formatea una calificación en escala oficial venezolana de dos dígitos (`01`–`20`, o `00` si es 0).
+ * Retorna `—` cuando el valor es nulo, indefinido o no finito.
+ */
+export function formatVenezuelanGrade(score: number | null | undefined): string {
+  if (score === null || score === undefined || !Number.isFinite(score)) {
+    return '—';
+  }
+  const rounded = roundVenezuelanGrade(score);
+  return String(rounded).padStart(2, '0');
+}
+
+/**
+ * Normaliza una nota de base 100 [0, 100] hacia la escala venezolana 0–20 con 2 decimales.
+ */
+export function normalizeBase100ToVe20(scoreBase100: number): number {
+  if (!Number.isFinite(scoreBase100)) {
+    return 0;
+  }
+  const clamped = Math.min(100, Math.max(0, scoreBase100));
+  return Number(((clamped * 20) / 100).toFixed(2));
+}
+
+/**
+ * Normaliza una nota en escala venezolana 0–20 [0, 20] hacia base 100 con 2 decimales.
+ */
+export function normalizeVe20ToBase100(scoreVe20: number): number {
+  if (!Number.isFinite(scoreVe20)) {
+    return 0;
+  }
+  const clamped = Math.min(20, Math.max(0, scoreVe20));
+  return Number((clamped * 5).toFixed(2));
+}
+
+/**
+ * Calcula la definitiva anual de Liceo venezolano sobre los lapsos registrados (0–20),
+ * aplicando redondeo oficial (>= 0.5) y evaluación de prueba de revisión si no supera la mínima.
+ */
+export function computeAnnualLiceoDefinitive(
+  input: LiceoLapsoGradeInput,
+  minPassingGrade = 10
+): LiceoAnnualDefinitiveResult {
+  const effectiveMinPassing = Number.isFinite(minPassingGrade)
+    ? Math.min(20, Math.max(0, minPassingGrade))
+    : 10;
+
+  const validLapsos = [input.lapso1, input.lapso2, input.lapso3]
+    .filter((grade): grade is number => typeof grade === 'number' && Number.isFinite(grade))
+    .map((grade) => Math.min(20, Math.max(0, grade)));
+
+  const rawAverage =
+    validLapsos.length > 0
+      ? validLapsos.reduce((sum, grade) => sum + grade, 0) / validLapsos.length
+      : 0;
+
+  const averageRaw = Number(rawAverage.toFixed(2));
+  const baseRounded = roundVenezuelanGrade(rawAverage);
+
+  const revisionScore =
+    typeof input.revision === 'number' && Number.isFinite(input.revision)
+      ? input.revision
+      : null;
+
+  let roundedDefinitive = baseRounded;
+  let usedRevision = false;
+
+  if (baseRounded < effectiveMinPassing && revisionScore !== null) {
+    roundedDefinitive = roundVenezuelanGrade(revisionScore);
+    usedRevision = true;
+  }
+
+  return {
+    averageRaw,
+    roundedDefinitive,
+    usedRevision,
+    passed: roundedDefinitive >= effectiveMinPassing,
+  };
 }

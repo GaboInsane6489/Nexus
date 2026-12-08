@@ -59,6 +59,10 @@ const ROLE_DISPLAY: Record<AppRole, { label: string; description: string }> = {
     label: 'Docente',
     description: 'Secciones asignadas, registro de asistencia y calificaciones.',
   },
+  guardian: {
+    label: 'Representante',
+    description: 'Boletas, asistencia, solvencias y pagos de sus representados.',
+  },
   student: {
     label: 'Estudiante',
     description: 'Rutas de estudio, evaluaciones, asistencia y certificados.',

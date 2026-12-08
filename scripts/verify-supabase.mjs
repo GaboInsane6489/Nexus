@@ -24,7 +24,7 @@ function loadEnvLocal() {
 
 async function verifySupabase() {
   console.log('===================================================================');
-  console.log(' NEXUS DEDUCTIVE VERIFICATION — AUDITORÍA E2E DE SUPABASE (FASES 1-7)');
+  console.log(' NEXUS DEDUCTIVE VERIFICATION — AUDITORÍA E2E DE SUPABASE (30 CORE + FASE 15)');
   console.log('===================================================================\n');
 
   const env = loadEnvLocal();
@@ -74,12 +74,23 @@ async function verifySupabase() {
     'badges',
     'user_badges',
     'certificates',
+    // Fase 11 (Configuración White-Label & Reglas Regionales)
+    'institution_settings',
+  ];
+
+  const phase15Tables = [
+    'grade_levels',
+    'sections',
+    'academic_lapsos',
+    'section_subjects',
+    'student_guardians',
   ];
 
   for (const table of requiredTables) {
     const { count, error } = await supabase
       .from(table)
-      .select('*', { count: 'exact', head: true });
+      .select('*', { count: 'exact' })
+      .limit(1);
 
     if (error) {
       console.error(`[ERROR EN TABLA ${table}]: ${error.message} (code: ${error.code})`);
@@ -87,6 +98,43 @@ async function verifySupabase() {
     }
     console.log(
       `[OK] Tabla verificada con RLS activo: public.${table.padEnd(26)} (Filas públicas: ${count ?? 0})`
+    );
+  }
+
+  console.log('\n-------------------------------------------------------------------');
+  console.log(' 1B. VERIFICACIÓN DE TABLAS FASE 15 (LICEO MPPE VENEZUELA)');
+  console.log('-------------------------------------------------------------------');
+
+  let phase15ReadyCount = 0;
+  const phase15PendingTables = [];
+
+  for (const table of phase15Tables) {
+    const { count, error } = await supabase
+      .from(table)
+      .select('*', { count: 'exact' })
+      .limit(1);
+
+    if (error) {
+      const isMissingRelation =
+        error.code === 'PGRST205' ||
+        error.code === '42P01' ||
+        /schema cache|does not exist/i.test(error.message);
+
+      if (isMissingRelation) {
+        phase15PendingTables.push(table);
+        console.log(
+          `[PENDING_SQL] public.${table.padEnd(26)} -> Pendiente ejecutar migración Fase 15 en Supabase SQL Editor (${error.code ?? 'MISSING'})`
+        );
+        continue;
+      }
+
+      console.error(`[ERROR EN TABLA FASE 15 ${table}]: ${error.message} (code: ${error.code})`);
+      process.exit(1);
+    }
+
+    phase15ReadyCount += 1;
+    console.log(
+      `[OK] Tabla Fase 15 verificada con RLS: public.${table.padEnd(26)} (Filas públicas: ${count ?? 0})`
     );
   }
 
@@ -121,7 +169,15 @@ async function verifySupabase() {
   );
 
   console.log('\n===================================================================');
-  console.log(' [VERIFICACIÓN DEDUCTIVA COMPLETA]: 28 TABLAS + RPCs EN PRODUCCIÓN');
+  if (phase15PendingTables.length === 0) {
+    console.log(
+      ` [VERIFICACIÓN DEDUCTIVA COMPLETA]: ${requiredTables.length} TABLAS CORE + ${phase15ReadyCount} TABLAS FASE 15 + RPCs EN PRODUCCIÓN`
+    );
+  } else {
+    console.log(
+      ` [VERIFICACIÓN DEDUCTIVA CORE]: ${requiredTables.length} TABLAS CORE + RPCs OK | FASE 15 PENDIENTE SQL (${phase15PendingTables.length}/${phase15Tables.length}: ${phase15PendingTables.join(', ')})`
+    );
+  }
   console.log('===================================================================\n');
 }
 

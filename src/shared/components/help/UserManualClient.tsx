@@ -17,6 +17,7 @@ import {
   Building2,
   SlidersHorizontal,
   UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import type { AppRole } from '@/modules/iam';
@@ -163,6 +164,86 @@ const ROLE_MANUALS: RoleManualSection[] = [
         question: '¿Cuánto tarda en activarse mi inscripción después de pagar?',
         answer:
           'Al enviar la referencia de Pago Móvil, transferencia, Zelle o Binance, tu orden queda en revisión. Apenas la administración valide el ingreso, tu sección se activa automáticamente.',
+      },
+    ],
+  },
+  {
+    role: 'guardian',
+    tabLabel: 'Representante',
+    headline: 'Cómo consultar boletas, asistencias y pagos familiares',
+    intro:
+      'Acompaña el rendimiento académico de tus representados, revisa su asistencia diaria, reporta pagos de matrícula o mensualidades y valida sus constancias oficiales.',
+    quickLinks: [
+      {
+        href: '/progress',
+        label: 'Ver notas y asistencias',
+        description: 'Consulta el promedio por lapso y el registro de asistencia.',
+      },
+      {
+        href: '/commerce',
+        label: 'Reportar pagos familiares',
+        description: 'Registra comprobantes en Pago Móvil, transferencia, Zelle o efectivo.',
+      },
+      {
+        href: '/verify',
+        label: 'Validar constancias',
+        description: 'Verifica certificados y documentos emitidos por el plantel.',
+      },
+      {
+        href: '/profile',
+        label: 'Actualizar datos de contacto',
+        description: 'Mantén al día tu cédula y teléfono de representante.',
+      },
+    ],
+    guides: [
+      {
+        id: 'guardian-students',
+        title: 'Consulta las notas y asistencia de tus representados',
+        summary: 'Monitorea el avance académico por lapso y las alertas de asistencia.',
+        steps: [
+          'Ingresa a Mi progreso para revisar las calificaciones cargadas en cada materia y lapso.',
+          'Verifica el porcentaje de asistencia y las observaciones registradas por los docentes.',
+          'En caso de inasistencia por motivo médico o familiar, entrega el justificativo ante Coordinación.',
+        ],
+        actionHref: '/progress',
+        actionLabel: 'Revisar notas y asistencia',
+      },
+      {
+        id: 'guardian-payments',
+        title: 'Reporta inscripciones y mensualidades sin salir de casa',
+        summary: 'Envía el comprobante de pago con su referencia y Cédula de Identidad.',
+        steps: [
+          'Abre Inscripciones para consultar el monto pendiente y las instrucciones de pago del plantel.',
+          'Elige Pago Móvil, Transferencia en Bs., Zelle, Binance o Efectivo según tu forma de pago.',
+          'Registra el número de referencia y adjunta el soporte para que Tesorería valide la solvencia.',
+        ],
+        actionHref: '/commerce',
+        actionLabel: 'Ir a inscripciones y pagos',
+      },
+      {
+        id: 'guardian-certs',
+        title: 'Descarga y verifica constancias oficiales',
+        summary: 'Cada documento emitido cuenta con código único de verificación.',
+        steps: [
+          'Una vez aprobadas las evaluaciones y confirmados los pagos, consulta las constancias disponibles.',
+          'Usa el verificador público con el código del documento para validar su autenticidad ante terceros.',
+        ],
+        actionHref: '/verify',
+        actionLabel: 'Abrir verificador',
+      },
+    ],
+    faqs: [
+      {
+        id: 'faq-guardian-multi',
+        question: '¿Puedo representar a más de un estudiante con una sola cuenta?',
+        answer:
+          'Sí. Coordinación puede vincular a todos tus representados con tu cuenta de Representante para que consultes sus notas, asistencias y pagos desde un mismo acceso.',
+      },
+      {
+        id: 'faq-guardian-payment',
+        question: '¿Cómo sé si mi pago ya fue aprobado por el plantel?',
+        answer:
+          'En la sección de Inscripciones verás el estado de cada comprobante reportado. Al ser validado por Administración, pasará a estado pagado.',
       },
     ],
   },
@@ -440,6 +521,7 @@ const ROLE_MANUALS: RoleManualSection[] = [
 
 const ROLE_ICON_MAP: Record<AppRole, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   student: GraduationCap,
+  guardian: Users,
   instructor: BookOpenCheck,
   coordinator: ClipboardCheck,
   super_admin: Building2,
@@ -472,6 +554,7 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
   const [searchQuery, setSearchQuery] = useState('');
   const [openGuideIds, setOpenGuideIds] = useState<Record<string, boolean>>({
     'student-profile': true,
+    'guardian-students': true,
     'instructor-sections': true,
     'coord-paths': true,
     'admin-branding': true,

@@ -1,6 +1,7 @@
 // API Pública del Módulo IAM (Nivel 0) — Gobernado por nexus-architecture-guard
 export type { AppRole, UserProfile, RolePermissionSummary } from './domain/entities';
 export {
+  ROLE_LABELS,
   hasRequiredRole,
   canAssignTargetRole,
   getRolePermissionSummary,

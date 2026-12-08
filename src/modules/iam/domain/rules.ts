@@ -2,9 +2,18 @@ import type { AppRole, RolePermissionSummary } from './entities';
 
 export const ROLE_HIERARCHY_WEIGHT: Record<AppRole, number> = {
   student: 10,
+  guardian: 15,
   instructor: 20,
   coordinator: 30,
   super_admin: 40,
+};
+
+export const ROLE_LABELS: Record<AppRole, string> = {
+  super_admin: 'Administrador',
+  coordinator: 'Coordinación',
+  instructor: 'Docente',
+  guardian: 'Representante',
+  student: 'Estudiante',
 };
 
 export function hasRequiredRole(userRole: AppRole, allowedRoles: readonly AppRole[]): boolean {
@@ -52,6 +61,17 @@ export function getRolePermissionSummary(role: AppRole): RolePermissionSummary {
         canManageAcademicTerms: false,
         canGradeCohort: true,
         canEnrollInCourses: false,
+      };
+    case 'guardian':
+      return {
+        role: 'guardian',
+        label: 'Representante',
+        badgeText: 'Núcleo Familiar',
+        description: 'Consulta de boletas, asistencias, solvencias y pagos de sus representados.',
+        canManageUsers: false,
+        canManageAcademicTerms: false,
+        canGradeCohort: false,
+        canEnrollInCourses: true,
       };
     case 'student':
     default:

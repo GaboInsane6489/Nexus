@@ -12,6 +12,51 @@ export type Database = {
   };
   public: {
     Tables: {
+      academic_lapsos: {
+        Row: {
+          academic_term_id: string;
+          code: string;
+          created_at: string;
+          end_date: string;
+          id: string;
+          is_published: boolean;
+          lapso_number: number;
+          name: string;
+          start_date: string;
+          status: Database['public']['Enums']['cohort_status'];
+          updated_at: string;
+          weight_pct: number;
+        };
+        Insert: {
+          academic_term_id: string;
+          code: string;
+          created_at?: string;
+          end_date: string;
+          id?: string;
+          is_published?: boolean;
+          lapso_number: number;
+          name: string;
+          start_date: string;
+          status?: Database['public']['Enums']['cohort_status'];
+          updated_at?: string;
+          weight_pct?: number;
+        };
+        Update: {
+          academic_term_id?: string;
+          code?: string;
+          created_at?: string;
+          end_date?: string;
+          id?: string;
+          is_published?: boolean;
+          lapso_number?: number;
+          name?: string;
+          start_date?: string;
+          status?: Database['public']['Enums']['cohort_status'];
+          updated_at?: string;
+          weight_pct?: number;
+        };
+        Relationships: [];
+      };
       academic_terms: {
         Row: {
           code: string;
@@ -558,6 +603,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      grade_levels: {
+        Row: {
+          code: string;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          sort_order: number;
+          stage: string;
+          updated_at: string;
+        };
+        Insert: {
+          code: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          sort_order: number;
+          stage?: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          sort_order?: number;
+          stage?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       grade_rectifications: {
         Row: {
           approved_by_coordinator_id: string | null;
@@ -599,6 +677,63 @@ export type Database = {
           resolved_at?: string | null;
           status?: Database['public']['Enums']['rectification_status'];
           submission_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      institution_settings: {
+        Row: {
+          accent_color: string;
+          accepted_payment_methods: Json;
+          background_style: string;
+          bg_color: string;
+          certificate_prefix: string;
+          grading_scale: number;
+          id: number;
+          ink_color: string;
+          institution_name: string;
+          institution_tagline: string;
+          logo_url: string | null;
+          min_passing_grade: number;
+          payment_instructions: string | null;
+          surface_color: string;
+          theme_preset: string;
+          updated_at: string;
+        };
+        Insert: {
+          accent_color?: string;
+          accepted_payment_methods?: Json;
+          background_style?: string;
+          bg_color?: string;
+          certificate_prefix?: string;
+          grading_scale?: number;
+          id?: number;
+          ink_color?: string;
+          institution_name?: string;
+          institution_tagline?: string;
+          logo_url?: string | null;
+          min_passing_grade?: number;
+          payment_instructions?: string | null;
+          surface_color?: string;
+          theme_preset?: string;
+          updated_at?: string;
+        };
+        Update: {
+          accent_color?: string;
+          accepted_payment_methods?: Json;
+          background_style?: string;
+          bg_color?: string;
+          certificate_prefix?: string;
+          grading_scale?: number;
+          id?: number;
+          ink_color?: string;
+          institution_name?: string;
+          institution_tagline?: string;
+          logo_url?: string | null;
+          min_passing_grade?: number;
+          payment_instructions?: string | null;
+          surface_color?: string;
+          theme_preset?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -741,6 +876,42 @@ export type Database = {
           title?: string;
           updated_at?: string;
           video_url?: string | null;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          action_url: string | null;
+          body: string | null;
+          category: string;
+          created_at: string;
+          id: string;
+          is_read: boolean;
+          tag: string;
+          title: string;
+          user_id: string;
+        };
+        Insert: {
+          action_url?: string | null;
+          body?: string | null;
+          category?: string;
+          created_at?: string;
+          id?: string;
+          is_read?: boolean;
+          tag?: string;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          action_url?: string | null;
+          body?: string | null;
+          category?: string;
+          created_at?: string;
+          id?: string;
+          is_read?: boolean;
+          tag?: string;
+          title?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -912,6 +1083,120 @@ export type Database = {
           timezone?: string;
           updated_at?: string;
           username?: string;
+        };
+        Relationships: [];
+      };
+      section_subjects: {
+        Row: {
+          cohort_id: string | null;
+          course_id: string;
+          created_at: string;
+          id: string;
+          instructor_id: string | null;
+          is_active: boolean;
+          section_id: string;
+          updated_at: string;
+          weekly_hours: number;
+        };
+        Insert: {
+          cohort_id?: string | null;
+          course_id: string;
+          created_at?: string;
+          id?: string;
+          instructor_id?: string | null;
+          is_active?: boolean;
+          section_id: string;
+          updated_at?: string;
+          weekly_hours?: number;
+        };
+        Update: {
+          cohort_id?: string | null;
+          course_id?: string;
+          created_at?: string;
+          id?: string;
+          instructor_id?: string | null;
+          is_active?: boolean;
+          section_id?: string;
+          updated_at?: string;
+          weekly_hours?: number;
+        };
+        Relationships: [];
+      };
+      sections: {
+        Row: {
+          academic_term_id: string;
+          code: string;
+          created_at: string;
+          grade_level_id: string;
+          homeroom_teacher_id: string | null;
+          id: string;
+          max_students: number;
+          name: string;
+          section_letter: string;
+          status: Database['public']['Enums']['cohort_status'];
+          updated_at: string;
+        };
+        Insert: {
+          academic_term_id: string;
+          code: string;
+          created_at?: string;
+          grade_level_id: string;
+          homeroom_teacher_id?: string | null;
+          id?: string;
+          max_students?: number;
+          name: string;
+          section_letter: string;
+          status?: Database['public']['Enums']['cohort_status'];
+          updated_at?: string;
+        };
+        Update: {
+          academic_term_id?: string;
+          code?: string;
+          created_at?: string;
+          grade_level_id?: string;
+          homeroom_teacher_id?: string | null;
+          id?: string;
+          max_students?: number;
+          name?: string;
+          section_letter?: string;
+          status?: Database['public']['Enums']['cohort_status'];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      student_guardians: {
+        Row: {
+          created_at: string;
+          guardian_id: string;
+          id: string;
+          is_academic_authorized: boolean;
+          is_financial_responsible: boolean;
+          is_primary: boolean;
+          relationship: string;
+          student_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          guardian_id: string;
+          id?: string;
+          is_academic_authorized?: boolean;
+          is_financial_responsible?: boolean;
+          is_primary?: boolean;
+          relationship: string;
+          student_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          guardian_id?: string;
+          id?: string;
+          is_academic_authorized?: boolean;
+          is_financial_responsible?: boolean;
+          is_primary?: boolean;
+          relationship?: string;
+          student_id?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -1099,6 +1384,10 @@ export type Database = {
         Args: never;
         Returns: Json;
       };
+      fn_round_ve_grade: {
+        Args: { raw_score: number };
+        Returns: number;
+      };
       fn_verify_certificate_by_code: {
         Args: { p_verification_code: string };
         Returns: Json;
@@ -1108,7 +1397,23 @@ export type Database = {
         Args: { target_cohort_id: string };
         Returns: boolean;
       };
+      is_student_guardian: {
+        Args: { target_student_id: string };
+        Returns: boolean;
+      };
       is_super_admin: { Args: never; Returns: boolean };
+      rpc_approve_grade_rectification: {
+        Args: {
+          p_new_score: number;
+          p_reason: string;
+          p_submission_id: string;
+        };
+        Returns: Json;
+      };
+      rpc_approve_pending_order: {
+        Args: { p_order_id: string };
+        Returns: Json;
+      };
       rpc_assign_user_role: {
         Args: {
           new_role: Database['public']['Enums']['app_role'];
@@ -1117,9 +1422,41 @@ export type Database = {
         };
         Returns: Json;
       };
+      rpc_award_xp_idempotent: {
+        Args: {
+          p_base_xp: number;
+          p_event_type: string;
+          p_multiplier?: number;
+          p_reference_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
+      rpc_close_cohort_gradebook: {
+        Args: { p_cohort_id: string };
+        Returns: Json;
+      };
+      rpc_confirm_order_and_enroll: {
+        Args: {
+          p_cohort_id: string;
+          p_coupon_code?: string;
+          p_payment_method: string;
+          p_receipt_url?: string;
+        };
+        Returns: Json;
+      };
+      rpc_issue_certificate_on_completion: {
+        Args: { p_enrollment_id: string };
+        Returns: Json;
+      };
     };
     Enums: {
-      app_role: 'super_admin' | 'coordinator' | 'instructor' | 'student';
+      app_role:
+        | 'super_admin'
+        | 'coordinator'
+        | 'instructor'
+        | 'guardian'
+        | 'student';
       attendance_status: 'present' | 'late' | 'absent' | 'excused';
       cohort_status: 'upcoming' | 'active' | 'grading' | 'closed' | 'cancelled';
       enrollment_status:
@@ -1137,7 +1474,17 @@ export type Database = {
       lesson_content_type: 'video' | 'reading' | 'resource' | 'quiz_link';
       order_item_type: 'single_course' | 'learning_path' | 'retake_fee';
       order_status: 'pending' | 'under_review' | 'paid' | 'failed' | 'refunded';
-      payment_method: 'stripe' | 'mercadopago' | 'bank_transfer' | 'scholarship';
+      payment_method:
+        | 'stripe'
+        | 'mercadopago'
+        | 'bank_transfer'
+        | 'scholarship'
+        | 'pago_movil'
+        | 'transferencia_bs'
+        | 'zelle'
+        | 'binance'
+        | 'efectivo'
+        | 'free';
       rectification_status: 'pending' | 'approved' | 'rejected';
       risk_level: 'normal' | 'warning' | 'critical_dropout_risk';
       term_status: 'planning' | 'enrollment_open' | 'in_progress' | 'closed';
@@ -1161,3 +1508,8 @@ export type RiskLevel = Database['public']['Enums']['risk_level'];
 export type DatabaseProfileRow = Database['public']['Tables']['profiles']['Row'];
 export type DatabaseUserRoleRow = Database['public']['Tables']['user_roles']['Row'];
 export type DatabaseAuditLogRow = Database['public']['Tables']['audit_logs']['Row'];
+export type DatabaseGradeLevelRow = Database['public']['Tables']['grade_levels']['Row'];
+export type DatabaseSectionRow = Database['public']['Tables']['sections']['Row'];
+export type DatabaseAcademicLapsoRow = Database['public']['Tables']['academic_lapsos']['Row'];
+export type DatabaseSectionSubjectRow = Database['public']['Tables']['section_subjects']['Row'];
+export type DatabaseStudentGuardianRow = Database['public']['Tables']['student_guardians']['Row'];

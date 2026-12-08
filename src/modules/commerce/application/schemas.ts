@@ -5,6 +5,12 @@ export const paymentMethodSchema = z.enum([
   'mercadopago',
   'bank_transfer',
   'scholarship',
+  'pago_movil',
+  'transferencia_bs',
+  'zelle',
+  'binance',
+  'efectivo',
+  'free',
 ]);
 
 export const validateCouponSchema = z.object({

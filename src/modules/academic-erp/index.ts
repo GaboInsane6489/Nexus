@@ -3,6 +3,9 @@ export type {
   AttendanceStatus,
   EvaluationType,
   RectificationStatus,
+  LiceoLapsoCode,
+  LiceoLapsoGradeInput,
+  LiceoAnnualDefinitiveResult,
   ClassSessionEntity,
   EvaluationItemEntity,
   CohortErpAuditSummary,
@@ -14,6 +17,11 @@ export {
   calculateWeightedGrade,
   evaluateStudentAttendanceAndRisk,
   determineFinalEnrollmentVerdict,
+  roundVenezuelanGrade,
+  formatVenezuelanGrade,
+  normalizeBase100ToVe20,
+  normalizeVe20ToBase100,
+  computeAnnualLiceoDefinitive,
 } from './domain/rules';
 export {
   attendanceStatusSchema,
