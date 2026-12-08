@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <defs>
+    <linearGradient id="nexus-bg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#11151F" />
+      <stop offset="100%" stop-color="#07090E" />
+    </linearGradient>
+    <linearGradient id="nexus-gold" x1="12" y1="12" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="url(#nexus-bg)" stroke="#EAB308" stroke-width="1.5" stroke-opacity="0.72" />
+  <polygon
+    points="16,5.5 25,10.7 25,21.3 16,26.5 7,21.3 7,10.7"
+    stroke="#F8FAFC"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M16 5.5V11.2M25 10.7L20.1 13.5M25 21.3L20.1 18.5M16 26.5V20.8M7 21.3L11.9 18.5M7 10.7L11.9 13.5"
+    stroke="#F8FAFC"
+    stroke-opacity="0.55"
+    stroke-width="1.4"
+    stroke-linecap="round"
+  />
+  <polygon
+    points="16,11.6 20.2,16 16,20.4 11.8,16"
+    fill="url(#nexus-gold)"
+  />
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 28" width="1200" height="28" role="img" aria-label="Neon Section Divider">
+  <defs>
+    <linearGradient id="beamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00F5D4" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#00F5D4" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#A855F7" stop-opacity="1"/>
+      <stop offset="82%" stop-color="#FF2A85" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#FF2A85" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="diamondGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F5D4"/>
+      <stop offset="50%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#FF2A85"/>
+    </linearGradient>
+
+    <filter id="beamGlow" x="-5%" y="-200%" width="110%" height="500%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Soft Glow Beam -->
+  <rect x="40" y="12.5" width="1120" height="3" rx="1.5" fill="url(#beamGrad)" opacity="0.45" filter="url(#beamGlow)"/>
+  <!-- Crisp Core Line -->
+  <rect x="20" y="13.25" width="1160" height="1.5" rx="0.75" fill="url(#beamGrad)"/>
+
+  <!-- Flanking Micro Nodes -->
+  <circle cx="566" cy="14" r="2" fill="#00F5D4" opacity="0.9"/>
+  <circle cx="634" cy="14" r="2" fill="#FF2A85" opacity="0.9"/>
+
+  <!-- Centered Luminous Diamond Vector Node -->
+  <g transform="translate(600, 14)" filter="url(#beamGlow)">
+    <polygon points="0,-10 10,0 0,10 -10,0" fill="#06080E" stroke="url(#diamondGrad)" stroke-width="1.75" stroke-linejoin="round"/>
+    <polygon points="0,-4.5 4.5,0 0,4.5 -4.5,0" fill="#F8FAFC"/>
+  </g>
+</svg>

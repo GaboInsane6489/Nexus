@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-label="Nexus Engineering Invariants">
+  <defs>
+    <linearGradient id="invCardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0B101B"/>
+      <stop offset="100%" stop-color="#06080E"/>
+    </linearGradient>
+
+    <radialGradient id="invCyanGlow" cx="20%" cy="15%" r="70%">
+      <stop offset="0%" stop-color="#00F5D4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="invAmberGlow" cx="20%" cy="15%" r="70%">
+      <stop offset="0%" stop-color="#FFB800" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="invVioletGlow" cx="20%" cy="15%" r="70%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="invMintGlow" cx="20%" cy="15%" r="70%">
+      <stop offset="0%" stop-color="#00E676" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="invClip">
+      <rect x="0" y="0" width="276" height="216" rx="16"/>
+    </clipPath>
+
+    <filter id="invGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Card 1: GRADEBOOK 100% (#00F5D4) -->
+  <g transform="translate(12, 12)">
+    <g clip-path="url(#invClip)">
+      <rect x="0" y="0" width="276" height="216" fill="url(#invCardBg)"/>
+      <rect x="0" y="0" width="276" height="216" fill="url(#invCyanGlow)"/>
+      <rect x="0" y="20" width="3.5" height="176" rx="2" fill="#00F5D4" filter="url(#invGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="216" rx="16" fill="none" stroke="#00F5D4" stroke-opacity="0.45" stroke-width="1.3"/>
+
+    <!-- Vector Icon: Weighted Bar Chart / Lock -->
+    <rect x="22" y="22" width="42" height="42" rx="11" fill="#00F5D4" fill-opacity="0.14" stroke="#00F5D4" stroke-opacity="0.45" stroke-width="1.2"/>
+    <path d="M 34 50 V 44 M 43 50 V 36 M 52 50 V 40" fill="none" stroke="#00F5D4" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 31 53 H 55" fill="none" stroke="#00F5D4" stroke-width="1.75" stroke-linecap="round"/>
+
+    <rect x="172" y="28" width="82" height="24" rx="12" fill="#00F5D4" fill-opacity="0.12" stroke="#00F5D4" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="213" y="44" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#00F5D4">SUM = 100%</text>
+
+    <text x="22" y="96" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="16" font-weight="800" fill="#F8FAFC">GRADEBOOK 100%</text>
+    <line x1="22" y1="110" x2="254" y2="110" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="136" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Suma exacta de pesos e</text>
+    <text x="22" y="157" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">inmutabilidad post-cierre.</text>
+
+    <text x="22" y="194" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#00F5D4">RLS + TRIGGER ENFORCED</text>
+  </g>
+
+  <!-- Card 2: EARLY WARNING (#FFB800) -->
+  <g transform="translate(312, 12)">
+    <g clip-path="url(#invClip)">
+      <rect x="0" y="0" width="276" height="216" fill="url(#invCardBg)"/>
+      <rect x="0" y="0" width="276" height="216" fill="url(#invAmberGlow)"/>
+      <rect x="0" y="20" width="3.5" height="176" rx="2" fill="#FFB800" filter="url(#invGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="216" rx="16" fill="none" stroke="#FFB800" stroke-opacity="0.45" stroke-width="1.3"/>
+
+    <!-- Vector Icon: Alert Triangle -->
+    <rect x="22" y="22" width="42" height="42" rx="11" fill="#FFB800" fill-opacity="0.14" stroke="#FFB800" stroke-opacity="0.45" stroke-width="1.2"/>
+    <path d="M 43 33 L 54 52 H 32 Z" fill="none" stroke="#FFB800" stroke-width="1.75" stroke-linejoin="round"/>
+    <path d="M 43 40 V 45.5" fill="none" stroke="#FFB800" stroke-width="1.75" stroke-linecap="round"/>
+    <circle cx="43" cy="49" r="1.2" fill="#FFB800"/>
+
+    <rect x="172" y="28" width="82" height="24" rx="12" fill="#FFB800" fill-opacity="0.12" stroke="#FFB800" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="213" y="44" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#FFB800">RISK INDEX</text>
+
+    <text x="22" y="96" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="16" font-weight="800" fill="#F8FAFC">EARLY WARNING</text>
+    <line x1="22" y1="110" x2="254" y2="110" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="136" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Alerta matematica de</text>
+    <text x="22" y="157" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">desercion por asistencia max.</text>
+
+    <text x="22" y="194" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#FFB800">AT_RISK / IMPOSSIBLE</text>
+  </g>
+
+  <!-- Card 3: DAG ANTI-CICLOS (#A855F7) -->
+  <g transform="translate(612, 12)">
+    <g clip-path="url(#invClip)">
+      <rect x="0" y="0" width="276" height="216" fill="url(#invCardBg)"/>
+      <rect x="0" y="0" width="276" height="216" fill="url(#invVioletGlow)"/>
+      <rect x="0" y="20" width="3.5" height="176" rx="2" fill="#A855F7" filter="url(#invGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="216" rx="16" fill="none" stroke="#A855F7" stroke-opacity="0.45" stroke-width="1.3"/>
+
+    <!-- Vector Icon: Acyclic Graph Branch -->
+    <rect x="22" y="22" width="42" height="42" rx="11" fill="#A855F7" fill-opacity="0.14" stroke="#A855F7" stroke-opacity="0.45" stroke-width="1.2"/>
+    <circle cx="36" cy="36" r="3" fill="none" stroke="#A855F7" stroke-width="1.75"/>
+    <circle cx="36" cy="50" r="3" fill="none" stroke="#A855F7" stroke-width="1.75"/>
+    <circle cx="50" cy="43" r="3" fill="none" stroke="#A855F7" stroke-width="1.75"/>
+    <path d="M 38.8 37.5 L 47.2 41.5 M 38.8 48.5 L 47.2 44.5" fill="none" stroke="#A855F7" stroke-width="1.75" stroke-linecap="round"/>
+
+    <rect x="172" y="28" width="82" height="24" rx="12" fill="#A855F7" fill-opacity="0.12" stroke="#A855F7" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="213" y="44" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#A855F7">ACYCLIC</text>
+
+    <text x="22" y="96" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="16" font-weight="800" fill="#F8FAFC">DAG ANTI-CICLOS</text>
+    <line x1="22" y1="110" x2="254" y2="110" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="136" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Validacion DFS en app +</text>
+    <text x="22" y="157" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">WITH RECURSIVE en SQL.</text>
+
+    <text x="22" y="194" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#A855F7">DFS + CTE GUARD</text>
+  </g>
+
+  <!-- Card 4: CONJUNCION SHA-256 (#00E676) -->
+  <g transform="translate(912, 12)">
+    <g clip-path="url(#invClip)">
+      <rect x="0" y="0" width="276" height="216" fill="url(#invCardBg)"/>
+      <rect x="0" y="0" width="276" height="216" fill="url(#invMintGlow)"/>
+      <rect x="0" y="20" width="3.5" height="176" rx="2" fill="#00E676" filter="url(#invGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="216" rx="16" fill="none" stroke="#00E676" stroke-opacity="0.45" stroke-width="1.3"/>
+
+    <!-- Vector Icon: Verified Certificate Lock -->
+    <rect x="22" y="22" width="42" height="42" rx="11" fill="#00E676" fill-opacity="0.14" stroke="#00E676" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="34" y="42" width="18" height="13" rx="2.5" fill="none" stroke="#00E676" stroke-width="1.75"/>
+    <path d="M 38 42 V 38.5 C 38 35.7 40.2 33.5 43 33.5 C 45.8 33.5 48 35.7 48 38.5 V 42" fill="none" stroke="#00E676" stroke-width="1.75" stroke-linecap="round"/>
+    <path d="M 40.5 48.5 L 42.3 50.3 L 46 46.6" fill="none" stroke="#00E676" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="172" y="28" width="82" height="24" rx="12" fill="#00E676" fill-opacity="0.12" stroke="#00E676" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="213" y="44" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#00E676">VERIFIED</text>
+
+    <text x="22" y="96" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="16" font-weight="800" fill="#F8FAFC">CONJUNCION SHA-256</text>
+    <line x1="22" y1="110" x2="254" y2="110" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="136" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Nota &gt;= min AND Asistencia</text>
+    <text x="22" y="157" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">&gt;= min AND Pago = paid.</text>
+
+    <text x="22" y="194" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#00E676">CRYPTOGRAPHIC HASH</text>
+  </g>
+</svg>

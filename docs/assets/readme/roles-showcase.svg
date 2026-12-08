@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" role="img" aria-label="Nexus 4 RBAC Roles Showcase">
+  <defs>
+    <linearGradient id="glassCardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0B101B"/>
+      <stop offset="100%" stop-color="#06080E"/>
+    </linearGradient>
+
+    <radialGradient id="magentaTopGlow" cx="50%" cy="0%" r="65%">
+      <stop offset="0%" stop-color="#FF2A85" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="cyanTopGlow" cx="50%" cy="0%" r="65%">
+      <stop offset="0%" stop-color="#00F5D4" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="amberTopGlow" cx="50%" cy="0%" r="65%">
+      <stop offset="0%" stop-color="#FFB800" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="mintTopGlow" cx="50%" cy="0%" r="65%">
+      <stop offset="0%" stop-color="#00E676" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="roleCardClip">
+      <rect x="0" y="0" width="276" height="226" rx="16"/>
+    </clipPath>
+
+    <filter id="stripGlow" x="-10%" y="-100%" width="120%" height="300%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Card 1: SUPER ADMIN (#FF2A85) -->
+  <g transform="translate(12, 12)">
+    <g clip-path="url(#roleCardClip)">
+      <rect x="0" y="0" width="276" height="226" fill="url(#glassCardBg)"/>
+      <rect x="0" y="0" width="276" height="140" fill="url(#magentaTopGlow)"/>
+      <rect x="0" y="0" width="276" height="4" fill="#FF2A85" filter="url(#stripGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="226" rx="16" fill="none" stroke="#FF2A85" stroke-opacity="0.4" stroke-width="1.3"/>
+
+    <!-- Icon Badge: Shield + Crown/Core -->
+    <rect x="22" y="26" width="44" height="44" rx="12" fill="#FF2A85" fill-opacity="0.14" stroke="#FF2A85" stroke-opacity="0.45" stroke-width="1.2"/>
+    <path d="M 44 36 L 54 40 V 48 C 54 53.8 49.6 58.2 44 60 C 38.4 58.2 34 53.8 34 48 V 40 Z" fill="none" stroke="#FF2A85" stroke-width="1.75" stroke-linejoin="round"/>
+    <circle cx="44" cy="47.5" r="2.8" fill="#FF2A85"/>
+
+    <rect x="192" y="34" width="62" height="22" rx="11" fill="#FF2A85" fill-opacity="0.12" stroke="#FF2A85" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="223" y="49" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="10.5" font-weight="700" fill="#FF2A85">LVL 01</text>
+
+    <text x="22" y="102" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="17" font-weight="800" letter-spacing="0.8" fill="#F8FAFC">SUPER ADMIN</text>
+    <line x1="22" y1="116" x2="254" y2="116" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="142" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Gobierno total, RBAC, auditoria,</text>
+    <text x="22" y="163" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">White-Label &amp; pasarelas.</text>
+
+    <text x="22" y="202" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#FF2A85">app_role = 'super_admin'</text>
+  </g>
+
+  <!-- Card 2: COORDINATOR (#00F5D4) -->
+  <g transform="translate(312, 12)">
+    <g clip-path="url(#roleCardClip)">
+      <rect x="0" y="0" width="276" height="226" fill="url(#glassCardBg)"/>
+      <rect x="0" y="0" width="276" height="140" fill="url(#cyanTopGlow)"/>
+      <rect x="0" y="0" width="276" height="4" fill="#00F5D4" filter="url(#stripGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="226" rx="16" fill="none" stroke="#00F5D4" stroke-opacity="0.4" stroke-width="1.3"/>
+
+    <!-- Icon Badge: Network/DAG Nodes -->
+    <rect x="22" y="26" width="44" height="44" rx="12" fill="#00F5D4" fill-opacity="0.14" stroke="#00F5D4" stroke-opacity="0.45" stroke-width="1.2"/>
+    <circle cx="37" cy="41" r="3" fill="none" stroke="#00F5D4" stroke-width="1.75"/>
+    <circle cx="51" cy="41" r="3" fill="none" stroke="#00F5D4" stroke-width="1.75"/>
+    <circle cx="44" cy="55" r="3" fill="none" stroke="#00F5D4" stroke-width="1.75"/>
+    <path d="M 38.8 43.5 L 42.2 52.5 M 49.2 43.5 L 45.8 52.5" fill="none" stroke="#00F5D4" stroke-width="1.75" stroke-linecap="round"/>
+
+    <rect x="192" y="34" width="62" height="22" rx="11" fill="#00F5D4" fill-opacity="0.12" stroke="#00F5D4" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="223" y="49" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="10.5" font-weight="700" fill="#00F5D4">LVL 02</text>
+
+    <text x="22" y="102" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="17" font-weight="800" letter-spacing="0.8" fill="#F8FAFC">COORDINATOR</text>
+    <line x1="22" y1="116" x2="254" y2="116" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="142" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Periodos, rutas DAG, cohortes,</text>
+    <text x="22" y="163" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">justificaciones y actas.</text>
+
+    <text x="22" y="202" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#00F5D4">app_role = 'coordinator'</text>
+  </g>
+
+  <!-- Card 3: INSTRUCTOR (#FFB800) -->
+  <g transform="translate(612, 12)">
+    <g clip-path="url(#roleCardClip)">
+      <rect x="0" y="0" width="276" height="226" fill="url(#glassCardBg)"/>
+      <rect x="0" y="0" width="276" height="140" fill="url(#amberTopGlow)"/>
+      <rect x="0" y="0" width="276" height="4" fill="#FFB800" filter="url(#stripGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="226" rx="16" fill="none" stroke="#FFB800" stroke-opacity="0.4" stroke-width="1.3"/>
+
+    <!-- Icon Badge: Clipboard/Matrix -->
+    <rect x="22" y="26" width="44" height="44" rx="12" fill="#FFB800" fill-opacity="0.14" stroke="#FFB800" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="35" y="38" width="18" height="21" rx="2.5" fill="none" stroke="#FFB800" stroke-width="1.75"/>
+    <path d="M 40 38 V 36 H 48 V 38 M 39 45 H 49 M 39 50 H 49 M 39 55 H 45" fill="none" stroke="#FFB800" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="192" y="34" width="62" height="22" rx="11" fill="#FFB800" fill-opacity="0.12" stroke="#FFB800" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="223" y="49" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="10.5" font-weight="700" fill="#FFB800">LVL 03</text>
+
+    <text x="22" y="102" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="17" font-weight="800" letter-spacing="0.8" fill="#F8FAFC">INSTRUCTOR</text>
+    <line x1="22" y1="116" x2="254" y2="116" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="142" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Sesiones de clase, matriz de</text>
+    <text x="22" y="163" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">asistencia y rubros 100%.</text>
+
+    <text x="22" y="202" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#FFB800">app_role = 'instructor'</text>
+  </g>
+
+  <!-- Card 4: STUDENT (#00E676) -->
+  <g transform="translate(912, 12)">
+    <g clip-path="url(#roleCardClip)">
+      <rect x="0" y="0" width="276" height="226" fill="url(#glassCardBg)"/>
+      <rect x="0" y="0" width="276" height="140" fill="url(#mintTopGlow)"/>
+      <rect x="0" y="0" width="276" height="4" fill="#00E676" filter="url(#stripGlow)"/>
+    </g>
+    <rect x="0" y="0" width="276" height="226" rx="16" fill="none" stroke="#00E676" stroke-opacity="0.4" stroke-width="1.3"/>
+
+    <!-- Icon Badge: Academic Cap / Award -->
+    <rect x="22" y="26" width="44" height="44" rx="12" fill="#00E676" fill-opacity="0.14" stroke="#00E676" stroke-opacity="0.45" stroke-width="1.2"/>
+    <path d="M 33 45 L 44 39 L 55 45 L 44 51 Z" fill="none" stroke="#00E676" stroke-width="1.75" stroke-linejoin="round"/>
+    <path d="M 37 47.5 V 54 C 37 56.2 40.1 58 44 58 C 47.9 58 51 56.2 51 54 V 47.5 M 55 45 V 53" fill="none" stroke="#00E676" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="192" y="34" width="62" height="22" rx="11" fill="#00E676" fill-opacity="0.12" stroke="#00E676" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="223" y="49" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="10.5" font-weight="700" fill="#00E676">LVL 04</text>
+
+    <text x="22" y="102" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="17" font-weight="800" letter-spacing="0.8" fill="#F8FAFC">STUDENT</text>
+    <line x1="22" y1="116" x2="254" y2="116" stroke="#1E293B" stroke-width="1"/>
+
+    <text x="22" y="142" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Compra unica, progreso DAG,</text>
+    <text x="22" y="163" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">kardex XP y diplomas QR.</text>
+
+    <text x="22" y="202" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11" font-weight="700" fill="#00E676">app_role = 'student'</text>
+  </g>
+</svg>

@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-label="Nexus 5 Strict Dependency Layers Architecture">
+  <defs>
+    <clipPath id="archClip">
+      <rect x="2" y="2" width="1196" height="436" rx="20"/>
+    </clipPath>
+
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06080E"/>
+      <stop offset="100%" stop-color="#0B101B"/>
+    </linearGradient>
+
+    <radialGradient id="archGlowTop" cx="50%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="archGlowBottom" cx="50%" cy="100%" r="70%">
+      <stop offset="0%" stop-color="#00F5D4" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="blueprintGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94A3B8" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+
+    <linearGradient id="layerSurface" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#0B101B" stop-opacity="0.96"/>
+    </linearGradient>
+
+    <filter id="nodeGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Main Obsidian Blueprint Card -->
+  <g clip-path="url(#archClip)">
+    <rect x="2" y="2" width="1196" height="436" fill="url(#archBg)"/>
+    <rect x="2" y="2" width="1196" height="436" fill="url(#blueprintGrid)"/>
+    <rect x="2" y="2" width="1196" height="436" fill="url(#archGlowTop)"/>
+    <rect x="2" y="2" width="1196" height="436" fill="url(#archGlowBottom)"/>
+  </g>
+  <rect x="2" y="2" width="1196" height="436" rx="20" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Blueprint Header -->
+  <circle cx="42" cy="34" r="4" fill="#00F5D4" filter="url(#nodeGlow)"/>
+  <text x="58" y="38.5" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#F8FAFC">ARQUITECTURA MODULAR ESTRICTA  //  5 NIVELES DE DEPENDENCIA</text>
+
+  <rect x="920" y="20" width="244" height="28" rx="14" fill="#0F172A" stroke="#00F5D4" stroke-opacity="0.4" stroke-width="1"/>
+  <path d="M 940 38 V 30 M 936 33 L 940 29 L 944 33" fill="none" stroke="#00F5D4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="954" y="38" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11.5" font-weight="700" fill="#00F5D4">FLUJO PERMITIDO: N -&gt; N-1</text>
+
+  <!-- ==================== NIVEL 4 (TOP) ==================== -->
+  <g transform="translate(36, 66)">
+    <rect x="0" y="0" width="1128" height="56" rx="12" fill="url(#layerSurface)" stroke="#A855F7" stroke-opacity="0.55" stroke-width="1.4"/>
+    <rect x="0" y="10" width="4" height="36" rx="2" fill="#A855F7" filter="url(#nodeGlow)"/>
+    <!-- Icon Box (Trophy/Spark/Analytics) -->
+    <rect x="18" y="10" width="36" height="36" rx="9" fill="#A855F7" fill-opacity="0.14" stroke="#A855F7" stroke-opacity="0.4" stroke-width="1"/>
+    <path d="M 36 18 L 38.4 23.2 L 44 24 L 40 27.9 L 41 33.5 L 36 30.8 L 31 33.5 L 32 27.9 L 28 24 L 33.6 23.2 Z" fill="none" stroke="#A855F7" stroke-width="1.75" stroke-linejoin="round"/>
+
+    <text x="70" y="32.5" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="13.5" font-weight="700" fill="#A855F7">NIVEL 4  |  RETENCION, QR &amp; BI</text>
+
+    <!-- Module Badges -->
+    <rect x="430" y="15" width="126" height="26" rx="7" fill="#A855F7" fill-opacity="0.16" stroke="#A855F7" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="493" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">gamification</text>
+
+    <rect x="568" y="15" width="126" height="26" rx="7" fill="#A855F7" fill-opacity="0.16" stroke="#A855F7" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="631" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">certificates</text>
+
+    <rect x="706" y="15" width="104" height="26" rx="7" fill="#A855F7" fill-opacity="0.16" stroke="#A855F7" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="758" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">analytics</text>
+
+    <text x="830" y="32" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#94A3B8">XP Ledger, Rachas, SHA-256 &amp; KPIs</text>
+  </g>
+
+  <!-- Upward Dependency Connector 3 -> 4 -->
+  <g stroke="#FFB800" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <path d="M 600 139 V 124 M 595.5 128.5 L 600 124 L 604.5 128.5"/>
+    <path d="M 220 139 V 124 M 215.5 128.5 L 220 124 L 224.5 128.5"/>
+    <path d="M 980 139 V 124 M 975.5 128.5 L 980 124 L 984.5 128.5"/>
+  </g>
+
+  <!-- ==================== NIVEL 3 ==================== -->
+  <g transform="translate(36, 140)">
+    <rect x="0" y="0" width="1128" height="56" rx="12" fill="url(#layerSurface)" stroke="#FFB800" stroke-opacity="0.55" stroke-width="1.4"/>
+    <rect x="0" y="10" width="4" height="36" rx="2" fill="#FFB800" filter="url(#nodeGlow)"/>
+    <!-- Icon Box (Book/Gradebook) -->
+    <rect x="18" y="10" width="36" height="36" rx="9" fill="#FFB800" fill-opacity="0.14" stroke="#FFB800" stroke-opacity="0.4" stroke-width="1"/>
+    <rect x="28" y="19" width="16" height="18" rx="2" fill="none" stroke="#FFB800" stroke-width="1.75"/>
+    <path d="M 32 24 H 40 M 32 28 H 40 M 32 32 H 37" fill="none" stroke="#FFB800" stroke-width="1.75" stroke-linecap="round"/>
+
+    <text x="70" y="32.5" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="13.5" font-weight="700" fill="#FFB800">NIVEL 3  |  MOTOR ERP ACADEMICO</text>
+
+    <rect x="430" y="15" width="126" height="26" rx="7" fill="#FFB800" fill-opacity="0.16" stroke="#FFB800" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="493" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">academic-erp</text>
+
+    <text x="574" y="32" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Asistencia, Gradebook 100%, Actas Inmutables &amp; Rectificaciones</text>
+  </g>
+
+  <!-- Upward Dependency Connector 2 -> 3 -->
+  <g stroke="#00E676" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <path d="M 600 213 V 198 M 595.5 202.5 L 600 198 L 604.5 202.5"/>
+    <path d="M 220 213 V 198 M 215.5 202.5 L 220 198 L 224.5 202.5"/>
+    <path d="M 980 213 V 198 M 975.5 202.5 L 980 198 L 984.5 202.5"/>
+  </g>
+
+  <!-- ==================== NIVEL 2 ==================== -->
+  <g transform="translate(36, 214)">
+    <rect x="0" y="0" width="1128" height="56" rx="12" fill="url(#layerSurface)" stroke="#00E676" stroke-opacity="0.55" stroke-width="1.4"/>
+    <rect x="0" y="10" width="4" height="36" rx="2" fill="#00E676" filter="url(#nodeGlow)"/>
+    <!-- Icon Box (CreditCard/Commerce) -->
+    <rect x="18" y="10" width="36" height="36" rx="9" fill="#00E676" fill-opacity="0.14" stroke="#00E676" stroke-opacity="0.4" stroke-width="1"/>
+    <rect x="26" y="21" width="20" height="14" rx="2.5" fill="none" stroke="#00E676" stroke-width="1.75"/>
+    <path d="M 26 26 H 46 M 30 31 H 35" fill="none" stroke="#00E676" stroke-width="1.75" stroke-linecap="round"/>
+
+    <text x="70" y="32.5" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="13.5" font-weight="700" fill="#00E676">NIVEL 2  |  COMERCIO &amp; MATRICULAS</text>
+
+    <rect x="430" y="15" width="100" height="26" rx="7" fill="#00E676" fill-opacity="0.16" stroke="#00E676" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="480" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">commerce</text>
+
+    <text x="548" y="32" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Cohortes 2027-I, Cupones, Pagos VE, Enrollments &amp; Webhooks</text>
+  </g>
+
+  <!-- Upward Dependency Connector 1 -> 2 -->
+  <g stroke="#38BDF8" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <path d="M 600 287 V 272 M 595.5 276.5 L 600 272 L 604.5 276.5"/>
+    <path d="M 220 287 V 272 M 215.5 276.5 L 220 272 L 224.5 276.5"/>
+    <path d="M 980 287 V 272 M 975.5 276.5 L 980 272 L 984.5 276.5"/>
+  </g>
+
+  <!-- ==================== NIVEL 1 ==================== -->
+  <g transform="translate(36, 288)">
+    <rect x="0" y="0" width="1128" height="56" rx="12" fill="url(#layerSurface)" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.4"/>
+    <rect x="0" y="10" width="4" height="36" rx="2" fill="#38BDF8" filter="url(#nodeGlow)"/>
+    <!-- Icon Box (DAG Graph) -->
+    <rect x="18" y="10" width="36" height="36" rx="9" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="1"/>
+    <circle cx="30" cy="22" r="3" fill="none" stroke="#38BDF8" stroke-width="1.75"/>
+    <circle cx="42" cy="22" r="3" fill="none" stroke="#38BDF8" stroke-width="1.75"/>
+    <circle cx="36" cy="34" r="3" fill="none" stroke="#38BDF8" stroke-width="1.75"/>
+    <path d="M 31.5 24.5 L 34.5 31.5 M 40.5 24.5 L 37.5 31.5" fill="none" stroke="#38BDF8" stroke-width="1.75" stroke-linecap="round"/>
+
+    <text x="70" y="32.5" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="13.5" font-weight="700" fill="#38BDF8">NIVEL 1  |  CATALOGO &amp; GRAFO DAG</text>
+
+    <rect x="430" y="15" width="94" height="26" rx="7" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="477" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">catalog</text>
+
+    <text x="542" y="32" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Periodos, Rutas, Cursos, Lecciones &amp; Prerrequisitos Anti-Ciclos</text>
+  </g>
+
+  <!-- Upward Dependency Connector 0 -> 1 -->
+  <g stroke="#00F5D4" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <path d="M 600 361 V 346 M 595.5 350.5 L 600 346 L 604.5 350.5"/>
+    <path d="M 220 361 V 346 M 215.5 350.5 L 220 346 L 224.5 350.5"/>
+    <path d="M 980 361 V 346 M 975.5 350.5 L 980 346 L 984.5 350.5"/>
+  </g>
+
+  <!-- ==================== NIVEL 0 (BOTTOM) ==================== -->
+  <g transform="translate(36, 362)">
+    <rect x="0" y="0" width="1128" height="56" rx="12" fill="url(#layerSurface)" stroke="#00F5D4" stroke-opacity="0.65" stroke-width="1.4"/>
+    <rect x="0" y="10" width="4" height="36" rx="2" fill="#00F5D4" filter="url(#nodeGlow)"/>
+    <!-- Icon Box (Core/Cpu/Lock) -->
+    <rect x="18" y="10" width="36" height="36" rx="9" fill="#00F5D4" fill-opacity="0.14" stroke="#00F5D4" stroke-opacity="0.45" stroke-width="1"/>
+    <rect x="29" y="21" width="14" height="14" rx="2.5" fill="none" stroke="#00F5D4" stroke-width="1.75"/>
+    <path d="M 33 17 V 21 M 39 17 V 21 M 33 35 V 39 M 39 35 V 39 M 25 25 H 29 M 25 31 H 29 M 43 25 H 47 M 43 31 H 47" fill="none" stroke="#00F5D4" stroke-width="1.6" stroke-linecap="round"/>
+
+    <text x="70" y="32.5" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="13.5" font-weight="700" fill="#00F5D4">NIVEL 0  |  CORE, IAM &amp; DESIGN SYSTEM</text>
+
+    <rect x="430" y="15" width="62" height="26" rx="7" fill="#00F5D4" fill-opacity="0.16" stroke="#00F5D4" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="461" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">iam</text>
+
+    <text x="502" y="32" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="13" font-weight="700" fill="#00F5D4">+</text>
+
+    <rect x="520" y="15" width="84" height="26" rx="7" fill="#00F5D4" fill-opacity="0.16" stroke="#00F5D4" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="562" y="32" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="700" fill="#F8FAFC">shared</text>
+
+    <text x="622" y="32" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#94A3B8">Supabase SSR, RBAC JWT, Tailwind CSS v4 &amp; Vector UI Kit</text>
+  </g>
+</svg>
