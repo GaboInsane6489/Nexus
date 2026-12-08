@@ -76,9 +76,7 @@ export function HomeExplorerClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [launchesExpanded, setLaunchesExpanded] = useState(false);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
-  const [countdown, setCountdown] = useState<CountdownParts | null>(() =>
-    activeTerm ? computeCountdown(activeTerm.endDate) : null
-  );
+  const [countdown, setCountdown] = useState<CountdownParts | null>(null);
 
   const heroSlides = [
     {
@@ -108,11 +106,16 @@ export function HomeExplorerClient({
       return () => clearInterval(slideTimer);
     }
 
+    const initTimer = setTimeout(() => {
+      setCountdown(computeCountdown(activeTerm.endDate));
+    }, 0);
+
     const secTimer = setInterval(() => {
       setCountdown(computeCountdown(activeTerm.endDate));
     }, 1000);
 
     return () => {
+      clearTimeout(initTimer);
       clearInterval(secTimer);
       clearInterval(slideTimer);
     };
@@ -131,25 +134,25 @@ export function HomeExplorerClient({
       {/* ===================================================================== */}
       {/* 1. HERO EDITORIAL (CRYSTAL & OBSIDIAN)                                */}
       {/* ===================================================================== */}
-      <section className="relative rounded-3xl overflow-hidden border border-slate-900/[0.08] bg-gradient-to-br from-white/95 via-[#F2F5F9]/90 to-[#E4E9F1]/85 p-6 sm:p-10 lg:p-12 shadow-[0_24px_70px_-15px_rgba(15,23,42,0.10)]">
+      <section className="relative rounded-3xl overflow-hidden border border-[var(--nexus-ink)]/10 bg-gradient-to-br from-[var(--nexus-surface)]/95 via-[var(--nexus-surface)]/85 to-[var(--nexus-bg)]/90 backdrop-blur-xl p-6 sm:p-10 lg:p-12 shadow-[0_24px_70px_-15px_rgba(15,23,42,0.12)]">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-6 z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-slate-900/10 text-[10px] font-mono font-semibold tracking-widest uppercase text-slate-600 shadow-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse-amber" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--nexus-bg)]/85 border border-[var(--nexus-ink)]/10 text-[10px] font-mono font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/70 shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--nexus-accent)] animate-pulse-amber" />
               <span>{activeSlide.eyebrow}</span>
             </div>
 
             <div key={heroSlideIdx} className="animate-reveal space-y-1">
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[#090B0F] tracking-tight leading-[1.06]">
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[var(--nexus-ink)] tracking-tight leading-[1.06]">
                 {activeSlide.titleLine1}
                 <br />
-                <span className="italic font-medium text-slate-800">
+                <span className="italic font-medium text-[var(--nexus-ink)]/85">
                   {activeSlide.titleLine2}
                 </span>
               </h1>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-600 max-w-lg leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--nexus-ink)]/70 max-w-lg leading-relaxed">
               {activeSlide.subtitle}
             </p>
 
@@ -172,32 +175,32 @@ export function HomeExplorerClient({
             </div>
 
             {/* Cuenta regresiva del período académico activo */}
-            <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-mono text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-mono text-[var(--nexus-ink)]/65">
               {!activeTerm ? (
-                <span className="px-3 py-1 rounded-full bg-white border border-slate-900/10 text-slate-600">
+                <span className="px-3 py-1 rounded-full bg-[var(--nexus-bg)]/80 border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]/70">
                   Sin período académico activo
                 </span>
               ) : countdown && !countdown.expired ? (
                 <>
                   <span>Cierre de {activeTerm.code}:</span>
-                  <span className="px-2 py-0.5 rounded-md bg-white border border-slate-900/10 text-[#090B0F] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-bg)]/85 border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] font-bold">
                     {String(countdown.days).padStart(2, '0')}d
                   </span>
                   <span>:</span>
-                  <span className="px-2 py-0.5 rounded-md bg-white border border-slate-900/10 text-[#090B0F] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-bg)]/85 border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] font-bold">
                     {String(countdown.hours).padStart(2, '0')}h
                   </span>
                   <span>:</span>
-                  <span className="px-2 py-0.5 rounded-md bg-white border border-slate-900/10 text-[#090B0F] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-bg)]/85 border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] font-bold">
                     {String(countdown.minutes).padStart(2, '0')}m
                   </span>
                   <span>:</span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#090B0F] text-white font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold">
                     {String(countdown.seconds).padStart(2, '0')}s
                   </span>
                 </>
               ) : (
-                <span className="px-3 py-1 rounded-full bg-white border border-slate-900/10 text-[#090B0F] font-semibold">
+                <span className="px-3 py-1 rounded-full bg-[var(--nexus-bg)]/85 border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] font-semibold">
                   Período {activeTerm.code} ({activeTerm.name})
                 </span>
               )}
@@ -205,18 +208,18 @@ export function HomeExplorerClient({
           </div>
 
           <div className="lg:col-span-5 relative flex items-center justify-center min-h-[260px] sm:min-h-[300px]">
-            <div className="absolute w-64 h-64 rounded-full bg-gradient-to-tr from-slate-200/80 via-white to-amber-100/60 blur-2xl" />
+            <div className="absolute w-64 h-64 rounded-full bg-gradient-to-tr from-[var(--nexus-ink)]/10 via-[var(--nexus-surface)]/40 to-[var(--nexus-accent)]/20 blur-2xl" />
 
             <div className="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full border border-slate-900/10 animate-orbit-slow" />
-              <div className="absolute inset-4 rounded-full border border-dashed border-slate-400/40 animate-orbit-slow" />
+              <div className="absolute inset-0 rounded-full border border-[var(--nexus-ink)]/10 animate-orbit-slow" />
+              <div className="absolute inset-4 rounded-full border border-dashed border-[var(--nexus-ink)]/20 animate-orbit-slow" />
 
-              <div className="animate-float-slow relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-white/95 via-slate-100/70 to-slate-300/60 backdrop-blur-2xl border border-white shadow-[0_25px_60px_-10px_rgba(15,23,42,0.18),inset_0_2px_12px_rgba(255,255,255,0.95)] flex flex-col items-center justify-center text-center p-4">
-                <Award className="w-7 h-7 text-[#090B0F] mb-1.5" strokeWidth={1.5} />
-                <span className="font-serif text-lg text-[#090B0F] leading-tight">
+              <div className="animate-float-slow relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-[var(--nexus-surface)]/95 via-[var(--nexus-surface)]/80 to-[var(--nexus-bg)]/90 backdrop-blur-2xl border border-[var(--nexus-ink)]/15 shadow-[0_25px_60px_-10px_rgba(15,23,42,0.18)] flex flex-col items-center justify-center text-center p-4">
+                <Award className="w-7 h-7 text-[var(--nexus-ink)] mb-1.5" strokeWidth={1.5} />
+                <span className="font-serif text-lg text-[var(--nexus-ink)] leading-tight">
                   Aval oficial
                 </span>
-                <span className="text-[10px] font-medium text-slate-500 mt-1 leading-snug">
+                <span className="text-[10px] font-medium text-[var(--nexus-ink)]/65 mt-1 leading-snug">
                   Certificados verificables
                 </span>
               </div>
@@ -225,15 +228,15 @@ export function HomeExplorerClient({
                 <Sparkles className="w-4 h-4 text-white" strokeWidth={2} />
               </div>
 
-              <div className="animate-float-reverse absolute -bottom-2 -left-2 sm:-left-6 px-3.5 py-2.5 rounded-2xl bg-white/85 backdrop-blur-xl border border-slate-900/10 shadow-[0_14px_30px_rgba(15,23,42,0.10)] flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-[#090B0F] text-white flex items-center justify-center text-[10px] font-mono font-bold">
+              <div className="animate-float-reverse absolute -bottom-2 -left-2 sm:-left-6 px-3.5 py-2.5 rounded-2xl bg-[var(--nexus-surface)]/90 backdrop-blur-xl border border-[var(--nexus-ink)]/10 shadow-[0_14px_30px_rgba(15,23,42,0.12)] flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center text-[10px] font-mono font-bold">
                   {openCohortsCount}
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-[#090B0F] block leading-none">
+                  <span className="text-[11px] font-bold text-[var(--nexus-ink)] block leading-none">
                     Secciones abiertas
                   </span>
-                  <span className="text-[10px] font-mono text-slate-500">
+                  <span className="text-[10px] font-mono text-[var(--nexus-ink)]/65">
                     {activeTerm
                       ? `Período ${activeTerm.code}`
                       : 'Sin período académico activo'}
@@ -272,17 +275,17 @@ export function HomeExplorerClient({
               <Link
                 key={course.id}
                 href="/paths"
-                className="p-3.5 rounded-xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 flex items-center justify-between transition"
+                className="p-3.5 rounded-xl bg-[var(--nexus-surface)]/90 hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 flex items-start justify-between gap-3 transition"
               >
-                <div className="min-w-0 pr-2">
-                  <span className="text-[10px] font-mono font-semibold text-amber-600 uppercase">
+                <div className="min-w-0 flex-1">
+                  <span className="inline-block text-[10px] font-mono font-semibold text-amber-600 uppercase whitespace-nowrap">
                     {course.code} · {course.levelLabel}
                   </span>
-                  <p className="text-xs font-bold text-[var(--nexus-ink)] mt-0.5 truncate">
+                  <p className="text-xs font-bold text-[var(--nexus-ink)] mt-1 line-clamp-2 leading-snug">
                     {course.title}
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-[var(--nexus-ink)] shrink-0">
+                <span className="text-xs font-mono font-bold text-[var(--nexus-ink)] whitespace-nowrap shrink-0">
                   ${course.priceIndividual.toFixed(0)} USD
                 </span>
               </Link>

@@ -45,14 +45,32 @@ export interface CohortErpFullBundle extends CohortErpBundle {
   submissions: CohortSubmissionItem[];
 }
 
-export async function listCohortErpBundles(): Promise<CohortErpFullBundle[]> {
-  const supabase = await createSupabaseServerClient();
+export interface CohortErpQueryOptions {
+  limit?: number;
+  offset?: number;
+  cohortId?: string;
+}
 
-  const { data: cohortsData, error: cohortsError } = await supabase
+export async function listCohortErpBundles(
+  options?: CohortErpQueryOptions
+): Promise<CohortErpFullBundle[]> {
+  const supabase = await createSupabaseServerClient();
+  const limit = Math.max(1, Math.floor(options?.limit ?? 20));
+  const offset = Math.max(0, Math.floor(options?.offset ?? 0));
+
+  let cohortsQuery = supabase
     .from('cohorts')
     .select('id, code, name, course_id, schedule_label, status, start_date')
-    .order('start_date', { ascending: false })
-    .limit(20);
+    .order('start_date', { ascending: false });
+
+  if (options?.cohortId && options.cohortId.trim()) {
+    cohortsQuery = cohortsQuery.eq('id', options.cohortId.trim());
+  }
+
+  const { data: cohortsData, error: cohortsError } = await cohortsQuery.range(
+    offset,
+    offset + limit - 1
+  );
 
   if (cohortsError || !cohortsData || cohortsData.length === 0) {
     return [];

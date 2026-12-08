@@ -167,7 +167,7 @@ const ROLE_MANUALS: RoleManualSection[] = [
   },
   {
     role: 'instructor',
-    tabLabel: 'Profesor',
+    tabLabel: 'Docente',
     headline: 'Cómo gestionar tus secciones, asistencias y notas',
     intro:
       'Configura las evaluaciones de cada sección, pasa lista en cada clase y registra calificaciones con retroalimentación clara para tus estudiantes.',
@@ -254,7 +254,7 @@ const ROLE_MANUALS: RoleManualSection[] = [
   },
   {
     role: 'coordinator',
-    tabLabel: 'Coordinador',
+    tabLabel: 'Coordinación',
     headline: 'Cómo abrir períodos, asignar docentes y cerrar actas',
     intro:
       'Organiza la oferta académica, supervisa la asistencia de cada sección, aprueba justificaciones y resguarda el cierre oficial de actas.',
@@ -294,12 +294,12 @@ const ROLE_MANUALS: RoleManualSection[] = [
       },
       {
         id: 'coord-cohorts',
-        title: 'Abre secciones y asigna profesores',
+        title: 'Abre secciones y asigna docentes',
         summary: 'Prepara los grupos disponibles para el período académico.',
         steps: [
           'En el control de secciones, selecciona el período académico y crea una nueva sección (ejemplo: Sección A · Período 2026-I).',
-          'Define el cupo máximo de estudiantes, el horario y asigna al profesor titular.',
-          'Verifica que los cupos y profesores estén listos antes de habilitar la inscripción.',
+          'Define el cupo máximo de estudiantes, el horario y asigna al docente titular.',
+          'Verifica que los cupos y docentes estén listos antes de habilitar la inscripción.',
         ],
         actionHref: '/erp',
         actionLabel: 'Crear sección',

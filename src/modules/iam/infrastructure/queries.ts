@@ -122,7 +122,7 @@ export async function listUserCertificates(userId: string): Promise<UserCertific
     const { data: certRows, error } = await supabase
       .from('certificates')
       .select(
-        'id, verification_code, course_id, course_title_snapshot, final_grade_snapshot, attendance_pct_snapshot, issued_at, is_revoked, signature_hash'
+        'id, verification_code, course_title_snapshot, final_grade_snapshot, attendance_pct_snapshot, issued_at, is_revoked, signature_hash'
       )
       .eq('student_id', userId)
       .order('issued_at', { ascending: false });
@@ -131,20 +131,10 @@ export async function listUserCertificates(userId: string): Promise<UserCertific
       return [];
     }
 
-    const courseIds = Array.from(new Set(certRows.map((c) => c.course_id)));
-    const { data: courseRows } = await supabase
-      .from('courses')
-      .select('id, title')
-      .in('id', courseIds);
-
-    const courseTitleById = new Map<string, string>(
-      (courseRows ?? []).map((c) => [c.id, c.title])
-    );
-
     return certRows.map((cert) => ({
       id: cert.id,
       verificationCode: cert.verification_code,
-      courseTitle: courseTitleById.get(cert.course_id) ?? cert.course_title_snapshot,
+      courseTitle: cert.course_title_snapshot,
       finalGrade: Number(cert.final_grade_snapshot ?? 0),
       attendancePct: Number(cert.attendance_pct_snapshot ?? 0),
       issuedAt: cert.issued_at,

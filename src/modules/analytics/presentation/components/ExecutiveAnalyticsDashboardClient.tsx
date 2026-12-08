@@ -19,14 +19,25 @@ interface ExecutiveAnalyticsDashboardClientProps {
   snapshot: ExecutiveAnalyticsSnapshot;
 }
 
+function pluralize(count: number, singular: string, plural: string): string {
+  return count === 1 ? singular : plural;
+}
+
 export function ExecutiveAnalyticsDashboardClient({
   snapshot,
 }: ExecutiveAnalyticsDashboardClientProps) {
   const formattedTuition = snapshot.commercialAndCohorts.estimatedCohortTuitionUsd.toLocaleString(
     'en-US',
   );
-  const revokedLabel =
-    snapshot.gamificationAndCerts.revokedCertificates === 1 ? 'revocado' : 'revocados';
+  const revokedLabel = pluralize(
+    snapshot.gamificationAndCerts.revokedCertificates,
+    'revocado',
+    'revocados',
+  );
+  const hasActiveCohorts = snapshot.commercialAndCohorts.openCohorts > 0;
+  const operationalStatusLabel = hasActiveCohorts
+    ? 'Con secciones activas'
+    : 'En configuración inicial';
 
   return (
     <div className="space-y-7 animate-reveal">
@@ -62,9 +73,11 @@ export function ExecutiveAnalyticsDashboardClient({
           </div>
           <p className="text-[11px] text-[var(--nexus-ink)]/70 font-medium">
             {snapshot.commercialAndCohorts.openCohorts}{' '}
-            {snapshot.commercialAndCohorts.openCohorts === 1
-              ? 'sección activa'
-              : 'secciones activas'}{' '}
+            {pluralize(
+              snapshot.commercialAndCohorts.openCohorts,
+              'sección activa',
+              'secciones activas',
+            )}{' '}
             en el período vigente
           </p>
         </div>
@@ -79,7 +92,12 @@ export function ExecutiveAnalyticsDashboardClient({
           </div>
           <p className="text-[11px] text-[var(--nexus-ink)]/70">
             {snapshot.commercialAndCohorts.totalSeatsEnrolled} de{' '}
-            {snapshot.commercialAndCohorts.totalSeatsCapacity} cupos ocupados
+            {snapshot.commercialAndCohorts.totalSeatsCapacity}{' '}
+            {pluralize(
+              snapshot.commercialAndCohorts.totalSeatsCapacity,
+              'cupo ocupado',
+              'cupos ocupados',
+            )}
           </p>
         </div>
 
@@ -89,12 +107,20 @@ export function ExecutiveAnalyticsDashboardClient({
             <GitBranch className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[var(--nexus-ink)] font-mono">
-            {snapshot.curricular.publishedPaths} Rutas ·{' '}
-            {snapshot.curricular.publishedCourses} Cursos
+            {snapshot.curricular.publishedPaths}{' '}
+            {pluralize(snapshot.curricular.publishedPaths, 'Ruta', 'Rutas')} ·{' '}
+            {snapshot.curricular.publishedCourses}{' '}
+            {pluralize(snapshot.curricular.publishedCourses, 'Curso', 'Cursos')}
           </div>
           <p className="text-[11px] text-[var(--nexus-ink)]/70 font-medium">
-            {snapshot.curricular.dagPrerequisiteEdges} materias previas configuradas ·{' '}
-            {snapshot.curricular.activeLessons} lecciones activas
+            {snapshot.curricular.dagPrerequisiteEdges}{' '}
+            {pluralize(
+              snapshot.curricular.dagPrerequisiteEdges,
+              'materia previa configurada',
+              'materias previas configuradas',
+            )}{' '}
+            · {snapshot.curricular.activeLessons}{' '}
+            {pluralize(snapshot.curricular.activeLessons, 'lección activa', 'lecciones activas')}
           </p>
         </div>
 
@@ -104,11 +130,14 @@ export function ExecutiveAnalyticsDashboardClient({
             <ShieldCheck className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[var(--nexus-ink)] font-mono">
-            {snapshot.gamificationAndCerts.validCertificatesSha256} Vigentes
+            {snapshot.gamificationAndCerts.validCertificatesSha256}{' '}
+            {pluralize(snapshot.gamificationAndCerts.validCertificatesSha256, 'Vigente', 'Vigentes')}
           </div>
           <p className="text-[11px] text-[var(--nexus-ink)]/70">
             {snapshot.gamificationAndCerts.revokedCertificates} {revokedLabel} ·{' '}
-            {snapshot.gamificationAndCerts.catalogBadges} insignias en catálogo
+            {snapshot.gamificationAndCerts.catalogBadges}{' '}
+            {pluralize(snapshot.gamificationAndCerts.catalogBadges, 'insignia', 'insignias')} en
+            catálogo
           </p>
         </div>
       </div>
@@ -123,8 +152,14 @@ export function ExecutiveAnalyticsDashboardClient({
               Accesos directos a la gestión académica, inscripciones, evaluaciones y verificación
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-semibold text-xs self-start sm:self-auto">
-            100% operativo
+          <span
+            className={`px-3 py-1 rounded-full font-semibold text-xs self-start sm:self-auto ${
+              hasActiveCohorts
+                ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
+                : 'bg-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/15'
+            }`}
+          >
+            {operationalStatusLabel}
           </span>
         </div>
 
@@ -206,8 +241,14 @@ export function ExecutiveAnalyticsDashboardClient({
               />
             </div>
             <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
-              {snapshot.academicErp.scheduledSessions} sesiones y{' '}
-              {snapshot.academicErp.weightedEvaluationItems} evaluaciones
+              {snapshot.academicErp.scheduledSessions}{' '}
+              {pluralize(snapshot.academicErp.scheduledSessions, 'sesión', 'sesiones')} y{' '}
+              {snapshot.academicErp.weightedEvaluationItems}{' '}
+              {pluralize(
+                snapshot.academicErp.weightedEvaluationItems,
+                'evaluación',
+                'evaluaciones',
+              )}
             </h3>
             <p className="text-[var(--nexus-ink)]/70">
               Control de asistencia, ponderación al 100% y cierre oficial de actas.

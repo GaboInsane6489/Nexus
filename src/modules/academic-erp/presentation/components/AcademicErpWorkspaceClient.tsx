@@ -52,6 +52,7 @@ const COHORT_STATUS_LABELS: Record<string, string> = {
   closed: 'Acta cerrada',
   draft: 'Borrador',
   scheduled: 'Programada',
+  upcoming: 'Próxima',
 };
 
 const RISK_LEVEL_LABELS: Record<RiskLevel, string> = {
@@ -688,15 +689,17 @@ export function AcademicErpWorkspaceClient({
                   Nueva evaluación
                 </button>
               )}
-              <div className="text-right">
-                <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
-                  Nota final ponderada
-                </span>
-                <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono whitespace-nowrap">
-                  {gradeCalc.finalGrade.toFixed(2)}{' '}
-                  <span className="text-xs text-[var(--nexus-ink)]/70">/ 100</span>
-                </span>
-              </div>
+              {activeBundle.enrollments.length > 0 && (
+                <div className="text-right">
+                  <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
+                    Nota final ponderada
+                  </span>
+                  <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono whitespace-nowrap">
+                    {gradeCalc.finalGrade.toFixed(2)}{' '}
+                    <span className="text-xs text-[var(--nexus-ink)]/70">/ 100</span>
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -863,7 +866,7 @@ export function AcademicErpWorkspaceClient({
                   <span>Control de asistencia</span>
                 </h3>
                 <p className="text-xs text-[var(--nexus-ink)]/70">
-                  P = Presente · J = Justificado · T = Tardanza · A = Ausente
+                  P = Presente · J = Justificada · T = Tarde · A = Ausente
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -877,12 +880,14 @@ export function AcademicErpWorkspaceClient({
                     Nueva clase
                   </button>
                 )}
-                <div className="text-right">
-                  <span className="text-[11px] text-[var(--nexus-ink)]/70 block">Asistencia</span>
-                  <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
-                    {attendanceCalc.currentAttendancePct.toFixed(0)}%
-                  </span>
-                </div>
+                {activeBundle.enrollments.length > 0 && (
+                  <div className="text-right">
+                    <span className="text-[11px] text-[var(--nexus-ink)]/70 block">Asistencia</span>
+                    <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
+                      {attendanceCalc.currentAttendancePct.toFixed(0)}%
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -976,15 +981,17 @@ export function AcademicErpWorkspaceClient({
                       <div className="flex items-center gap-1 shrink-0">
                         {(
                           [
-                            { key: 'present', label: 'P' },
-                            { key: 'late', label: 'T' },
-                            { key: 'absent', label: 'A' },
-                            { key: 'excused', label: 'J' },
+                            { key: 'present', label: 'P', title: 'Presente' },
+                            { key: 'excused', label: 'J', title: 'Justificada' },
+                            { key: 'late', label: 'T', title: 'Tarde' },
+                            { key: 'absent', label: 'A', title: 'Ausente' },
                           ] as const
                         ).map((btn) => (
                           <button
                             key={btn.key}
                             type="button"
+                            title={btn.title}
+                            aria-label={btn.title}
                             disabled={
                               !canManageAcademic ||
                               !activeEnrollmentId ||
@@ -1009,41 +1016,48 @@ export function AcademicErpWorkspaceClient({
             )}
           </div>
 
-          <div className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--nexus-ink)]/70">Estado de asistencia:</span>
-              <span
-                className={`font-semibold ${
-                  attendanceCalc.riskLevel === 'normal'
-                    ? 'text-emerald-600'
-                    : attendanceCalc.riskLevel === 'warning'
-                    ? 'text-amber-600'
-                    : 'text-red-600'
-                }`}
-              >
-                {RISK_LEVEL_LABELS[attendanceCalc.riskLevel] ?? 'Asistencia crítica'}
-              </span>
+          {activeBundle.enrollments.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)]/70 flex items-center gap-2.5">
+              <Users className="w-4 h-4 text-[var(--nexus-ink)]/60 shrink-0" />
+              <span>Sin estudiantes inscritos aún</span>
             </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--nexus-ink)]/70">Estado de asistencia:</span>
+                <span
+                  className={`font-semibold ${
+                    attendanceCalc.riskLevel === 'normal'
+                      ? 'text-emerald-600'
+                      : attendanceCalc.riskLevel === 'warning'
+                      ? 'text-amber-600'
+                      : 'text-red-600'
+                  }`}
+                >
+                  {RISK_LEVEL_LABELS[attendanceCalc.riskLevel] ?? 'Asistencia crítica'}
+                </span>
+              </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-[var(--nexus-ink)]/10">
-              <span className="text-[var(--nexus-ink)] font-semibold">
-                Resultado final (nota y asistencia):
-              </span>
-              {finalVerdict === 'completed' ? (
-                <span className="inline-flex items-center gap-1 font-bold text-emerald-600">
-                  <ShieldCheck className="w-4 h-4" />
-                  Aprobado
+              <div className="flex items-center justify-between pt-2 border-t border-[var(--nexus-ink)]/10">
+                <span className="text-[var(--nexus-ink)] font-semibold">
+                  Resultado final (nota y asistencia):
                 </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 font-bold text-red-600">
-                  <AlertTriangle className="w-4 h-4" />
-                  {finalVerdict === 'failed_attendance'
-                    ? 'Reprobado por inasistencia'
-                    : 'Reprobado por calificación'}
-                </span>
-              )}
+                {finalVerdict === 'completed' ? (
+                  <span className="inline-flex items-center gap-1 font-bold text-emerald-600">
+                    <ShieldCheck className="w-4 h-4" />
+                    Aprobado
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 font-bold text-red-600">
+                    <AlertTriangle className="w-4 h-4" />
+                    {finalVerdict === 'failed_attendance'
+                      ? 'Reprobado por inasistencia'
+                      : 'Reprobado por calificación'}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

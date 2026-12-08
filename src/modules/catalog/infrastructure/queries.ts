@@ -59,7 +59,7 @@ export async function getCurriculumDagSnapshot(): Promise<{
 }> {
   const supabase = await createSupabaseServerClient();
 
-  const [termsRes, pathsRes, coursesRes, edgesRes, modulesRes, lessonsRes] = await Promise.all([
+  const [termsRes, pathsRes, coursesRes, edgesRes] = await Promise.all([
     supabase
       .from('academic_terms')
       .select('id, code, name, start_date, end_date, status')
@@ -85,20 +85,37 @@ export async function getCurriculumDagSnapshot(): Promise<{
       .from('course_prerequisites')
       .select('id, course_id, required_course_id, min_grade_required')
       .limit(100),
-    supabase
-      .from('course_modules')
-      .select('id, course_id, title, sort_order')
-      .order('sort_order', { ascending: true })
-      .limit(100),
-    supabase
-      .from('lessons')
-      .select('id, module_id, title, content_type, duration_minutes, is_free_preview, sort_order')
-      .order('sort_order', { ascending: true })
-      .limit(250),
   ]);
 
+  const courseRows = coursesRes.data ?? [];
+  const courseIds = courseRows.map((c) => c.id);
+
+  const moduleRows =
+    courseIds.length > 0
+      ? (
+          await supabase
+            .from('course_modules')
+            .select('id, course_id, title, sort_order')
+            .in('course_id', courseIds)
+            .order('sort_order', { ascending: true })
+        ).data ?? []
+      : [];
+
+  const moduleIds = moduleRows.map((m) => m.id);
+
+  const lessonRows =
+    moduleIds.length > 0
+      ? (
+          await supabase
+            .from('lessons')
+            .select('id, module_id, title, content_type, duration_minutes, is_free_preview, sort_order')
+            .in('module_id', moduleIds)
+            .order('sort_order', { ascending: true })
+        ).data ?? []
+      : [];
+
   const lessonsByModule = new Map<string, CourseModuleEntity['lessons']>();
-  for (const l of lessonsRes.data ?? []) {
+  for (const l of lessonRows) {
     const arr = lessonsByModule.get(l.module_id) ?? [];
     arr.push({
       id: l.id,
@@ -113,7 +130,7 @@ export async function getCurriculumDagSnapshot(): Promise<{
   }
 
   const modulesByCourse = new Map<string, CourseModuleEntity[]>();
-  for (const m of modulesRes.data ?? []) {
+  for (const m of moduleRows) {
     const arr = modulesByCourse.get(m.course_id) ?? [];
     arr.push({
       id: m.id,
@@ -173,15 +190,53 @@ export async function getCurriculumDagSnapshot(): Promise<{
   return { terms, paths, courses, edges };
 }
 
+interface CohortCourseRelation {
+  course_id: string;
+}
+
+interface CompletedEnrollmentRelationalRow {
+  cohort_id: string;
+  cohorts: CohortCourseRelation | CohortCourseRelation[] | null;
+}
+
 export async function listUserCompletedCourseIds(studentId: string): Promise<string[]> {
+  if (!studentId || !studentId.trim()) {
+    return [];
+  }
+
   const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('enrollments')
+    .select('cohort_id, cohorts(course_id)')
+    .eq('student_id', studentId)
+    .eq('status', 'completed');
+
+  if (!error && data) {
+    const uniqueCourseIds = new Set<string>();
+    const rows = data as unknown as CompletedEnrollmentRelationalRow[];
+
+    for (const row of rows) {
+      if (Array.isArray(row.cohorts)) {
+        for (const cohort of row.cohorts) {
+          if (cohort?.course_id) {
+            uniqueCourseIds.add(cohort.course_id);
+          }
+        }
+      } else if (row.cohorts?.course_id) {
+        uniqueCourseIds.add(row.cohorts.course_id);
+      }
+    }
+
+    return Array.from(uniqueCourseIds);
+  }
+
   const { data: enrollments } = await supabase
     .from('enrollments')
     .select('cohort_id')
     .eq('student_id', studentId)
     .eq('status', 'completed');
 
-  const cohortIds = (enrollments ?? []).map((row) => row.cohort_id);
+  const cohortIds = (enrollments ?? []).map((row) => String(row.cohort_id));
   if (cohortIds.length === 0) {
     return [];
   }
@@ -193,7 +248,7 @@ export async function listUserCompletedCourseIds(studentId: string): Promise<str
 
   const uniqueCourseIds = new Set<string>();
   for (const cohort of cohorts ?? []) {
-    uniqueCourseIds.add(cohort.course_id);
+    uniqueCourseIds.add(String(cohort.course_id));
   }
 
   return Array.from(uniqueCourseIds);

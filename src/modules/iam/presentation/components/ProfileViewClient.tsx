@@ -14,11 +14,19 @@ import {
   Award,
 } from 'lucide-react';
 import {
+  type AppRole,
   type UserProfile,
   type UserCertificateSummary,
   getInitials,
   updateProfileAction,
 } from '@/modules/iam';
+
+const ROLE_LABELS: Record<AppRole, string> = {
+  super_admin: 'Administrador',
+  coordinator: 'Coordinación',
+  instructor: 'Docente',
+  student: 'Estudiante',
+};
 
 interface ProfileViewClientProps {
   initialProfile: UserProfile;
@@ -96,20 +104,36 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
     <div className="space-y-6 animate-reveal">
       {/* Banner de Portada Editorial Cristal & Platino */}
       <div className="relative">
-        <div className="h-36 sm:h-44 rounded-3xl bg-gradient-to-r from-white via-[#EEF2F7] to-[#E2E8F0] border border-slate-900/[0.08] overflow-hidden relative flex items-center justify-end px-6 sm:px-10 shadow-sm">
-          <div className="w-24 h-10 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 rotate-[-12deg] opacity-90 shadow-[0_12px_30px_rgba(217,119,6,0.3)] mr-6 animate-float-slow" />
-          <div className="w-12 h-12 rounded-2xl border-2 border-slate-900/20 rotate-12 mr-6 animate-float-reverse" />
-          <div className="grid grid-cols-2 gap-1.5 rotate-6">
-            <div className="w-5 h-5 rounded-md bg-[#090B0F]" />
-            <div className="w-5 h-5 rounded-md bg-slate-300" />
-            <div className="w-5 h-5 rounded-md bg-slate-300" />
-            <div className="w-5 h-5 rounded-md bg-[#090B0F]" />
+        <div className="h-36 sm:h-44 rounded-3xl bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 overflow-hidden relative flex items-center justify-end px-6 sm:px-10 shadow-sm">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -left-12 w-72 h-72 rounded-full opacity-20 blur-3xl"
+            style={{
+              background:
+                'radial-gradient(circle, var(--nexus-accent) 0%, transparent 70%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 right-10 w-64 h-64 rounded-full opacity-15 blur-3xl"
+            style={{
+              background:
+                'radial-gradient(circle, var(--nexus-accent) 0%, transparent 70%)',
+            }}
+          />
+          <div className="w-24 h-10 rounded-2xl bg-[var(--nexus-accent)] rotate-[-12deg] opacity-85 shadow-[0_12px_30px_rgba(217,119,6,0.25)] mr-6 animate-float-slow relative z-10" />
+          <div className="w-12 h-12 rounded-2xl border-2 border-[var(--nexus-ink)]/20 rotate-12 mr-6 animate-float-reverse relative z-10" />
+          <div className="grid grid-cols-2 gap-1.5 rotate-6 relative z-10">
+            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]" />
+            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]/20" />
+            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]/20" />
+            <div className="w-5 h-5 rounded-md bg-[var(--nexus-ink)]" />
           </div>
         </div>
 
         <div className="px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-end justify-between -mt-12 relative z-10 gap-4">
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white p-1.5 shadow-[0_15px_35px_rgba(15,23,42,0.16)] border border-slate-900/10">
-            <div className="w-full h-full rounded-full bg-[#090B0F] flex items-center justify-center text-xl sm:text-2xl font-black text-white">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[var(--nexus-surface)] p-1.5 shadow-[0_15px_35px_rgba(15,23,42,0.16)] border border-[var(--nexus-ink)]/15">
+            <div className="w-full h-full rounded-full bg-[var(--nexus-ink)] flex items-center justify-center text-xl sm:text-2xl font-black text-[var(--nexus-surface)]">
               {getInitials(profile.fullName)}
             </div>
           </div>
@@ -157,7 +181,8 @@ export function ProfileViewClient({ initialProfile, certificates }: ProfileViewC
           )}
         </div>
         <p className="text-xs text-[var(--nexus-ink)]/70">
-          Estudiante desde {new Date(profile.createdAt).getFullYear()} ·{' '}
+          {ROLE_LABELS[profile.role] ?? 'Estudiante'} desde{' '}
+          {new Date(profile.createdAt).getFullYear()} ·{' '}
           <span className="text-[var(--nexus-ink)] font-mono font-semibold">@{profile.username}</span> · Zona horaria:{' '}
           {profile.timezone}
         </p>

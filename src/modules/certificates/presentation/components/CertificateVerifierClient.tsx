@@ -438,7 +438,7 @@ export function CertificateVerifierClient({
                       <Icon className="w-4 h-4" strokeWidth={1.75} />
                     </div>
                     <div className="min-w-0">
-                      <span className="font-bold text-xs block truncate">
+                      <span className="font-bold text-xs leading-snug block line-clamp-2">
                         {cleanName}
                       </span>
                       <span className="text-[10px] font-mono text-[var(--nexus-ink)]/75 font-semibold block">

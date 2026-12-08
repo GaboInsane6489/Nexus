@@ -351,10 +351,19 @@ async function buildOrderItemsMap(
   return result;
 }
 
+export interface OrdersPaginationOptions {
+  limit?: number;
+  offset?: number;
+}
+
 export async function listStudentOrders(
-  studentId: string
+  studentId: string,
+  options?: OrdersPaginationOptions
 ): Promise<StudentOrderSummary[]> {
   if (!studentId || !studentId.trim()) return [];
+
+  const limit = Math.max(1, Math.floor(options?.limit ?? 50));
+  const offset = Math.max(0, Math.floor(options?.offset ?? 0));
 
   const supabase = await createSupabaseServerClient();
   const { data: ordersData } = await supabase
@@ -364,9 +373,11 @@ export async function listStudentOrders(
     )
     .eq('student_id', studentId)
     .order('created_at', { ascending: false })
-    .limit(50);
+    .range(offset, offset + limit - 1);
 
   const orders = ordersData ?? [];
+  if (orders.length === 0) return [];
+
   const itemsByOrder = await buildOrderItemsMap(orders.map((o) => o.id));
 
   return orders.map((row) => ({
@@ -385,9 +396,12 @@ export async function listStudentOrders(
   }));
 }
 
-export async function listPendingTreasuryOrders(): Promise<
-  PendingTreasuryOrderSummary[]
-> {
+export async function listPendingTreasuryOrders(
+  options?: OrdersPaginationOptions
+): Promise<PendingTreasuryOrderSummary[]> {
+  const limit = Math.max(1, Math.floor(options?.limit ?? 50));
+  const offset = Math.max(0, Math.floor(options?.offset ?? 0));
+
   const supabase = await createSupabaseServerClient();
   const { data: ordersData } = await supabase
     .from('orders')
@@ -396,7 +410,7 @@ export async function listPendingTreasuryOrders(): Promise<
     )
     .in('payment_status', ['pending', 'under_review'])
     .order('created_at', { ascending: true })
-    .limit(50);
+    .range(offset, offset + limit - 1);
 
   const orders = ordersData ?? [];
   if (orders.length === 0) return [];

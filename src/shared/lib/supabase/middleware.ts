@@ -55,12 +55,18 @@ export async function updateSessionAndEnforceRBAC(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isPublicRoute =
     pathname === '/api/health' ||
+    pathname.startsWith('/api/v1/certificates/verify/') ||
+    pathname === '/api/v1/catalog/offerings' ||
+    pathname === '/api/v1/webhooks/payments' ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/register') ||
     pathname === '/verify' ||
     pathname.startsWith('/verify/');
 
   if (!user && !isPublicRoute) {
+    if (pathname === '/api/v1' || pathname.startsWith('/api/v1/')) {
+      return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });
+    }
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     return NextResponse.redirect(loginUrl);

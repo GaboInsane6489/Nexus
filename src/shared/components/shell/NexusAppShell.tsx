@@ -264,7 +264,7 @@ export function NexusAppShell({
             isRail ? 'w-16' : 'w-68'
           }`}
         >
-          <div className="p-3.5 space-y-5 overflow-y-auto">
+          <div className="p-3.5 space-y-5 overflow-y-auto min-h-0 flex-1">
             {/* Cabecera de Marca + Botón Colapsar */}
             <div className="flex items-center justify-between px-1 gap-2">
               <Link href="/" className="flex items-center gap-2.5 overflow-hidden min-w-0 group">
@@ -642,7 +642,7 @@ export function NexusAppShell({
         </header>
 
         {/* ÁREA DE CONTENIDO CON SCROLL */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-20 md:pb-8 max-w-6xl w-full mx-auto">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
           {children}
         </main>
 
