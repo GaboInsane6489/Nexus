@@ -614,14 +614,14 @@ export function NexusAppShell({
           {/* Píldora Omnibox Search */}
           <button
             onClick={() => setIsCmdOpen(true)}
-            className="relative flex-1 max-w-md bg-[var(--nexus-bg)]/75 hover:bg-[var(--nexus-surface)] text-left text-xs text-[var(--nexus-ink)]/65 pl-9 pr-14 py-2.5 rounded-full border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 shadow-xs transition flex items-center cursor-pointer"
+            className="relative flex-1 min-w-0 max-w-md bg-[var(--nexus-bg)]/75 hover:bg-[var(--nexus-surface)] text-left text-xs text-[var(--nexus-ink)]/65 pl-9 pr-3 sm:pr-14 py-2.5 rounded-full border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 shadow-xs transition flex items-center cursor-pointer"
           >
             <Search
-              className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2 shrink-0"
               strokeWidth={1.75}
             />
             <span className="truncate">Buscar planillas, secciones o alumnos...</span>
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--nexus-ink)]/65 px-1.5 py-0.5 rounded-full bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10">
+            <span className="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--nexus-ink)]/65 px-1.5 py-0.5 rounded-full bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10">
               ⌘K
             </span>
           </button>
@@ -712,7 +712,7 @@ export function NexusAppShell({
         </header>
 
         {/* ÁREA DE CONTENIDO CON SCROLL */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-28 scroll-pb-28 md:pb-8 md:scroll-pb-8 max-w-6xl w-full mx-auto">
           {children}
         </main>
 

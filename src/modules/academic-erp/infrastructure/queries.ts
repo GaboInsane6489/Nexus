@@ -76,7 +76,7 @@ interface RawCellFeedbackRow {
 }
 
 interface RawInstitutionSettingsRow {
-  grading_scale?: string | null;
+  grading_scale?: number | string | null;
   min_passing_grade?: number | null;
 }
 
@@ -205,7 +205,9 @@ export async function listCohortErpBundles(
           }),
       supabase
         .from('grid_cell_feedback')
-        .select('*')
+        .select(
+          'id, cohort_id, enrollment_id, row_key, col_key, author_id, body, visibility, is_resolved, created_at'
+        )
         .in('cohort_id', cohortIds)
         .order('created_at', { ascending: true }),
       supabase
@@ -245,7 +247,11 @@ export async function listCohortErpBundles(
     settingsRes.error || !settingsRes.data
       ? null
       : (settingsRes.data as unknown as RawInstitutionSettingsRow);
-  const gradingScale = settingsRow?.grading_scale?.trim() || 've_20';
+  const rawScale = settingsRow?.grading_scale;
+  const gradingScale =
+    rawScale !== null && rawScale !== undefined && String(rawScale).trim().length > 0
+      ? String(rawScale).trim()
+      : '20';
   const institutionMinPassingGrade =
     settingsRow?.min_passing_grade !== null &&
     settingsRow?.min_passing_grade !== undefined &&

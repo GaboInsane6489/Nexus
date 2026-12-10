@@ -225,6 +225,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      bcv_exchange_rates: {
+        Row: {
+          created_at: string;
+          id: string;
+          rate_date: string;
+          recorded_by: string | null;
+          source: string;
+          updated_at: string;
+          usd_to_bs: number;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          rate_date?: string;
+          recorded_by?: string | null;
+          source?: string;
+          updated_at?: string;
+          usd_to_bs: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          rate_date?: string;
+          recorded_by?: string | null;
+          source?: string;
+          updated_at?: string;
+          usd_to_bs?: number;
+        };
+        Relationships: [];
+      };
       certificates: {
         Row: {
           academic_credits_snapshot: number;
@@ -1389,6 +1419,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      tuition_invoices: {
+        Row: {
+          academic_term_id: string;
+          amount_bs: number | null;
+          amount_usd: number;
+          bcv_rate_applied: number | null;
+          billing_month: string;
+          concept: string;
+          created_at: string;
+          due_date: string;
+          guardian_id: string | null;
+          id: string;
+          invoice_number: string;
+          notes: string | null;
+          paid_at: string | null;
+          payment_method: Database['public']['Enums']['payment_method'] | null;
+          payment_reference: string | null;
+          receipt_file_url: string | null;
+          reviewed_by: string | null;
+          section_id: string | null;
+          status: Database['public']['Enums']['order_status'];
+          student_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          academic_term_id: string;
+          amount_bs?: number | null;
+          amount_usd: number;
+          bcv_rate_applied?: number | null;
+          billing_month: string;
+          concept: string;
+          created_at?: string;
+          due_date: string;
+          guardian_id?: string | null;
+          id?: string;
+          invoice_number: string;
+          notes?: string | null;
+          paid_at?: string | null;
+          payment_method?: Database['public']['Enums']['payment_method'] | null;
+          payment_reference?: string | null;
+          receipt_file_url?: string | null;
+          reviewed_by?: string | null;
+          section_id?: string | null;
+          status?: Database['public']['Enums']['order_status'];
+          student_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          academic_term_id?: string;
+          amount_bs?: number | null;
+          amount_usd?: number;
+          bcv_rate_applied?: number | null;
+          billing_month?: string;
+          concept?: string;
+          created_at?: string;
+          due_date?: string;
+          guardian_id?: string | null;
+          id?: string;
+          invoice_number?: string;
+          notes?: string | null;
+          paid_at?: string | null;
+          payment_method?: Database['public']['Enums']['payment_method'] | null;
+          payment_reference?: string | null;
+          receipt_file_url?: string | null;
+          reviewed_by?: string | null;
+          section_id?: string | null;
+          status?: Database['public']['Enums']['order_status'];
+          student_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       user_roles: {
         Row: {
           assigned_by: string | null;
@@ -1561,6 +1663,10 @@ export type Database = {
         Args: { p_order_id: string };
         Returns: Json;
       };
+      rpc_approve_tuition_invoice: {
+        Args: { p_invoice_id: string };
+        Returns: Json;
+      };
       rpc_assign_user_role: {
         Args: {
           new_role: Database['public']['Enums']['app_role'];
@@ -1594,6 +1700,15 @@ export type Database = {
       };
       rpc_issue_certificate_on_completion: {
         Args: { p_enrollment_id: string };
+        Returns: Json;
+      };
+      rpc_report_tuition_payment: {
+        Args: {
+          p_invoice_id: string;
+          p_payment_method: string;
+          p_receipt_url?: string;
+          p_reference: string;
+        };
         Returns: Json;
       };
       rpc_resolve_shared_link: {
@@ -1667,3 +1782,5 @@ export type DatabaseStudentGuardianRow = Database['public']['Tables']['student_g
 export type DatabaseDataGridRow = Database['public']['Tables']['data_grids']['Row'];
 export type DatabaseGridCellFeedbackRow = Database['public']['Tables']['grid_cell_feedback']['Row'];
 export type DatabaseSharedLinkRow = Database['public']['Tables']['shared_links']['Row'];
+export type DatabaseBcvExchangeRateRow = Database['public']['Tables']['bcv_exchange_rates']['Row'];
+export type DatabaseTuitionInvoiceRow = Database['public']['Tables']['tuition_invoices']['Row'];

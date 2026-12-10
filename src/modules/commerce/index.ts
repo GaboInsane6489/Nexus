@@ -10,10 +10,17 @@ export type {
   CouponEntity,
   OrderPricingBreakdown,
   CohortEligibilityResult,
+  BcvExchangeRateEntity,
+  TuitionConcept,
+  TuitionInvoiceEntity,
+  FamilySolvencySummary,
 } from './domain/entities';
 export {
+  TUITION_CONCEPT_LABELS,
   calculateOrderPricing,
   calculateCohortOccupancyPct,
+  calculateBsFromUsd,
+  computeFamilySolvencySummary,
 } from './domain/rules';
 export type {
   ValidateCouponInput,
@@ -22,6 +29,10 @@ export type {
   ApproveOrderInput,
   CreateCohortInput,
   CreateCouponInput,
+  RecordBcvRateInput,
+  CreateTuitionInvoiceInput,
+  ReportTuitionPaymentInput,
+  ApproveTuitionInvoiceInput,
 } from './application/schemas';
 export {
   listActiveCoupons,
@@ -31,14 +42,25 @@ export {
   listStudentOrders,
   listPendingTreasuryOrders,
   listCatalogSelectOptions,
+  getLatestBcvRate,
+  listTuitionInvoicesForActor,
+  listGuardianLinkedStudents,
+  listActiveTermsAndStudentsForBilling,
   type OrderLineSummary,
   type StudentOrderSummary,
   type PendingTreasuryOrderSummary,
   type CatalogSelectOptions,
+  type GuardianLinkedStudent,
+  type BillingStudentOption,
+  type BillingSectionOption,
+  type BillingTermOption,
+  type BillingSelectOptions,
 } from './infrastructure/queries';
 export type {
   ConfirmOrderRpcResult,
   ApproveOrderRpcResult,
+  ReportTuitionPaymentRpcResult,
+  ApproveTuitionInvoiceRpcResult,
 } from './infrastructure/mutations';
 export {
   validateCouponCodeAction,
@@ -47,5 +69,9 @@ export {
   approvePendingOrderAction,
   createCohortAction,
   createCouponAction,
+  upsertBcvRateAction,
+  createTuitionInvoiceAction,
+  reportTuitionPaymentAction,
+  approveTuitionInvoiceAction,
 } from './presentation/actions';
 export { CommerceCheckoutExplorerClient } from './presentation/components/CommerceCheckoutExplorerClient';

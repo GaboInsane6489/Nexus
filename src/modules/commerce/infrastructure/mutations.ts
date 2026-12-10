@@ -1,9 +1,13 @@
 'use server';
 
 import { createSupabaseServerClient } from '@/shared/lib/supabase/server';
+import type { BcvExchangeRateEntity } from '../domain/entities';
 import type {
   CreateCohortOutput,
   CreateCouponOutput,
+  CreateTuitionInvoiceOutput,
+  RecordBcvRateOutput,
+  ReportTuitionPaymentOutput,
   SubmitOrderInput,
 } from '../application/schemas';
 
@@ -159,4 +163,204 @@ export async function insertCouponRecord(
   }
 
   return { id: data.id };
+}
+
+export interface ReportTuitionPaymentRpcResult {
+  invoiceId: string;
+  invoiceNumber: string;
+  status: string;
+  paymentMethod: string;
+  paymentReference: string;
+  bcvRateApplied: number;
+  amountUsd: number;
+  amountBs: number;
+}
+
+export interface ApproveTuitionInvoiceRpcResult {
+  invoiceId: string;
+  invoiceNumber: string;
+  status: string;
+  paidAt: string | null;
+  bcvRateApplied: number | null;
+  amountUsd: number;
+  amountBs: number | null;
+}
+
+function getCaracasDateIso(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Caracas',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function buildInvoiceNumber(): string {
+  const datePart = getCaracasDateIso().replace(/-/g, '');
+  const randomPart = crypto
+    .randomUUID()
+    .replace(/-/g, '')
+    .slice(0, 6)
+    .toUpperCase();
+  return `FAC-${datePart}-${randomPart}`;
+}
+
+export async function upsertBcvRateRecord(
+  input: RecordBcvRateOutput,
+  actorId: string
+): Promise<BcvExchangeRateEntity> {
+  const supabase = await createSupabaseServerClient();
+  const rateDate = getCaracasDateIso();
+
+  const { data, error } = await supabase
+    .from('bcv_exchange_rates')
+    .upsert(
+      {
+        rate_date: rateDate,
+        usd_to_bs: Number(input.usdToBs.toFixed(4)),
+        source: input.source,
+        recorded_by: actorId,
+      },
+      { onConflict: 'rate_date' }
+    )
+    .select('id, rate_date, usd_to_bs, source')
+    .single();
+
+  if (error || !data) {
+    throw new Error(
+      error?.message ?? 'No se pudo actualizar la tasa oficial BCV del día.'
+    );
+  }
+
+  return {
+    id: data.id,
+    rateDate: data.rate_date,
+    usdToBs: Number(data.usd_to_bs),
+    source: data.source,
+  };
+}
+
+export async function insertTuitionInvoiceRecord(
+  input: CreateTuitionInvoiceOutput
+): Promise<{ id: string; invoiceNumber: string }> {
+  const supabase = await createSupabaseServerClient();
+
+  let resolvedGuardianId = input.guardianId ?? null;
+  if (!resolvedGuardianId) {
+    const { data: guardianLink } = await supabase
+      .from('student_guardians')
+      .select('guardian_id, is_primary, is_financial_responsible')
+      .eq('student_id', input.studentId)
+      .order('is_primary', { ascending: false })
+      .order('is_financial_responsible', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (guardianLink?.guardian_id) {
+      resolvedGuardianId = guardianLink.guardian_id;
+    }
+  }
+
+  const invoiceNumber = buildInvoiceNumber();
+
+  const { data, error } = await supabase
+    .from('tuition_invoices')
+    .insert({
+      invoice_number: invoiceNumber,
+      academic_term_id: input.academicTermId,
+      section_id: input.sectionId ?? null,
+      student_id: input.studentId,
+      guardian_id: resolvedGuardianId,
+      concept: input.concept,
+      billing_month: input.billingMonth,
+      amount_usd: Number(input.amountUsd.toFixed(2)),
+      due_date: input.dueDate,
+      status: 'pending',
+      notes: input.notes ?? null,
+    })
+    .select('id, invoice_number')
+    .single();
+
+  if (error || !data) {
+    throw new Error(
+      error?.message ?? 'No se pudo emitir el recibo de mensualidad.'
+    );
+  }
+
+  return {
+    id: data.id,
+    invoiceNumber: data.invoice_number,
+  };
+}
+
+export async function executeReportTuitionPaymentRpc(
+  input: ReportTuitionPaymentOutput
+): Promise<ReportTuitionPaymentRpcResult> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('rpc_report_tuition_payment', {
+    p_invoice_id: input.invoiceId,
+    p_payment_method: input.paymentMethod,
+    p_reference: input.reference,
+    ...(input.receiptUrl ? { p_receipt_url: input.receiptUrl } : {}),
+  });
+
+  if (error) {
+    if (isMissingRpcError(error.code, error.message)) {
+      throw new Error(
+        'La operación de reporte de pago aún no está disponible en la base de datos.'
+      );
+    }
+    throw new Error(error.message);
+  }
+
+  const payload = (data ?? {}) as Record<string, unknown>;
+  return {
+    invoiceId: String(payload.invoice_id ?? input.invoiceId),
+    invoiceNumber: String(payload.invoice_number ?? ''),
+    status: String(payload.status ?? 'under_review'),
+    paymentMethod: String(payload.payment_method ?? input.paymentMethod),
+    paymentReference: String(payload.payment_reference ?? input.reference),
+    bcvRateApplied: Number(payload.bcv_rate_applied ?? 0),
+    amountUsd: Number(payload.amount_usd ?? 0),
+    amountBs: Number(payload.amount_bs ?? 0),
+  };
+}
+
+export async function executeApproveTuitionInvoiceRpc(
+  invoiceId: string
+): Promise<ApproveTuitionInvoiceRpcResult> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc('rpc_approve_tuition_invoice', {
+    p_invoice_id: invoiceId,
+  });
+
+  if (error) {
+    if (isMissingRpcError(error.code, error.message)) {
+      throw new Error(
+        'La operación de aprobación de solvencia aún no está disponible en la base de datos.'
+      );
+    }
+    throw new Error(error.message);
+  }
+
+  const payload = (data ?? {}) as Record<string, unknown>;
+  return {
+    invoiceId: String(payload.invoice_id ?? invoiceId),
+    invoiceNumber: String(payload.invoice_number ?? ''),
+    status: String(payload.status ?? 'paid'),
+    paidAt: typeof payload.paid_at === 'string' ? payload.paid_at : null,
+    bcvRateApplied:
+      typeof payload.bcv_rate_applied === 'number'
+        ? payload.bcv_rate_applied
+        : payload.bcv_rate_applied != null
+          ? Number(payload.bcv_rate_applied)
+          : null,
+    amountUsd: Number(payload.amount_usd ?? 0),
+    amountBs:
+      typeof payload.amount_bs === 'number'
+        ? payload.amount_bs
+        : payload.amount_bs != null
+          ? Number(payload.amount_bs)
+          : null,
+  };
 }

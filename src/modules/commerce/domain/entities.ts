@@ -72,3 +72,54 @@ export interface CohortEligibilityResult {
     minGrade: number;
   }>;
 }
+
+export interface BcvExchangeRateEntity {
+  id: string;
+  rateDate: string;
+  usdToBs: number;
+  source: string;
+}
+
+export type TuitionConcept =
+  | 'inscripcion'
+  | 'mensualidad'
+  | 'seguro_escolar'
+  | 'papeleria'
+  | 'constancia';
+
+export interface TuitionInvoiceEntity {
+  id: string;
+  invoiceNumber: string;
+  academicTermId: string;
+  sectionId: string | null;
+  studentId: string;
+  studentName: string;
+  studentDocumentId?: string | null;
+  guardianId: string | null;
+  concept: TuitionConcept;
+  billingMonth: string;
+  amountUsd: number;
+  bcvRateApplied: number | null;
+  amountBs: number | null;
+  dueDate: string;
+  paymentMethod: PaymentMethod | null;
+  paymentReference: string | null;
+  receiptFileUrl: string | null;
+  status: OrderStatus;
+  paidAt: string | null;
+  createdAt: string;
+  notes?: string | null;
+}
+
+export interface FamilySolvencySummary {
+  totalInvoices: number;
+  paidCount: number;
+  underReviewCount: number;
+  pendingCount: number;
+  failedCount: number;
+  refundedCount: number;
+  totalUsdPaid: number;
+  totalUsdUnderReview: number;
+  totalUsdPending: number;
+  isSolvent: boolean;
+}

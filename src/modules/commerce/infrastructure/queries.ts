@@ -1,12 +1,16 @@
 'use server';
 
 import { createSupabaseServerClient } from '@/shared/lib/supabase/server';
+import type { AppRole } from '@/shared/types/database.types';
 import type {
+  BcvExchangeRateEntity,
   CohortEligibilityResult,
   CohortOfferingEntity,
   CouponEntity,
   OrderStatus,
   PaymentMethod,
+  TuitionConcept,
+  TuitionInvoiceEntity,
 } from '../domain/entities';
 
 export interface OrderLineSummary {
@@ -511,4 +515,324 @@ export async function listCatalogSelectOptions(): Promise<CatalogSelectOptions> 
     })),
     instructors,
   };
+}
+
+export interface GuardianLinkedStudent {
+  studentId: string;
+  fullName: string;
+  documentId: string | null;
+  email: string;
+  relationship: string;
+  isFinancialResponsible: boolean;
+  isPrimary: boolean;
+}
+
+export interface BillingStudentOption {
+  id: string;
+  fullName: string;
+  documentId: string | null;
+  email: string;
+  primaryGuardianId: string | null;
+  primaryGuardianName: string | null;
+}
+
+export interface BillingSectionOption {
+  id: string;
+  code: string;
+  name: string;
+  academicTermId: string;
+}
+
+export interface BillingTermOption {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+}
+
+export interface BillingSelectOptions {
+  terms: BillingTermOption[];
+  sections: BillingSectionOption[];
+  students: BillingStudentOption[];
+}
+
+function isMissingTableError(code?: string, message?: string): boolean {
+  if (code === 'PGRST205' || code === '42P01') return true;
+  if (!message) return false;
+  return (
+    message.includes('Could not find the table') ||
+    message.includes('does not exist')
+  );
+}
+
+const VALID_TUITION_CONCEPTS = new Set<TuitionConcept>([
+  'inscripcion',
+  'mensualidad',
+  'seguro_escolar',
+  'papeleria',
+  'constancia',
+]);
+
+function normalizeTuitionConcept(raw: string): TuitionConcept {
+  if (VALID_TUITION_CONCEPTS.has(raw as TuitionConcept)) {
+    return raw as TuitionConcept;
+  }
+  return 'mensualidad';
+}
+
+export async function getLatestBcvRate(): Promise<BcvExchangeRateEntity | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('bcv_exchange_rates')
+    .select('id, rate_date, usd_to_bs, source')
+    .order('rate_date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTableError(error.code, error.message)) {
+      return null;
+    }
+    return null;
+  }
+
+  if (!data) return null;
+
+  return {
+    id: data.id,
+    rateDate: data.rate_date,
+    usdToBs: Number(data.usd_to_bs),
+    source: data.source,
+  };
+}
+
+export async function listTuitionInvoicesForActor(
+  userId: string,
+  role: AppRole | null
+): Promise<TuitionInvoiceEntity[]> {
+  if (!userId || !userId.trim() || !role) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data: rows, error } = await supabase
+    .from('tuition_invoices')
+    .select(
+      'id, invoice_number, academic_term_id, section_id, student_id, guardian_id, concept, billing_month, amount_usd, bcv_rate_applied, amount_bs, due_date, payment_method, payment_reference, receipt_file_url, status, paid_at, notes, created_at'
+    )
+    .order('due_date', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(250);
+
+  if (error) {
+    if (isMissingTableError(error.code, error.message)) {
+      return [];
+    }
+    return [];
+  }
+
+  const invoices = rows ?? [];
+  if (invoices.length === 0) return [];
+
+  const studentIds = Array.from(new Set(invoices.map((inv) => inv.student_id)));
+  const { data: studentProfiles } = await supabase
+    .from('profiles')
+    .select('id, full_name, document_id')
+    .in('id', studentIds);
+
+  const profileMap = new Map<
+    string,
+    { fullName: string; documentId: string | null }
+  >();
+  for (const p of studentProfiles ?? []) {
+    profileMap.set(p.id, {
+      fullName: p.full_name,
+      documentId: p.document_id,
+    });
+  }
+
+  return invoices.map((row) => {
+    const student = profileMap.get(row.student_id);
+    return {
+      id: row.id,
+      invoiceNumber: row.invoice_number,
+      academicTermId: row.academic_term_id,
+      sectionId: row.section_id,
+      studentId: row.student_id,
+      studentName: student?.fullName ?? 'Estudiante',
+      studentDocumentId: student?.documentId ?? null,
+      guardianId: row.guardian_id,
+      concept: normalizeTuitionConcept(row.concept),
+      billingMonth: row.billing_month,
+      amountUsd: Number(row.amount_usd),
+      bcvRateApplied:
+        row.bcv_rate_applied !== null ? Number(row.bcv_rate_applied) : null,
+      amountBs: row.amount_bs !== null ? Number(row.amount_bs) : null,
+      dueDate: row.due_date,
+      paymentMethod: row.payment_method,
+      paymentReference: row.payment_reference,
+      receiptFileUrl: row.receipt_file_url,
+      status: row.status,
+      paidAt: row.paid_at,
+      createdAt: row.created_at,
+      notes: row.notes,
+    };
+  });
+}
+
+export async function listGuardianLinkedStudents(
+  guardianId: string
+): Promise<GuardianLinkedStudent[]> {
+  if (!guardianId || !guardianId.trim()) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data: links, error } = await supabase
+    .from('student_guardians')
+    .select(
+      'student_id, relationship, is_financial_responsible, is_primary'
+    )
+    .eq('guardian_id', guardianId)
+    .order('is_primary', { ascending: false });
+
+  if (error) {
+    if (isMissingTableError(error.code, error.message)) {
+      return [];
+    }
+    return [];
+  }
+
+  const linkRows = links ?? [];
+  if (linkRows.length === 0) return [];
+
+  const studentIds = Array.from(new Set(linkRows.map((l) => l.student_id)));
+  const { data: profilesData } = await supabase
+    .from('profiles')
+    .select('id, full_name, document_id, email')
+    .in('id', studentIds);
+
+  const profileMap = new Map<
+    string,
+    { fullName: string; documentId: string | null; email: string }
+  >();
+  for (const p of profilesData ?? []) {
+    profileMap.set(p.id, {
+      fullName: p.full_name,
+      documentId: p.document_id,
+      email: p.email,
+    });
+  }
+
+  return linkRows.map((link) => {
+    const profile = profileMap.get(link.student_id);
+    return {
+      studentId: link.student_id,
+      fullName: profile?.fullName ?? 'Estudiante',
+      documentId: profile?.documentId ?? null,
+      email: profile?.email ?? '',
+      relationship: link.relationship,
+      isFinancialResponsible: link.is_financial_responsible,
+      isPrimary: link.is_primary,
+    };
+  });
+}
+
+export async function listActiveTermsAndStudentsForBilling(): Promise<BillingSelectOptions> {
+  const supabase = await createSupabaseServerClient();
+
+  const [termsRes, sectionsRes, studentRolesRes] = await Promise.all([
+    supabase
+      .from('academic_terms')
+      .select('id, code, name, status')
+      .in('status', ['planning', 'enrollment_open', 'in_progress'])
+      .order('start_date', { ascending: true })
+      .limit(30),
+    supabase
+      .from('sections')
+      .select('id, code, name, academic_term_id')
+      .order('code', { ascending: true })
+      .limit(100),
+    supabase
+      .from('user_roles')
+      .select('user_id')
+      .eq('role', 'student')
+      .limit(300),
+  ]);
+
+  const terms: BillingTermOption[] = (termsRes.data ?? []).map((t) => ({
+    id: t.id,
+    code: t.code,
+    name: t.name,
+    status: t.status,
+  }));
+
+  const sections: BillingSectionOption[] =
+    sectionsRes.error && isMissingTableError(sectionsRes.error.code, sectionsRes.error.message)
+      ? []
+      : (sectionsRes.data ?? []).map((s) => ({
+          id: s.id,
+          code: s.code,
+          name: s.name,
+          academicTermId: s.academic_term_id,
+        }));
+
+  const studentIds = Array.from(
+    new Set((studentRolesRes.data ?? []).map((r) => r.user_id))
+  );
+
+  if (studentIds.length === 0) {
+    return { terms, sections, students: [] };
+  }
+
+  const [profilesRes, guardiansRes] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, full_name, document_id, email')
+      .in('id', studentIds)
+      .eq('is_active', true)
+      .order('full_name', { ascending: true }),
+    supabase
+      .from('student_guardians')
+      .select('student_id, guardian_id, is_primary, is_financial_responsible')
+      .in('student_id', studentIds),
+  ]);
+
+  const primaryGuardianByStudent = new Map<string, string>();
+  if (!guardiansRes.error) {
+    const sortedLinks = [...(guardiansRes.data ?? [])].sort((a, b) => {
+      if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
+      if (a.is_financial_responsible !== b.is_financial_responsible) {
+        return a.is_financial_responsible ? -1 : 1;
+      }
+      return 0;
+    });
+    for (const link of sortedLinks) {
+      if (!primaryGuardianByStudent.has(link.student_id)) {
+        primaryGuardianByStudent.set(link.student_id, link.guardian_id);
+      }
+    }
+  }
+
+  const guardianIds = Array.from(new Set(primaryGuardianByStudent.values()));
+  const guardianNameMap = new Map<string, string>();
+  if (guardianIds.length > 0) {
+    const { data: guardianProfiles } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', guardianIds);
+    for (const gp of guardianProfiles ?? []) {
+      guardianNameMap.set(gp.id, gp.full_name);
+    }
+  }
+
+  const students: BillingStudentOption[] = (profilesRes.data ?? []).map((p) => {
+    const guardianId = primaryGuardianByStudent.get(p.id) ?? null;
+    return {
+      id: p.id,
+      fullName: p.full_name,
+      documentId: p.document_id,
+      email: p.email,
+      primaryGuardianId: guardianId,
+      primaryGuardianName: guardianId ? (guardianNameMap.get(guardianId) ?? null) : null,
+    };
+  });
+
+  return { terms, sections, students };
 }

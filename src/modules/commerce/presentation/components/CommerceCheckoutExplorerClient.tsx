@@ -24,11 +24,13 @@ import {
 import type { AppRole } from '@/modules/iam';
 import { EmptyStateSvg } from '@/shared/components/visuals';
 import type {
+  BcvExchangeRateEntity,
   CohortEligibilityResult,
   CohortOfferingEntity,
   CouponEntity,
   OrderStatus,
   PaymentMethod,
+  TuitionInvoiceEntity,
 } from '../../domain/entities';
 import {
   calculateCohortOccupancyPct,
@@ -47,6 +49,13 @@ import {
   validateCouponCodeAction,
   verifyCohortEligibilityAction,
 } from '../actions';
+import {
+  BcvHeaderStrip,
+  TuitionBcvWorkspace,
+  type BillingOptionsPayload,
+} from './TuitionBcvSection';
+
+type CommerceModeTab = 'mensualidades' | 'secciones';
 
 interface CommerceCheckoutExplorerClientProps {
   cohorts: CohortOfferingEntity[];
@@ -55,6 +64,9 @@ interface CommerceCheckoutExplorerClientProps {
   studentOrders: StudentOrderSummary[];
   pendingOrders: PendingTreasuryOrderSummary[];
   selectOptions: CatalogSelectOptions;
+  latestBcvRate?: BcvExchangeRateEntity | null;
+  tuitionInvoices?: TuitionInvoiceEntity[];
+  billingOptions?: BillingOptionsPayload;
 }
 
 const ORDER_STATUS_STYLES: Record<
@@ -125,6 +137,13 @@ const ROLE_LABELS: Record<string, string> = {
   student: 'Estudiante',
 };
 
+const EMPTY_BILLING_OPTIONS: BillingOptionsPayload = {
+  terms: [],
+  sections: [],
+  students: [],
+  linkedStudents: [],
+};
+
 export function CommerceCheckoutExplorerClient({
   cohorts,
   coupons,
@@ -132,11 +151,17 @@ export function CommerceCheckoutExplorerClient({
   studentOrders,
   pendingOrders,
   selectOptions,
+  latestBcvRate = null,
+  tuitionInvoices = [],
+  billingOptions = EMPTY_BILLING_OPTIONS,
 }: CommerceCheckoutExplorerClientProps) {
   const router = useRouter();
   const activeCoupons = coupons.filter((c) => c.isActive);
   const isStaff =
     currentUserRole === 'coordinator' || currentUserRole === 'super_admin';
+
+  const [activeModeTab, setActiveModeTab] =
+    useState<CommerceModeTab>('mensualidades');
 
   const [selectedCohortId, setSelectedCohortId] = useState<string | null>(
     () => cohorts[0]?.id ?? null
@@ -453,25 +478,94 @@ export function CommerceCheckoutExplorerClient({
     }
   };
 
+  const pendingTuitionBadgeCount = useMemo(
+    () =>
+      tuitionInvoices.filter((inv) =>
+        isStaff
+          ? inv.status === 'under_review'
+          : inv.status === 'pending' || inv.status === 'failed'
+      ).length,
+    [isStaff, tuitionInvoices]
+  );
+
   return (
-    <div className="pt-2 sm:pt-3 space-y-7 animate-reveal">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="pt-2 sm:pt-3 space-y-6 animate-reveal">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-[11px] font-semibold text-[var(--nexus-ink)] mb-2 shadow-xs">
-            <CreditCard className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-            <span>Inscripciones y pagos</span>
-          </div>
           <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
-            Inscripción a secciones disponibles
+            {activeModeTab === 'mensualidades'
+              ? 'Mensualidades, solvencia y taquilla BCV'
+              : 'Inscripción a secciones disponibles'}
           </h1>
-          <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">
-            Elige una sección para confirmar tus requisitos previos, cupos
-            disponibles y completar tu pago.
+          <p className="text-xs text-[var(--nexus-ink)]/70 mt-1 max-w-prose">
+            {activeModeTab === 'mensualidades'
+              ? 'Consulta la tasa oficial del día, revisa tu solvencia o reporta tu pago en bolívares y divisas sin intermediarios.'
+              : 'Elige una sección para confirmar tus requisitos previos, cupos disponibles y completar tu inscripción.'}
           </p>
+        </div>
+
+        {/* Selector de modo */}
+        <div
+          role="tablist"
+          aria-label="Secciones de tesorería y pagos"
+          className="inline-flex rounded-xl border border-[var(--nexus-ink)]/12 bg-[var(--nexus-surface)]/80 p-1 self-start sm:self-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeModeTab === 'mensualidades'}
+            onClick={() => setActiveModeTab('mensualidades')}
+            className={`inline-flex min-h-11 sm:min-h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition cursor-pointer ${
+              activeModeTab === 'mensualidades'
+                ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
+                : 'text-[var(--nexus-ink)]/75 hover:text-[var(--nexus-ink)]'
+            }`}
+          >
+            <Landmark className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+            <span>Mensualidades y Caja BCV</span>
+            {pendingTuitionBadgeCount > 0 ? (
+              <span
+                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                  activeModeTab === 'mensualidades'
+                    ? 'bg-[var(--nexus-surface)]/20 text-[var(--nexus-surface)]'
+                    : 'bg-amber-500/20 text-[var(--nexus-ink)]'
+                }`}
+              >
+                {pendingTuitionBadgeCount}
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeModeTab === 'secciones'}
+            onClick={() => setActiveModeTab('secciones')}
+            className={`inline-flex min-h-11 sm:min-h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition cursor-pointer ${
+              activeModeTab === 'secciones'
+                ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
+                : 'text-[var(--nexus-ink)]/75 hover:text-[var(--nexus-ink)]'
+            }`}
+          >
+            <CreditCard className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+            <span>Secciones y Cupos</span>
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
+      {/* Taquilla BCV del Día (siempre visible arriba) */}
+      <BcvHeaderStrip latestBcvRate={latestBcvRate} isStaff={isStaff} />
+
+      {activeModeTab === 'mensualidades' ? (
+        <TuitionBcvWorkspace
+          latestBcvRate={latestBcvRate}
+          tuitionInvoices={tuitionInvoices}
+          billingOptions={billingOptions}
+          currentUserRole={currentUserRole}
+        />
+      ) : (
+        <div className="space-y-7">
+          <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
         <div className="@3xl/workspace:col-span-7 space-y-3.5">
           <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
             1. Secciones disponibles
@@ -1241,6 +1335,8 @@ export function CommerceCheckoutExplorerClient({
             </div>
           )}
         </section>
+      )}
+        </div>
       )}
     </div>
   );
