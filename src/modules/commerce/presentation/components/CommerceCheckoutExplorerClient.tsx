@@ -489,15 +489,15 @@ export function CommerceCheckoutExplorerClient({
   );
 
   return (
-    <div className="pt-2 sm:pt-3 space-y-6 animate-reveal">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div className="pt-1 space-y-3.5 sm:space-y-4 animate-reveal">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+          <h1 className="font-serif text-lg sm:text-xl text-[var(--nexus-ink)] tracking-tight">
             {activeModeTab === 'mensualidades'
               ? 'Mensualidades, solvencia y taquilla BCV'
               : 'Inscripción a secciones disponibles'}
           </h1>
-          <p className="text-xs text-[var(--nexus-ink)]/70 mt-1 max-w-prose">
+          <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5 max-w-prose">
             {activeModeTab === 'mensualidades'
               ? 'Consulta la tasa oficial del día, revisa tu solvencia o reporta tu pago en bolívares y divisas sin intermediarios.'
               : 'Elige una sección para confirmar tus requisitos previos, cupos disponibles y completar tu inscripción.'}
@@ -515,7 +515,7 @@ export function CommerceCheckoutExplorerClient({
             role="tab"
             aria-selected={activeModeTab === 'mensualidades'}
             onClick={() => setActiveModeTab('mensualidades')}
-            className={`inline-flex min-h-11 sm:min-h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition cursor-pointer ${
+            className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition cursor-pointer ${
               activeModeTab === 'mensualidades'
                 ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
                 : 'text-[var(--nexus-ink)]/75 hover:text-[var(--nexus-ink)]'
@@ -541,7 +541,7 @@ export function CommerceCheckoutExplorerClient({
             role="tab"
             aria-selected={activeModeTab === 'secciones'}
             onClick={() => setActiveModeTab('secciones')}
-            className={`inline-flex min-h-11 sm:min-h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition cursor-pointer ${
+            className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition cursor-pointer ${
               activeModeTab === 'secciones'
                 ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
                 : 'text-[var(--nexus-ink)]/75 hover:text-[var(--nexus-ink)]'
@@ -564,23 +564,23 @@ export function CommerceCheckoutExplorerClient({
           currentUserRole={currentUserRole}
         />
       ) : (
-        <div className="space-y-7">
-          <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
-        <div className="@3xl/workspace:col-span-7 space-y-3.5">
-          <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-3.5 sm:gap-4">
+        <div className="@3xl/workspace:col-span-7 space-y-2.5">
+          <h2 className="text-sm font-bold text-[var(--nexus-ink)]">
             1. Secciones disponibles
           </h2>
 
           {cohorts.length === 0 ? (
-            <div className="card-glass rounded-2xl p-6 sm:p-8 text-center text-xs text-[var(--nexus-ink)]/70">
-              <EmptyStateSvg variant="sections" className="w-20 h-20 mx-auto mb-3" />
+            <div className="card-glass rounded-2xl p-5 text-center text-xs text-[var(--nexus-ink)]/70">
+              <EmptyStateSvg variant="sections" className="w-16 h-16 mx-auto mb-2" />
               <p>
                 No hay secciones abiertas en este momento. Vuelve pronto o
                 consulta con coordinación.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 @xl/workspace:grid-cols-2 gap-2.5">
               {cohorts.map((cohort) => {
                 const isSelected = selectedCohort?.id === cohort.id;
                 const occupancyPct = calculateCohortOccupancyPct(
@@ -594,63 +594,60 @@ export function CommerceCheckoutExplorerClient({
                     key={cohort.id}
                     type="button"
                     onClick={() => handleSelectCohort(cohort)}
-                    className={`w-full text-left rounded-2xl p-4 sm:p-5 transition cursor-pointer border ${
+                    className={`w-full text-left rounded-xl p-3 transition cursor-pointer border flex flex-col justify-between gap-2.5 ${
                       isSelected
-                        ? 'bg-[var(--nexus-surface)] text-[var(--nexus-ink)] border-[var(--nexus-ink)] shadow-[0_14px_34px_-10px_rgba(9,11,15,0.16)]'
+                        ? 'bg-[var(--nexus-surface)] text-[var(--nexus-ink)] border-[var(--nexus-ink)] shadow-[0_12px_28px_-10px_rgba(9,11,15,0.16)]'
                         : 'card-glass'
                     }`}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)] text-[11px] font-mono font-bold text-[var(--nexus-surface)]">
-                            {cohort.code}
-                          </span>
-                          <span className="text-[11px] font-mono text-[var(--nexus-accent)] font-semibold">
-                            Período {cohort.academicTermCode}
-                          </span>
-                          <span className="text-[11px] text-[var(--nexus-ink)]/70 flex items-center gap-1">
-                            <Calendar className="w-3 h-3" />
-                            {cohort.scheduleLabel}
-                          </span>
-                        </div>
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--nexus-ink)] text-[10px] font-mono font-bold text-[var(--nexus-surface)]">
+                          {cohort.code}
+                        </span>
+                        <span className="text-[10.5px] font-mono text-[var(--nexus-accent)] font-semibold">
+                          Período {cohort.academicTermCode}
+                        </span>
+                      </div>
 
-                        <h3 className="text-sm font-bold text-[var(--nexus-ink)] leading-snug">
-                          {cohort.name}
-                        </h3>
+                      <h3 className="text-xs sm:text-sm font-bold text-[var(--nexus-ink)] leading-snug">
+                        {cohort.name}
+                      </h3>
 
-                        {hasPrereqs ? (
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-[var(--nexus-ink)]/80">
-                            <Lock className="w-3 h-3 shrink-0 text-[var(--nexus-accent)]" />
-                            <span>Requisitos previos:</span>
-                            {cohort.requiredPrerequisites.map((req) => (
-                              <span
-                                key={req.requiredCourseId}
-                                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-[var(--nexus-ink)] font-mono font-semibold"
-                              >
-                                {req.code} (≥{req.minGradeRequired} pts)
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[var(--nexus-ink)]/80 font-medium">
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
-                            <span>
-                              Sin requisitos previos · Ingreso directo
+                      <span className="text-[11px] text-[var(--nexus-ink)]/70 flex items-center gap-1">
+                        <Calendar className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{cohort.scheduleLabel}</span>
+                      </span>
+
+                      {hasPrereqs ? (
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5 text-[10.5px] text-[var(--nexus-ink)]/80">
+                          <Lock className="w-3 h-3 shrink-0 text-[var(--nexus-accent)]" />
+                          <span>Previas:</span>
+                          {cohort.requiredPrerequisites.map((req) => (
+                            <span
+                              key={req.requiredCourseId}
+                              className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[var(--nexus-ink)] font-mono font-semibold"
+                            >
+                              {req.code} (≥{req.minGradeRequired})
                             </span>
-                          </div>
-                        )}
-                      </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 pt-0.5 text-[10.5px] text-[var(--nexus-ink)]/75 font-medium">
+                          <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-500" />
+                          <span>Ingreso directo</span>
+                        </div>
+                      )}
+                    </div>
 
-                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--nexus-ink)]/10 shrink-0">
-                        <span className="text-lg font-bold text-[var(--nexus-ink)] font-mono">
-                          ${cohort.coursePrice.toFixed(2)}
-                        </span>
-                        <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70 flex items-center gap-1">
-                          <Users className="w-3 h-3 text-[var(--nexus-ink)]/50" />
-                          {cohort.availableSeats} cupos libres ({occupancyPct}% ocupado)
-                        </span>
-                      </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--nexus-ink)]/10">
+                      <span className="text-[10.5px] font-mono text-[var(--nexus-ink)]/70 flex items-center gap-1">
+                        <Users className="w-3 h-3 text-[var(--nexus-ink)]/50" />
+                        {cohort.availableSeats} cupos ({occupancyPct}%)
+                      </span>
+                      <span className="text-sm font-bold text-[var(--nexus-ink)] font-mono">
+                        ${cohort.coursePrice.toFixed(2)}
+                      </span>
                     </div>
                   </button>
                 );
@@ -659,9 +656,9 @@ export function CommerceCheckoutExplorerClient({
           )}
         </div>
 
-        <div className="@3xl/workspace:col-span-5 space-y-5">
-          <div className="card-glass rounded-3xl p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3">
+        <div className="@3xl/workspace:col-span-5 space-y-3.5">
+          <div className="card-glass rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-2.5">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
                 <Sparkles className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
                 <span>Verificación de requisitos</span>
@@ -882,9 +879,9 @@ export function CommerceCheckoutExplorerClient({
               )}
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/[0.08] space-y-2 text-xs">
+            <div className="p-3 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/[0.08] space-y-1.5 text-xs">
               {selectedCohort && (
-                <div className="pb-2 border-b border-[var(--nexus-ink)]/10 flex items-start justify-between gap-2">
+                <div className="pb-1.5 border-b border-[var(--nexus-ink)]/10 flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <span className="text-[10px] font-mono font-semibold text-[var(--nexus-accent)] block">
                       {selectedCohort.code}
@@ -919,9 +916,9 @@ export function CommerceCheckoutExplorerClient({
                   -${pricing.discountAmount.toFixed(2)} USD
                 </span>
               </div>
-              <div className="pt-2 border-t border-[var(--nexus-ink)]/10 flex justify-between items-baseline">
+              <div className="pt-1.5 border-t border-[var(--nexus-ink)]/10 flex justify-between items-baseline">
                 <span className="font-bold text-[var(--nexus-ink)]">Total a pagar</span>
-                <span className="text-xl font-bold text-[var(--nexus-ink)] font-mono">
+                <span className="text-lg font-bold text-[var(--nexus-ink)] font-mono">
                   ${pricing.totalAmount.toFixed(2)} USD
                 </span>
               </div>
@@ -998,11 +995,11 @@ export function CommerceCheckoutExplorerClient({
       </div>
 
       {/* Mis inscripciones */}
-      <section className="card-glass rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3">
+      <section className="card-glass rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-2.5">
           <div className="flex items-center gap-2">
             <Receipt className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
-            <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+            <h2 className="text-sm font-bold text-[var(--nexus-ink)]">
               Mis inscripciones
             </h2>
           </div>
@@ -1012,20 +1009,20 @@ export function CommerceCheckoutExplorerClient({
         </div>
 
         {studentOrders.length === 0 ? (
-          <div className="py-4 text-center text-xs text-[var(--nexus-ink)]/70">
-            <EmptyStateSvg variant="orders" className="w-20 h-20 mx-auto mb-3" />
+          <div className="py-3 text-center text-xs text-[var(--nexus-ink)]/70">
+            <EmptyStateSvg variant="orders" className="w-16 h-16 mx-auto mb-2" />
             <p>
               Aún no tienes inscripciones registradas. Elige una sección arriba para comenzar.
             </p>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {studentOrders.map((order) => {
               const statusMeta = ORDER_STATUS_STYLES[order.paymentStatus];
               return (
                 <div
                   key={order.id}
-                  className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-3 rounded-xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1070,7 +1067,7 @@ export function CommerceCheckoutExplorerClient({
 
       {/* Gestión de secciones, descuentos y pagos */}
       {isStaff && (
-        <section className="card-glass rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="card-glass rounded-2xl p-3.5 sm:p-4 space-y-3">
           <button
             type="button"
             onClick={() => setStaffOpen((prev) => !prev)}
@@ -1078,7 +1075,7 @@ export function CommerceCheckoutExplorerClient({
           >
             <div className="flex items-center gap-2">
               <BadgeCheck className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-              <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+              <h2 className="text-sm font-bold text-[var(--nexus-ink)]">
                 Gestión de secciones, descuentos y pagos
               </h2>
               {pendingOrders.length > 0 && (
@@ -1095,7 +1092,7 @@ export function CommerceCheckoutExplorerClient({
           </button>
 
           {staffOpen && (
-            <div className="space-y-6 pt-3 border-t border-[var(--nexus-ink)]/10">
+            <div className="space-y-4 pt-3 border-t border-[var(--nexus-ink)]/10">
               {staffFeedback && (
                 <div
                   className={`p-3 rounded-xl text-xs font-medium border text-[var(--nexus-ink)] ${

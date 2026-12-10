@@ -80,3 +80,97 @@ export interface AttendanceCalculationResult {
   dictatedSessionsCount: number;
   totalSessionsCount: number;
 }
+
+export type SectionBoletaScopeKind = 'section' | 'cohort';
+
+export interface SectionBoletaScopeOption {
+  scopeKey: string;
+  kind: SectionBoletaScopeKind;
+  sectionId: string | null;
+  cohortId: string | null;
+  code: string;
+  label: string;
+  subLabel: string;
+  academicTermId: string | null;
+  termLabel: string | null;
+}
+
+export interface AcademicLapsoOption {
+  id: string;
+  academicTermId: string;
+  lapsoNumber: number;
+  code: string;
+  name: string;
+  weightPct: number;
+}
+
+export interface SectionBoletaScopesResult {
+  scopes: SectionBoletaScopeOption[];
+  lapsos: AcademicLapsoOption[];
+}
+
+export interface SectionBoletaSubject {
+  cohortId: string;
+  courseId: string;
+  courseCode: string;
+  courseTitle: string;
+  minPassingGrade: number;
+  minAttendancePct: number;
+  instructorName: string;
+}
+
+export interface SectionBoletaStudentSubjectGrade {
+  grade: number;
+  roundedVe: number;
+  attendancePct: number;
+  status: string;
+}
+
+export interface SectionBoletaStudentRow {
+  studentId: string;
+  studentName: string;
+  studentDocument: string;
+  avgGrade: number;
+  avgVe: number;
+  avgAttendance: number;
+  gradesByCohort: Record<string, SectionBoletaStudentSubjectGrade>;
+}
+
+export interface SectionBoletaInstitutionMeta {
+  institutionName: string;
+  institutionTagline: string;
+  directorName: string;
+  directorTitle: string;
+  institutionCode: string | null;
+  cityLabel: string;
+  gradingScale: number;
+  minPassingGrade: number;
+}
+
+export interface SectionBoletaHeaderMeta {
+  id: string;
+  code: string;
+  name: string;
+  sectionLetter: string;
+  gradeLevelName: string;
+  termCode: string | null;
+  termName: string | null;
+  homeroomTeacherName: string;
+}
+
+export interface SectionBoletaLapsoMeta {
+  id: string;
+  lapsoNumber: number;
+  code: string;
+  name: string;
+  weightPct: number;
+}
+
+export interface SectionBoletaConsolidatedBundle {
+  generatedAt: string;
+  institution: SectionBoletaInstitutionMeta;
+  section: SectionBoletaHeaderMeta;
+  lapso: SectionBoletaLapsoMeta | null;
+  subjects: SectionBoletaSubject[];
+  students: SectionBoletaStudentRow[];
+}

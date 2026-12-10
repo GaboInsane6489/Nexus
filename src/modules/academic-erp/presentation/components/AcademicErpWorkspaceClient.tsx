@@ -17,6 +17,7 @@ import {
   Lock,
   MessageCircle,
   Plus,
+  Printer,
   Save,
   Share2,
   ShieldCheck,
@@ -36,8 +37,17 @@ import {
   type NexusGridSummaryTone,
 } from '@/shared/components/grid/NexusDataGrid';
 import { EmptyStateSvg } from '@/shared/components/visuals';
+import {
+  DEFAULT_INSTITUTION_SETTINGS,
+  type InstitutionSettings,
+} from '@/shared/lib/settings/config';
 import type { RiskLevel } from '@/shared/types/database.types';
-import type { AttendanceStatus, EvaluationType } from '../../domain/entities';
+import type {
+  AttendanceStatus,
+  EvaluationType,
+  SectionBoletaScopeOption,
+  SectionBoletaScopesResult,
+} from '../../domain/entities';
 import {
   calculateWeightedGrade,
   determineFinalEnrollmentVerdict,
@@ -58,9 +68,23 @@ import {
   gradeSubmissionAction,
   recordAttendanceAction,
   rectifyGradeAction,
+  updateEvaluationItemTypeAction,
 } from '../actions';
+import { SectionBoletaConsolidatedView } from './SectionBoletaConsolidatedView';
 
-type WorkspaceTab = 'planilla_notas' | 'matriz_asistencia' | 'configuracion_actas';
+type WorkspaceTab =
+  | 'planilla_notas'
+  | 'matriz_asistencia'
+  | 'configuracion_actas'
+  | 'boleta_pdf';
+
+const EVALUATION_TYPE_OPTIONS: Array<{ value: EvaluationType; label: string }> = [
+  { value: 'assignment', label: 'Tarea' },
+  { value: 'exam', label: 'Examen' },
+  { value: 'quiz', label: 'Quiz' },
+  { value: 'project', label: 'Proyecto' },
+  { value: 'participation', label: 'Participación' },
+];
 
 const EVALUATION_TYPE_LABELS: Record<EvaluationType, string> = {
   assignment: 'Tarea',
@@ -69,6 +93,10 @@ const EVALUATION_TYPE_LABELS: Record<EvaluationType, string> = {
   project: 'Proyecto',
   participation: 'Participación',
 };
+
+function getDefaultEvaluationDueDate(): string {
+  return new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
+}
 
 const COHORT_STATUS_LABELS: Record<string, string> = {
   open: 'Abierta',
@@ -115,12 +143,16 @@ interface AcademicErpWorkspaceClientProps {
   bundles: CohortErpFullBundle[];
   currentUserRole: AppRole;
   currentUserId: string;
+  boletaScopes?: SectionBoletaScopesResult;
+  institutionSettings?: InstitutionSettings;
 }
 
 export function AcademicErpWorkspaceClient({
   bundles,
   currentUserRole,
   currentUserId,
+  boletaScopes = { scopes: [], lapsos: [] },
+  institutionSettings = DEFAULT_INSTITUTION_SETTINGS,
 }: AcademicErpWorkspaceClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -205,10 +237,42 @@ export function AcademicErpWorkspaceClient({
   const [showNewItemForm, setShowNewItemForm] = useState(false);
   const [newItemTitle, setNewItemTitle] = useState('');
   const [newItemType, setNewItemType] = useState<EvaluationType>('assignment');
-  const [newItemWeight, setNewItemWeight] = useState('25');
-  const [newItemDueDate, setNewItemDueDate] = useState(() =>
-    new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
+  const [newItemWeight, setNewItemWeight] = useState('20');
+  const [newItemDueDate, setNewItemDueDate] = useState<string>(() =>
+    getDefaultEvaluationDueDate()
   );
+
+  // Borradores optimistas para cambio inline del tipo de evaluación
+  const [evalTypeDrafts, setEvalTypeDrafts] = useState<
+    Record<string, EvaluationType>
+  >({});
+  const [updatingEvalTypeId, setUpdatingEvalTypeId] = useState<string | null>(
+    null
+  );
+
+  function resetNewEvaluationForm() {
+    setNewItemTitle('');
+    setNewItemType('assignment');
+    setNewItemWeight('20');
+    setNewItemDueDate(getDefaultEvaluationDueDate());
+  }
+
+  const effectiveBoletaScopes = useMemo<SectionBoletaScopeOption[]>(() => {
+    if (boletaScopes.scopes.length > 0) {
+      return boletaScopes.scopes;
+    }
+    return bundles.map((b) => ({
+      scopeKey: `cohort:${b.cohortId}`,
+      kind: 'cohort',
+      sectionId: null,
+      cohortId: b.cohortId,
+      code: b.cohortCode,
+      label: `${b.cohortCode} — ${b.courseTitle}`,
+      subLabel: b.scheduleLabel,
+      academicTermId: null,
+      termLabel: null,
+    }));
+  }, [boletaScopes.scopes, bundles]);
 
   const [showNewSessionForm, setShowNewSessionForm] = useState(false);
   const [newSessionTitle, setNewSessionTitle] = useState('');
@@ -359,18 +423,21 @@ export function AcademicErpWorkspaceClient({
 
   const gradeColumns = useMemo<Array<NexusGridColumn>>(() => {
     if (!activeBundle) return [];
-    return activeBundle.evaluationItems.map((ev) => ({
-      key: ev.id,
-      label: ev.title,
-      subLabel: `${ev.weightPct.toFixed(0)}% · ${EVALUATION_TYPE_LABELS[ev.type]}`,
-      kind: 'number',
-      min: 0,
-      max: 20,
-      step: 0.5,
-      editable: canManageAcademic && !isActaClosed,
-      widthClass: 'min-w-[116px]',
-    }));
-  }, [activeBundle, canManageAcademic, isActaClosed]);
+    return activeBundle.evaluationItems.map((ev) => {
+      const effectiveType = evalTypeDrafts[ev.id] ?? ev.type;
+      return {
+        key: ev.id,
+        label: ev.title,
+        subLabel: `${ev.weightPct.toFixed(0)}% · ${EVALUATION_TYPE_LABELS[effectiveType]}`,
+        kind: 'number',
+        min: 0,
+        max: 20,
+        step: 0.5,
+        editable: canManageAcademic && !isActaClosed,
+        widthClass: 'min-w-[116px]',
+      };
+    });
+  }, [activeBundle, canManageAcademic, evalTypeDrafts, isActaClosed]);
 
   const gradeRows = useMemo<Array<NexusGridRow>>(() => {
     if (!activeBundle) return [];
@@ -796,11 +863,48 @@ export function AcademicErpWorkspaceClient({
         setFeedback({ type: 'error', message: res.error.message });
         return;
       }
-      setNewItemTitle('');
+      resetNewEvaluationForm();
       setShowNewItemForm(false);
       setFeedback({
         type: 'success',
         message: res.message ?? 'Evaluación creada.',
+      });
+      router.refresh();
+    });
+  }
+
+  function handleUpdateEvaluationType(
+    evaluationId: string,
+    nextType: EvaluationType,
+    previousType: EvaluationType
+  ) {
+    if (!canManageAcademic || isActaClosed || nextType === previousType) {
+      return;
+    }
+    setFeedback(null);
+    setEvalTypeDrafts((prev) => ({ ...prev, [evaluationId]: nextType }));
+    setUpdatingEvalTypeId(evaluationId);
+
+    startTransition(async () => {
+      const res = await updateEvaluationItemTypeAction({
+        evaluationId,
+        type: nextType,
+      });
+      setUpdatingEvalTypeId((curr) => (curr === evaluationId ? null : curr));
+
+      if (!res.success) {
+        setEvalTypeDrafts((prev) => {
+          const next = { ...prev };
+          delete next[evaluationId];
+          return next;
+        });
+        setFeedback({ type: 'error', message: res.error.message });
+        return;
+      }
+
+      setFeedback({
+        type: 'success',
+        message: res.message ?? 'Tipo de evaluación actualizado.',
       });
       router.refresh();
     });
@@ -901,7 +1005,7 @@ export function AcademicErpWorkspaceClient({
     : null;
 
   return (
-    <div className="pt-2 sm:pt-3 space-y-6 animate-reveal">
+    <div className="pt-1 sm:pt-2 space-y-3.5 animate-reveal">
       <style>{`
         @media print {
           @page {
@@ -916,22 +1020,22 @@ export function AcademicErpWorkspaceClient({
       `}</style>
 
       {/* Cabecera de contexto y selector de cohorte */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 print:hidden">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-[11px] font-semibold text-[var(--nexus-ink)] mb-2 shadow-xs">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-[11px] font-semibold text-[var(--nexus-ink)] mb-1 shadow-xs">
             <BookOpen className="w-3.5 h-3.5 text-amber-600" strokeWidth={1.75} />
             <span>Gestión académica</span>
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+          <h1 className="font-serif text-lg sm:text-xl text-[var(--nexus-ink)] tracking-tight">
             Aula y planillas académicas
           </h1>
           <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">
             Registra calificaciones en escala 01–20, controla la asistencia por
-            cohorte, agrega notas por celda y cierra el acta oficial.
+            cohorte, consolida la boleta oficial y cierra el acta.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {bundles.map((b) => (
             <button
               key={b.cohortId}
@@ -940,7 +1044,7 @@ export function AcademicErpWorkspaceClient({
                 setSelectedCohortId(b.cohortId);
                 setFeedback(null);
               }}
-              className={`px-3.5 py-2 rounded-full text-xs font-mono transition cursor-pointer border ${
+              className={`py-1 px-2.5 min-h-10 sm:min-h-0 rounded-full text-xs font-mono transition cursor-pointer border ${
                 b.cohortId === activeBundle.cohortId
                   ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold border-[var(--nexus-ink)] shadow-sm'
                   : 'bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]/70 border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 hover:text-[var(--nexus-ink)]'
@@ -954,7 +1058,7 @@ export function AcademicErpWorkspaceClient({
 
       {feedback && (
         <div
-          className={`p-3.5 rounded-2xl border text-xs font-medium flex items-center gap-2.5 print:hidden ${
+          className={`p-3 rounded-2xl border text-xs font-medium flex items-center gap-2 print:hidden ${
             feedback.type === 'success'
               ? 'bg-emerald-500/10 border-emerald-600/25 text-emerald-700'
               : 'bg-red-500/10 border-red-600/25 text-red-700'
@@ -970,10 +1074,10 @@ export function AcademicErpWorkspaceClient({
       )}
 
       {/* Tarjeta resumen de la cohorte activa */}
-      <div className="card-glass rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 print:rounded-none print:border print:border-neutral-300 print:shadow-none">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)] text-xs font-mono font-bold text-[var(--nexus-surface)]">
+      <div className="card-glass rounded-2xl p-3 sm:p-3.5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2.5 print:hidden">
+        <div className="space-y-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)] text-[11px] font-mono font-bold text-[var(--nexus-surface)]">
               {activeBundle.cohortCode}
             </span>
             <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/10 text-[11px] font-medium text-[var(--nexus-ink)]/80">
@@ -981,31 +1085,31 @@ export function AcademicErpWorkspaceClient({
                 activeBundle.cohortStatus}
             </span>
             <span className="text-xs text-[var(--nexus-ink)]/70">
-              {activeBundle.scheduleLabel} · Mínima aprobatoria:{' '}
+              {activeBundle.scheduleLabel} · Mínima:{' '}
               <strong className="text-[var(--nexus-ink)]">
                 {formatVenezuelanGrade(minPassingVe20)} / 20
               </strong>{' '}
-              · Asistencia mínima:{' '}
+              · Asistencia:{' '}
               <strong className="text-[var(--nexus-ink)]">
                 {activeBundle.minAttendancePct}%
               </strong>
             </span>
           </div>
-          <h2 className="text-base sm:text-lg font-bold text-[var(--nexus-ink)]">
+          <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
             {activeBundle.courseTitle}
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--nexus-ink)]/10 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--nexus-ink)]/10 print:hidden">
           {gradeCalc.isWeightInvariantValid ? (
-            <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-600/25 text-emerald-700 text-xs font-mono font-semibold flex items-center gap-1.5">
+            <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-600/25 text-emerald-700 text-xs font-mono font-semibold flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Suma de evaluaciones: {gradeCalc.totalConfiguredWeightPct.toFixed(2)}%
+              Evaluaciones: {gradeCalc.totalConfiguredWeightPct.toFixed(2)}%
             </span>
           ) : (
-            <span className="px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 text-xs font-semibold flex items-center gap-1.5">
+            <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 text-xs font-semibold flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5" />
-              Suma de evaluaciones: {gradeCalc.totalConfiguredWeightPct.toFixed(2)}% (requiere 100%)
+              Evaluaciones: {gradeCalc.totalConfiguredWeightPct.toFixed(2)}% (requiere 100%)
             </span>
           )}
 
@@ -1016,7 +1120,7 @@ export function AcademicErpWorkspaceClient({
                 isPending || isActaClosed || !activeBundle.audit.canCloseActa
               }
               onClick={handleCloseActa}
-              className={`px-5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
+              className={`px-4 py-1.5 min-h-10 sm:min-h-0 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
                 isActaClosed
                   ? 'bg-amber-500 text-white cursor-default shadow-sm'
                   : !activeBundle.audit.canCloseActa || isPending
@@ -1035,14 +1139,14 @@ export function AcademicErpWorkspaceClient({
       <div
         role="tablist"
         aria-label="Vistas del módulo académico"
-        className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/80 p-1.5 w-fit print:hidden"
+        className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/80 p-1 w-fit print:hidden"
       >
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'planilla_notas'}
           onClick={() => setActiveTab('planilla_notas')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-10 sm:min-h-0 text-xs font-semibold transition cursor-pointer ${
             activeTab === 'planilla_notas'
               ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
               : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/5'
@@ -1057,7 +1161,7 @@ export function AcademicErpWorkspaceClient({
           role="tab"
           aria-selected={activeTab === 'matriz_asistencia'}
           onClick={() => setActiveTab('matriz_asistencia')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-10 sm:min-h-0 text-xs font-semibold transition cursor-pointer ${
             activeTab === 'matriz_asistencia'
               ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
               : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/5'
@@ -1072,7 +1176,7 @@ export function AcademicErpWorkspaceClient({
           role="tab"
           aria-selected={activeTab === 'configuracion_actas'}
           onClick={() => setActiveTab('configuracion_actas')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-10 sm:min-h-0 text-xs font-semibold transition cursor-pointer ${
             activeTab === 'configuracion_actas'
               ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
               : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/5'
@@ -1081,15 +1185,32 @@ export function AcademicErpWorkspaceClient({
           <Sliders className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span>Configuración y Actas</span>
         </button>
+
+        {canManageAcademic && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'boleta_pdf'}
+            onClick={() => setActiveTab('boleta_pdf')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-10 sm:min-h-0 text-xs font-semibold transition cursor-pointer ${
+              activeTab === 'boleta_pdf'
+                ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
+                : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/5'
+            }`}
+          >
+            <Printer className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Boleta PDF</span>
+          </button>
+        )}
       </div>
 
       {/* Vista 1: Planilla Notas (Excel-style) */}
       {activeTab === 'planilla_notas' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {canManageAcademic &&
             !isActaClosed &&
             activeBundle.evaluationItems.length === 0 && (
-              <div className="card-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs print:hidden">
+              <div className="card-glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs print:hidden">
                 <span className="text-[var(--nexus-ink)]/80">
                   Esta cohorte aún no tiene rubros de evaluación configurados
                   para calificar en la planilla.
@@ -1097,10 +1218,11 @@ export function AcademicErpWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => {
+                    resetNewEvaluationForm();
                     setActiveTab('configuracion_actas');
                     setShowNewItemForm(true);
                   }}
-                  className="btn-obsidian px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="btn-obsidian px-3.5 py-1.5 min-h-10 sm:min-h-0 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Configurar evaluaciones
@@ -1143,11 +1265,11 @@ export function AcademicErpWorkspaceClient({
 
       {/* Vista 2: Matriz Asistencia */}
       {activeTab === 'matriz_asistencia' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {canManageAcademic &&
             !isActaClosed &&
             activeBundle.sessions.length === 0 && (
-              <div className="card-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs print:hidden">
+              <div className="card-glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs print:hidden">
                 <span className="text-[var(--nexus-ink)]/80">
                   Aún no hay clases programadas en esta sección para tomar
                   asistencia en la matriz.
@@ -1158,7 +1280,7 @@ export function AcademicErpWorkspaceClient({
                     setActiveTab('configuracion_actas');
                     setShowNewSessionForm(true);
                   }}
-                  className="btn-obsidian px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="btn-obsidian px-3.5 py-1.5 min-h-10 sm:min-h-0 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Programar primera clase
@@ -1199,9 +1321,9 @@ export function AcademicErpWorkspaceClient({
 
       {/* Vista 3: Configuración y Actas (todas las herramientas detalladas existentes) */}
       {activeTab === 'configuracion_actas' && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           {/* Selector de Estudiante */}
-          <div className="card-glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="card-glass rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 text-xs text-[var(--nexus-ink)]/70">
               <Users className="w-4 h-4 text-amber-600 shrink-0" />
               <span className="font-semibold text-[var(--nexus-ink)]">
@@ -1231,7 +1353,7 @@ export function AcademicErpWorkspaceClient({
                     [activeBundle.cohortId]: e.target.value,
                   }))
                 }
-                className="px-3 py-1.5 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-xs font-medium text-[var(--nexus-ink)] focus:outline-none focus:border-[var(--nexus-ink)]"
+                className="min-h-10 sm:min-h-0 px-3 py-1.5 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-xs font-medium text-[var(--nexus-ink)] focus:outline-none focus:border-[var(--nexus-ink)]"
               >
                 {visibleEnrollments.map((enr) => (
                   <option key={enr.enrollmentId} value={enr.enrollmentId}>
@@ -1247,15 +1369,15 @@ export function AcademicErpWorkspaceClient({
           </div>
 
           {isActaClosed && (
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 space-y-3 text-xs text-[var(--nexus-ink)]">
-              <div className="flex items-start gap-3">
+            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 space-y-2.5 text-xs text-[var(--nexus-ink)]">
+              <div className="flex items-start gap-2.5">
                 <FileWarning
                   className="w-4 h-4 shrink-0 mt-0.5 text-amber-600"
                   strokeWidth={2}
                 />
                 <div>
                   <p className="font-bold text-amber-700">Acta cerrada</p>
-                  <p className="mt-0.5 text-[var(--nexus-ink)]/80">
+                  <p className="mt-0.5 text-xs text-[var(--nexus-ink)]/80">
                     Las calificaciones y asistencias quedaron bloqueadas contra
                     edición directa. Cualquier modificación posterior requiere
                     una rectificación de nota aprobada por Coordinación.
@@ -1266,7 +1388,7 @@ export function AcademicErpWorkspaceClient({
               {canCloseAndRectify && studentSubmissionsForRectify.length > 0 && (
                 <form
                   onSubmit={handleRectifyGrade}
-                  className="pt-3 border-t border-amber-500/25 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end"
+                  className="pt-2.5 border-t border-amber-500/25 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end"
                 >
                   <div>
                     <label className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80 mb-1">
@@ -1276,7 +1398,7 @@ export function AcademicErpWorkspaceClient({
                       required
                       value={rectifySubmissionId}
                       onChange={(e) => setRectifySubmissionId(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-amber-500/35 text-xs text-[var(--nexus-ink)]"
+                      className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-amber-500/35 text-xs text-[var(--nexus-ink)]"
                     >
                       <option value="">Seleccionar...</option>
                       {studentSubmissionsForRectify.map((sub) => {
@@ -1303,7 +1425,7 @@ export function AcademicErpWorkspaceClient({
                       required
                       value={rectifyNewScore}
                       onChange={(e) => setRectifyNewScore(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-amber-500/35 text-xs text-[var(--nexus-ink)]"
+                      className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-amber-500/35 text-xs text-[var(--nexus-ink)]"
                     />
                   </div>
                   <div>
@@ -1317,13 +1439,13 @@ export function AcademicErpWorkspaceClient({
                       placeholder="Ej. Corrección tras revisión de examen"
                       value={rectifyReason}
                       onChange={(e) => setRectifyReason(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-amber-500/35 text-xs text-[var(--nexus-ink)]"
+                      className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-amber-500/35 text-xs text-[var(--nexus-ink)]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={isPending}
-                    className="px-4 py-1.5 rounded-lg bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="min-h-10 sm:min-h-0 px-4 py-1.5 rounded-lg bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <FileEdit className="w-3.5 h-3.5" />
                     Rectificar nota
@@ -1333,12 +1455,12 @@ export function AcademicErpWorkspaceClient({
             </div>
           )}
 
-          <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
+          <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-3.5">
             {/* Panel Izquierdo: Evaluaciones */}
-            <div className="@3xl/workspace:col-span-7 card-glass rounded-3xl p-5 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3.5 gap-2">
+            <div className="@3xl/workspace:col-span-7 card-glass rounded-2xl p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-2.5 gap-2">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)] flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[var(--nexus-ink)] flex items-center gap-1.5">
                     <Sliders className="w-4 h-4 text-amber-600" />
                     <span>
                       Evaluaciones ({activeBundle.evaluationItems.length})
@@ -1350,12 +1472,16 @@ export function AcademicErpWorkspaceClient({
                       : 'Desglose ponderado de tus calificaciones registradas'}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                   {canManageAcademic && !isActaClosed && (
                     <button
                       type="button"
-                      onClick={() => setShowNewItemForm((v) => !v)}
-                      className="px-3 py-1.5 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-bold text-[var(--nexus-ink)] inline-flex items-center gap-1 hover:border-[var(--nexus-ink)]/35 cursor-pointer"
+                      onClick={() => {
+                        const nextOpen = !showNewItemForm;
+                        resetNewEvaluationForm();
+                        setShowNewItemForm(nextOpen);
+                      }}
+                      className="min-h-10 sm:min-h-0 px-3 py-1.5 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-bold text-[var(--nexus-ink)] inline-flex items-center gap-1 hover:border-[var(--nexus-ink)]/35 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Nueva evaluación
@@ -1363,10 +1489,10 @@ export function AcademicErpWorkspaceClient({
                   )}
                   {visibleEnrollments.length > 0 && (
                     <div className="text-right">
-                      <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
+                      <span className="text-[10px] text-[var(--nexus-ink)]/70 block">
                         Nota final ponderada
                       </span>
-                      <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono whitespace-nowrap">
+                      <span className="text-lg sm:text-xl font-bold text-[var(--nexus-ink)] font-mono whitespace-nowrap">
                         {formatVenezuelanGrade(
                           normalizeBase100ToVe20(gradeCalc.finalGrade)
                         )}{' '}
@@ -1382,45 +1508,58 @@ export function AcademicErpWorkspaceClient({
               {showNewItemForm && canManageAcademic && !isActaClosed && (
                 <form
                   onSubmit={handleCreateEvaluationItem}
-                  className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end text-xs"
+                  className="p-3 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end text-xs"
                 >
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1">
+                    <label
+                      htmlFor="new-eval-title"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1"
+                    >
                       Título de la evaluación
                     </label>
                     <input
+                      id="new-eval-title"
                       type="text"
                       required
                       minLength={2}
                       value={newItemTitle}
                       onChange={(e) => setNewItemTitle(e.target.value)}
-                      placeholder="Ej. Proyecto Final"
-                      className="w-full px-3 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
+                      placeholder="Ej. Taller Práctico"
+                      className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1">
+                    <label
+                      htmlFor="new-eval-type"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1"
+                    >
                       Tipo
                     </label>
                     <select
+                      id="new-eval-type"
+                      name="evaluationType"
                       value={newItemType}
                       onChange={(e) =>
                         setNewItemType(e.target.value as EvaluationType)
                       }
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
+                      className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
                     >
-                      <option value="assignment">Tarea</option>
-                      <option value="exam">Examen</option>
-                      <option value="quiz">Quiz</option>
-                      <option value="project">Proyecto</option>
-                      <option value="participation">Participación</option>
+                      {EVALUATION_TYPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1">
+                    <label
+                      htmlFor="new-eval-weight"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1"
+                    >
                       Porcentaje (%)
                     </label>
                     <input
+                      id="new-eval-weight"
                       type="number"
                       min={1}
                       max={100}
@@ -1428,33 +1567,40 @@ export function AcademicErpWorkspaceClient({
                       required
                       value={newItemWeight}
                       onChange={(e) => setNewItemWeight(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
+                      className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1">
+                    <label
+                      htmlFor="new-eval-due"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1"
+                    >
                       Fecha límite
                     </label>
                     <input
+                      id="new-eval-due"
                       type="date"
                       required
                       value={newItemDueDate}
                       onChange={(e) => setNewItemDueDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
+                      className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
                     />
                   </div>
                   <div className="sm:col-span-2 flex justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => setShowNewItemForm(false)}
-                      className="px-3 py-1.5 rounded-lg border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] font-semibold cursor-pointer"
+                      onClick={() => {
+                        resetNewEvaluationForm();
+                        setShowNewItemForm(false);
+                      }}
+                      className="min-h-10 sm:min-h-0 px-3 py-1.5 rounded-lg border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] font-semibold cursor-pointer"
                     >
                       Cancelar
                     </button>
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="btn-obsidian px-4 py-1.5 rounded-lg font-bold cursor-pointer disabled:opacity-50"
+                      className="btn-obsidian min-h-10 sm:min-h-0 px-3.5 py-1.5 rounded-lg font-bold cursor-pointer disabled:opacity-50"
                     >
                       Crear evaluación
                     </button>
@@ -1463,46 +1609,74 @@ export function AcademicErpWorkspaceClient({
               )}
 
               {activeBundle.evaluationItems.length === 0 ? (
-                <p className="text-xs text-[var(--nexus-ink)]/70 py-4">
+                <p className="text-xs text-[var(--nexus-ink)]/70 py-3">
                   Esta sección aún no tiene evaluaciones configuradas.
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {activeBundle.evaluationItems.map((item) => {
                     const currentScore = scoresByItem[item.id] ?? 0;
                     const ve20Score = normalizeBase100ToVe20(currentScore);
                     const pointsContribution = Number(
                       ((currentScore * item.weightPct) / 100).toFixed(2)
                     );
+                    const displayedType = evalTypeDrafts[item.id] ?? item.type;
+                    const isUpdatingType = updatingEvalTypeId === item.id;
 
                     return (
                       <div
                         key={item.id}
-                        className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-2.5 text-xs"
+                        className="p-2.5 sm:p-3 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-2 text-xs"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="text-[10px] font-mono uppercase text-amber-600 font-semibold">
-                              {EVALUATION_TYPE_LABELS[item.type]} · Valor:{' '}
-                              {item.weightPct.toFixed(2)}%
-                            </span>
-                            <h4 className="text-xs sm:text-sm font-bold text-[var(--nexus-ink)] truncate">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {canManageAcademic && !isActaClosed ? (
+                                <select
+                                  aria-label={`Tipo de evaluación para ${item.title}`}
+                                  disabled={isUpdatingType || isPending}
+                                  value={displayedType}
+                                  onChange={(e) =>
+                                    handleUpdateEvaluationType(
+                                      item.id,
+                                      e.target.value as EvaluationType,
+                                      displayedType
+                                    )
+                                  }
+                                  className="px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono uppercase text-amber-700 font-semibold cursor-pointer focus:outline-none focus:border-amber-600 disabled:opacity-50"
+                                >
+                                  {EVALUATION_TYPE_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span className="text-[10px] font-mono uppercase text-amber-600 font-semibold">
+                                  {EVALUATION_TYPE_LABELS[displayedType]}
+                                </span>
+                              )}
+                              <span className="text-[10px] font-mono text-[var(--nexus-ink)]/65">
+                                · {item.weightPct.toFixed(1)}%
+                              </span>
+                            </div>
+                            <h4 className="text-xs font-bold text-[var(--nexus-ink)] truncate">
                               {item.title}
                             </h4>
                           </div>
                           <div className="text-right shrink-0">
-                            <span className="text-base font-bold text-[var(--nexus-ink)] font-mono">
+                            <span className="text-sm font-bold text-[var(--nexus-ink)] font-mono">
                               {ve20Score.toFixed(1)} / 20
                             </span>
-                            <span className="text-[11px] text-emerald-700 font-mono font-semibold block">
-                              {currentScore.toFixed(1)}% · Aporta: +
+                            <span className="text-[10px] text-emerald-700 font-mono font-semibold block">
+                              {currentScore.toFixed(1)}% · +
                               {pointsContribution.toFixed(2)}
                             </span>
                           </div>
                         </div>
 
                         {canManageAcademic && activeEnrollmentId && (
-                          <div className="flex items-center gap-3 pt-1">
+                          <div className="flex items-center gap-2 pt-0.5">
                             <input
                               type="range"
                               min={0}
@@ -1523,7 +1697,7 @@ export function AcademicErpWorkspaceClient({
                               type="button"
                               disabled={isActaClosed || isPending}
                               onClick={() => handleSaveGrade(item.id)}
-                              className="px-3 py-1.5 rounded-lg bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold text-[11px] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-40"
+                              className="min-h-10 sm:min-h-0 px-2.5 py-1 rounded-lg bg-[var(--nexus-ink)] text-[var(--nexus-surface)] font-bold text-[11px] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-40"
                             >
                               <Save className="w-3 h-3" />
                               Guardar
@@ -1538,11 +1712,11 @@ export function AcademicErpWorkspaceClient({
             </div>
 
             {/* Panel Derecho: Control de Asistencia y Justificaciones */}
-            <div className="@3xl/workspace:col-span-5 card-glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-3.5 gap-2">
+            <div className="@3xl/workspace:col-span-5 card-glass rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between border-b border-[var(--nexus-ink)]/10 pb-2.5 gap-2">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)] flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-[var(--nexus-ink)] flex items-center gap-1.5">
                       <CalendarCheck className="w-4 h-4 text-amber-600" />
                       <span>Sesiones y justificaciones</span>
                     </h3>
@@ -1550,12 +1724,12 @@ export function AcademicErpWorkspaceClient({
                       P = Presente · J = Justificada · T = Tarde · A = Ausente
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-2.5 shrink-0">
                     {canManageAcademic && !isActaClosed && (
                       <button
                         type="button"
                         onClick={() => setShowNewSessionForm((v) => !v)}
-                        className="px-3 py-1.5 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-bold text-[var(--nexus-ink)] inline-flex items-center gap-1 hover:border-[var(--nexus-ink)]/35 cursor-pointer"
+                        className="min-h-10 sm:min-h-0 px-3 py-1.5 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-bold text-[var(--nexus-ink)] inline-flex items-center gap-1 hover:border-[var(--nexus-ink)]/35 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         Nueva clase
@@ -1563,10 +1737,10 @@ export function AcademicErpWorkspaceClient({
                     )}
                     {visibleEnrollments.length > 0 && (
                       <div className="text-right">
-                        <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
+                        <span className="text-[10px] text-[var(--nexus-ink)]/70 block">
                           Asistencia
                         </span>
-                        <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
+                        <span className="text-lg sm:text-xl font-bold text-[var(--nexus-ink)] font-mono">
                           {attendanceCalc.currentAttendancePct.toFixed(0)}%
                         </span>
                       </div>
@@ -1577,7 +1751,7 @@ export function AcademicErpWorkspaceClient({
                 {showNewSessionForm && canManageAcademic && !isActaClosed && (
                   <form
                     onSubmit={handleCreateSession}
-                    className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-2.5 text-xs"
+                    className="p-3 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-2 text-xs"
                   >
                     <div>
                       <label className="block text-[11px] font-semibold text-[var(--nexus-ink)]/70 mb-1">
@@ -1590,7 +1764,7 @@ export function AcademicErpWorkspaceClient({
                         value={newSessionTitle}
                         onChange={(e) => setNewSessionTitle(e.target.value)}
                         placeholder="Ej. Introducción al módulo"
-                        className="w-full px-3 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
+                        className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1603,7 +1777,7 @@ export function AcademicErpWorkspaceClient({
                           required
                           value={newSessionDate}
                           onChange={(e) => setNewSessionDate(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
+                          className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
                         />
                       </div>
                       <div>
@@ -1615,7 +1789,7 @@ export function AcademicErpWorkspaceClient({
                           value={newSessionUrl}
                           onChange={(e) => setNewSessionUrl(e.target.value)}
                           placeholder="https://..."
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
+                          className="w-full min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]"
                         />
                       </div>
                     </div>
@@ -1623,14 +1797,14 @@ export function AcademicErpWorkspaceClient({
                       <button
                         type="button"
                         onClick={() => setShowNewSessionForm(false)}
-                        className="px-3 py-1.5 rounded-lg border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] font-semibold cursor-pointer"
+                        className="min-h-10 sm:min-h-0 px-3 py-1.5 rounded-lg border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] font-semibold cursor-pointer"
                       >
                         Cancelar
                       </button>
                       <button
                         type="submit"
                         disabled={isPending}
-                        className="btn-obsidian px-4 py-1.5 rounded-lg font-bold cursor-pointer disabled:opacity-50"
+                        className="btn-obsidian min-h-10 sm:min-h-0 px-3.5 py-1.5 rounded-lg font-bold cursor-pointer disabled:opacity-50"
                       >
                         Programar clase
                       </button>
@@ -1639,17 +1813,17 @@ export function AcademicErpWorkspaceClient({
                 )}
 
                 {activeBundle.sessions.length === 0 ? (
-                  <p className="text-xs text-[var(--nexus-ink)]/70 py-4">
+                  <p className="text-xs text-[var(--nexus-ink)]/70 py-3">
                     Esta sección aún no tiene clases programadas.
                   </p>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {activeBundle.sessions.map((ses) => {
                       const currentStatus = attendanceBySession[ses.id];
                       return (
                         <div
                           key={ses.id}
-                          className="p-3 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 flex items-center justify-between gap-2 text-xs"
+                          className="p-2.5 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
                             <span className="text-[10px] font-mono text-[var(--nexus-ink)]/70 flex items-center gap-1">
@@ -1688,7 +1862,7 @@ export function AcademicErpWorkspaceClient({
                                 onClick={() =>
                                   handleRecordAttendance(ses.id, btn.key)
                                 }
-                                className={`w-7 h-7 rounded-lg font-mono text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-default ${
+                                className={`min-h-10 min-w-9 sm:min-h-7 sm:min-w-7 rounded-lg font-mono text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-default ${
                                   currentStatus === btn.key
                                     ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
                                     : 'bg-[var(--nexus-ink)]/[0.06] text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10'
@@ -1706,12 +1880,12 @@ export function AcademicErpWorkspaceClient({
               </div>
 
               {visibleEnrollments.length === 0 ? (
-                <div className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)]/70 flex items-center gap-2.5">
+                <div className="p-3 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)]/70 flex items-center gap-2">
                   <Users className="w-4 h-4 text-[var(--nexus-ink)]/60 shrink-0" />
                   <span>Sin estudiantes inscritos aún</span>
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-2 text-xs">
+                <div className="p-3 rounded-xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[var(--nexus-ink)]/70">
                       Estado de asistencia:
@@ -1730,7 +1904,7 @@ export function AcademicErpWorkspaceClient({
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--nexus-ink)]/10">
+                  <div className="flex items-center justify-between pt-1.5 border-t border-[var(--nexus-ink)]/10">
                     <span className="text-[var(--nexus-ink)] font-semibold">
                       Resultado final (nota y asistencia):
                     </span>
@@ -1753,6 +1927,16 @@ export function AcademicErpWorkspaceClient({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Vista 4: Boleta Consolidada por Sección / Cohorte (PDF & Excel) */}
+      {activeTab === 'boleta_pdf' && canManageAcademic && (
+        <SectionBoletaConsolidatedView
+          scopes={effectiveBoletaScopes}
+          lapsos={boletaScopes.lapsos}
+          institutionSettings={institutionSettings}
+          defaultCohortId={activeBundle.cohortId}
+        />
       )}
 
       {/* Modal compacto de enlace compartido (/s/[token]) */}

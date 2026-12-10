@@ -11,6 +11,17 @@ export type {
   CohortErpAuditSummary,
   CohortErpBundle,
   AttendanceCalculationResult,
+  SectionBoletaScopeKind,
+  SectionBoletaScopeOption,
+  AcademicLapsoOption,
+  SectionBoletaScopesResult,
+  SectionBoletaSubject,
+  SectionBoletaStudentSubjectGrade,
+  SectionBoletaStudentRow,
+  SectionBoletaInstitutionMeta,
+  SectionBoletaHeaderMeta,
+  SectionBoletaLapsoMeta,
+  SectionBoletaConsolidatedBundle,
 } from './domain/entities';
 export {
   ATTENDANCE_WEIGHT_MAP,
@@ -22,6 +33,13 @@ export {
   normalizeBase100ToVe20,
   normalizeVe20ToBase100,
   computeAnnualLiceoDefinitive,
+  resolveSubjectVe20Score,
+  buildSectionBoletaMatrix,
+  type SectionBoletaComputedCell,
+  type SectionBoletaStudentVerdict,
+  type SectionBoletaComputedStudentRow,
+  type SectionBoletaSummaryStats,
+  type SectionBoletaMatrix,
 } from './domain/rules';
 export {
   attendanceStatusSchema,
@@ -40,6 +58,8 @@ export {
   sharedResourceTypeSchema,
   sharedLinkScopeSchema,
   createSharedLinkSchema,
+  updateEvaluationItemTypeSchema,
+  getSectionBoletaSchema,
   type GradeRectificationRequestInput,
   type CreateSessionInput,
   type RecordAttendanceInput,
@@ -51,9 +71,13 @@ export {
   type BatchGradeSubmissionsInput,
   type AddCellFeedbackInput,
   type CreateSharedLinkInput,
+  type UpdateEvaluationItemTypeInput,
+  type GetSectionBoletaInput,
 } from './application/schemas';
 export {
   listCohortErpBundles,
+  listSectionBoletaScopes,
+  getSectionConsolidatedBoletaRpc,
   type CohortStudentRosterItem,
   type CohortAttendanceRecordItem,
   type CohortSubmissionItem,
@@ -71,5 +95,7 @@ export {
   batchGradeSubmissionsAction,
   addCellFeedbackAction,
   createSharedPlanillaLinkAction,
+  updateEvaluationItemTypeAction,
+  getSectionBoletaAction,
 } from './presentation/actions';
 export { AcademicErpWorkspaceClient } from './presentation/components/AcademicErpWorkspaceClient';

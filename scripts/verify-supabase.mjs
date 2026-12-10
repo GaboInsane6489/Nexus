@@ -224,6 +224,57 @@ async function verifySupabase() {
   }
 
   console.log('\n-------------------------------------------------------------------');
+  console.log(' 1E. VERIFICACIÓN FASE 19 (BOLETAS PDF Y CONSTANCIAS QR)');
+  console.log('-------------------------------------------------------------------');
+
+  let phase19Ready = true;
+  const phase19Gaps = [];
+
+  const { error: inst19Err } = await supabase
+    .from('institution_settings')
+    .select('id, director_name, director_title, institution_code, city_label')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (inst19Err) {
+    phase19Ready = false;
+    phase19Gaps.push('institution_settings.director_name');
+    console.log(
+      `[PENDING_SQL] public.institution_settings (Fase 19) -> Pendiente ejecutar migración Fase 19 (${inst19Err.code ?? 'MISSING'})`
+    );
+  } else {
+    console.log('[OK] Columnas Fase 19 verificadas en public.institution_settings');
+  }
+
+  const { error: cert19Err } = await supabase
+    .from('certificates')
+    .select('id, document_type, snapshot_payload')
+    .limit(1);
+
+  if (cert19Err) {
+    phase19Ready = false;
+    phase19Gaps.push('certificates.document_type');
+    console.log(
+      `[PENDING_SQL] public.certificates (Fase 19) -> Pendiente ejecutar migración Fase 19 (${cert19Err.code ?? 'MISSING'})`
+    );
+  } else {
+    console.log('[OK] Columnas Fase 19 verificadas en public.certificates');
+  }
+
+  const { error: boletaRpcErr } = await supabase.rpc('rpc_get_section_consolidated_boleta', {
+    p_section_id: null,
+    p_cohort_id: null,
+    p_lapso_id: null,
+  });
+  if (boletaRpcErr && (boletaRpcErr.code === 'PGRST202' || /could not find the function/i.test(boletaRpcErr.message))) {
+    phase19Ready = false;
+    phase19Gaps.push('rpc_get_section_consolidated_boleta');
+    console.log('[PENDING_SQL] RPC rpc_get_section_consolidated_boleta -> Pendiente SQL Fase 19');
+  } else {
+    console.log('[OK] RPC rpc_get_section_consolidated_boleta registrada en PostgREST');
+  }
+
+  console.log('\n-------------------------------------------------------------------');
   console.log(' 2. PRUEBAS E2E DE FUNCIONES RPC EN VIVO CONTRA POSTGRESQL 17');
   console.log('-------------------------------------------------------------------');
 
@@ -257,10 +308,11 @@ async function verifySupabase() {
   if (
     phase15PendingTables.length === 0 &&
     phase16PendingTables.length === 0 &&
-    phase18PendingTables.length === 0
+    phase18PendingTables.length === 0 &&
+    phase19Ready
   ) {
     console.log(
-      ` [VERIFICACIÓN DEDUCTIVA COMPLETA]: ${requiredTables.length} TABLAS CORE + ${phase15ReadyCount} TABLAS FASE 15 + ${phase16ReadyCount} TABLAS FASE 16 + ${phase18ReadyCount} TABLAS FASE 18 + RPCs EN PRODUCCIÓN`
+      ` [VERIFICACIÓN DEDUCTIVA COMPLETA]: ${requiredTables.length} TABLAS CORE + ${phase15ReadyCount} TABLAS FASE 15 + ${phase16ReadyCount} TABLAS FASE 16 + ${phase18ReadyCount} TABLAS FASE 18 + FASE 19 + RPCs EN PRODUCCIÓN`
     );
   } else {
     const pendingParts = [];
@@ -277,6 +329,11 @@ async function verifySupabase() {
     if (phase18PendingTables.length > 0) {
       pendingParts.push(
         `FASE 18 PENDIENTE SQL (${phase18PendingTables.length}/${phase18Tables.length}: ${phase18PendingTables.join(', ')})`
+      );
+    }
+    if (!phase19Ready) {
+      pendingParts.push(
+        `FASE 19 PENDIENTE SQL (${phase19Gaps.join(', ')})`
       );
     }
     console.log(

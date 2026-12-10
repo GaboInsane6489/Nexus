@@ -11,9 +11,11 @@ import {
   createEvaluationItemSchema,
   createSessionSchema,
   createSharedLinkSchema,
+  getSectionBoletaSchema,
   gradeSubmissionSchema,
   recordAttendanceSchema,
   rectifyGradeSchema,
+  updateEvaluationItemTypeSchema,
   type AddCellFeedbackInput,
   type BatchGradeSubmissionsInput,
   type CloseCohortInput,
@@ -21,10 +23,17 @@ import {
   type CreateEvaluationItemInput,
   type CreateSessionInput,
   type CreateSharedLinkInput,
+  type GetSectionBoletaInput,
   type GradeSubmissionInput,
   type RecordAttendanceInput,
   type RectifyGradeInput,
+  type UpdateEvaluationItemTypeInput,
 } from '../application/schemas';
+import type {
+  EvaluationType,
+  SectionBoletaConsolidatedBundle,
+} from '../domain/entities';
+import { AcademicErpDomainError } from '../domain/errors';
 import {
   batchUpsertSubmissionGradeRecords,
   callCloseCohortGradebookRpc,
@@ -33,10 +42,12 @@ import {
   insertGradeRectificationAndUpdateScore,
   insertGridCellFeedbackRecord,
   insertSharedPlanillaLinkRecord,
+  updateEvaluationItemTypeRecord,
   upsertAttendanceRecords,
   upsertLessonProgressAndAwardXp,
   upsertSubmissionGradeRecord,
 } from '../infrastructure/mutations';
+import { getSectionConsolidatedBoletaRpc } from '../infrastructure/queries';
 
 async function requireRoles(
   allowedRoles: AppRole[],
@@ -488,6 +499,111 @@ export async function createSharedPlanillaLinkAction(
           ? 'MISSING_TABLE_PGRST205'
           : 'DB_INSERT_FAILED',
         message,
+      },
+    };
+  }
+}
+
+export async function updateEvaluationItemTypeAction(
+  input: UpdateEvaluationItemTypeInput
+): Promise<ActionResult<{ id: string; type: EvaluationType }>> {
+  const auth = await requireRoles(
+    ['instructor', 'coordinator', 'super_admin'],
+    'Se requiere rol instructor, coordinator o super_admin para actualizar evaluaciones.'
+  );
+  if ('failure' in auth) return auth.failure;
+
+  const parsed = updateEvaluationItemTypeSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Datos inválidos para actualizar el tipo de evaluación.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
+    };
+  }
+
+  try {
+    const updated = await updateEvaluationItemTypeRecord(parsed.data, {
+      userId: auth.profile.id,
+      role: auth.profile.role,
+    });
+    revalidateErpRoutes();
+    return {
+      success: true,
+      data: updated,
+      message: 'Tipo de evaluación actualizado correctamente.',
+    };
+  } catch (err) {
+    if (err instanceof AcademicErpDomainError) {
+      return {
+        success: false,
+        error: {
+          code: err.code,
+          message: err.message,
+        },
+      };
+    }
+    return {
+      success: false,
+      error: {
+        code: 'DB_UPDATE_FAILED',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Error al actualizar el tipo de evaluación.',
+      },
+    };
+  }
+}
+
+export async function getSectionBoletaAction(
+  input: GetSectionBoletaInput
+): Promise<ActionResult<SectionBoletaConsolidatedBundle>> {
+  const auth = await requireRoles(
+    ['instructor', 'coordinator', 'super_admin'],
+    'Se requiere rol instructor, coordinator o super_admin para consultar la boleta consolidada.'
+  );
+  if ('failure' in auth) return auth.failure;
+
+  const parsed = getSectionBoletaSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Selecciona una sección o cohorte válida.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
+    };
+  }
+
+  try {
+    const bundle = await getSectionConsolidatedBoletaRpc(parsed.data);
+    return {
+      success: true,
+      data: bundle,
+    };
+  } catch (err) {
+    if (err instanceof AcademicErpDomainError) {
+      return {
+        success: false,
+        error: {
+          code: err.code,
+          message: err.message,
+        },
+      };
+    }
+    return {
+      success: false,
+      error: {
+        code: 'RPC_BOLETA_FAILED',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'No se pudo generar la boleta consolidada.',
       },
     };
   }

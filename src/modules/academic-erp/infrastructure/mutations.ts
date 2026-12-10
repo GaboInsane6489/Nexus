@@ -1,6 +1,7 @@
 'use server';
 
 import { createHash, randomBytes } from 'node:crypto';
+import type { AppRole } from '@/modules/iam';
 import { createSupabaseServerClient } from '@/shared/lib/supabase/server';
 import type {
   AddCellFeedbackOutput,
@@ -12,7 +13,10 @@ import type {
   GradeSubmissionOutput,
   RecordAttendanceOutput,
   RectifyGradeOutput,
+  UpdateEvaluationItemTypeOutput,
 } from '../application/schemas';
+import type { EvaluationType } from '../domain/entities';
+import { AcademicErpDomainError } from '../domain/errors';
 
 function isMissingTableError(error: { code?: string | null; message?: string | null } | null): boolean {
   if (!error) return false;
@@ -421,5 +425,87 @@ export async function insertSharedPlanillaLinkRecord(
   return {
     sharePath: `/s/${rawToken}`,
     expiresAt,
+  };
+}
+
+export async function updateEvaluationItemTypeRecord(
+  input: UpdateEvaluationItemTypeOutput,
+  actor: { userId: string; role: AppRole }
+): Promise<{ id: string; type: EvaluationType }> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data: evalItem, error: evalFetchError } = await supabase
+    .from('evaluation_items')
+    .select('id, cohort_id, type')
+    .eq('id', input.evaluationId)
+    .maybeSingle();
+
+  if (evalFetchError) {
+    throw new Error(evalFetchError.message);
+  }
+  if (!evalItem) {
+    throw new Error('Rubro de evaluación no encontrado.');
+  }
+
+  const { data: cohortMeta, error: cohortFetchError } = await supabase
+    .from('cohorts')
+    .select('id, status, instructor_id')
+    .eq('id', evalItem.cohort_id)
+    .maybeSingle();
+
+  if (cohortFetchError) {
+    throw new Error(cohortFetchError.message);
+  }
+  if (!cohortMeta) {
+    throw new Error('La cohorte asociada a esta evaluación no existe.');
+  }
+  if (cohortMeta.status === 'closed') {
+    throw new AcademicErpDomainError(
+      'ACTA_CLOSED',
+      'El acta de esta cohorte está cerrada. No se pueden modificar los rubros de evaluación.'
+    );
+  }
+
+  let isAuthorized =
+    actor.role === 'super_admin' ||
+    actor.role === 'coordinator' ||
+    (actor.role === 'instructor' && cohortMeta.instructor_id === actor.userId);
+
+  if (!isAuthorized && actor.role === 'instructor') {
+    const { data: secSubject } = await supabase
+      .from('section_subjects')
+      .select('id')
+      .eq('cohort_id', cohortMeta.id)
+      .eq('instructor_id', actor.userId)
+      .limit(1)
+      .maybeSingle();
+    if (secSubject) {
+      isAuthorized = true;
+    }
+  }
+
+  if (!isAuthorized) {
+    throw new AcademicErpDomainError(
+      'RBAC_FORBIDDEN',
+      'Solo dirección, coordinación o el docente asignado a esta cohorte pueden actualizar el tipo de evaluación.'
+    );
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from('evaluation_items')
+    .update({ type: input.type })
+    .eq('id', input.evaluationId)
+    .select('id, type')
+    .single();
+
+  if (updateError || !updated) {
+    throw new Error(
+      updateError?.message ?? 'No se pudo actualizar el tipo de evaluación.'
+    );
+  }
+
+  return {
+    id: updated.id,
+    type: updated.type as EvaluationType,
   };
 }

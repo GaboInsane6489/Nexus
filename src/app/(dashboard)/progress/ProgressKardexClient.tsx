@@ -13,6 +13,7 @@ import {
   GraduationCap,
   Info,
   Printer,
+  QrCode,
   Receipt,
   TrendingUp,
   Users,
@@ -294,15 +295,15 @@ export function ProgressKardexClient({
           : 'Solvencia Escolar BCV · Sin recibos';
 
   const boletaSection = (
-    <section className="card-glass rounded-3xl p-5 sm:p-6 space-y-4 print:border-none print:shadow-none print:p-0">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--nexus-ink)]/10 pb-4">
-        <div className="min-w-0 space-y-1">
+    <section className="card-glass rounded-2xl p-3.5 space-y-2.5 print:border-none print:shadow-none print:p-0">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--nexus-ink)]/10 pb-2.5">
+        <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <GraduationCap
               className="w-4 h-4 text-[var(--nexus-accent)] shrink-0"
               strokeWidth={1.75}
             />
-            <h2 className="font-serif text-lg sm:text-xl text-[var(--nexus-ink)] tracking-tight">
+            <h2 className="font-serif text-base sm:text-lg text-[var(--nexus-ink)] tracking-tight">
               Boleta Consolidada Oficial (Escala 01–20)
             </h2>
           </div>
@@ -316,14 +317,23 @@ export function ProgressKardexClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handlePrintBoleta}
-          className="btn-obsidian inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold shrink-0 print:hidden cursor-pointer"
-        >
-          <Printer className="w-3.5 h-3.5" strokeWidth={1.75} />
-          <span>Imprimir Boleta (PDF)</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+          <Link
+            href="/verify"
+            className="btn-glass inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+          >
+            <QrCode className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+            <span>Solicitar Constancia QR</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handlePrintBoleta}
+            className="btn-obsidian inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Imprimir Boleta (PDF)</span>
+          </button>
+        </div>
       </div>
 
       <NexusDataGrid
@@ -348,11 +358,11 @@ export function ProgressKardexClient({
   );
 
   return (
-    <div className="space-y-6 animate-reveal">
+    <div className="space-y-3.5 animate-reveal">
       {/* Cabecera principal */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+          <h1 className="font-serif text-lg sm:text-xl text-[var(--nexus-ink)] tracking-tight">
             {isGuardian ? 'Portal del Representante y Boleta Oficial' : 'Mi progreso y récord académico'}
           </h1>
           <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">
@@ -406,7 +416,7 @@ export function ProgressKardexClient({
         <div
           role="navigation"
           aria-label="Selector de estudiante representado"
-          className="card-glass rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden"
+          className="card-glass rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 print:hidden"
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--nexus-ink)] shrink-0">
             <Users className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.8} />
@@ -475,30 +485,30 @@ export function ProgressKardexClient({
 
       {/* Franja resumen académico en escala venezolana 01–20 */}
       {(!isGuardian || representedStudents.length > 0) && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="card-glass rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="card-glass rounded-2xl p-3 flex items-center justify-between gap-2.5">
             <div>
               <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
                 Asignaturas activas
               </span>
-              <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono tabular-nums">
+              <span className="text-lg sm:text-xl font-bold text-[var(--nexus-ink)] font-mono tabular-nums">
                 {enrollmentsCount.active}
               </span>
               <span className="text-[11px] text-[var(--nexus-ink)]/60 block">
                 {enrollmentsCount.completed} aprobadas · {enrollmentsCount.total} total
               </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[var(--nexus-ink)]/5 flex items-center justify-center text-[var(--nexus-ink)]">
-              <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
+            <div className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)]/5 flex items-center justify-center text-[var(--nexus-ink)]">
+              <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
             </div>
           </div>
 
-          <div className="card-glass rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div className="card-glass rounded-2xl p-3 flex items-center justify-between gap-2.5">
             <div>
               <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
                 Promedio general (01–20)
               </span>
-              <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono tabular-nums">
+              <span className="text-lg sm:text-xl font-bold text-[var(--nexus-ink)] font-mono tabular-nums">
                 {formattedAverageVe20 === '—' ? '—' : `${formattedAverageVe20} / 20`}
               </span>
               <span className="text-[11px] text-[var(--nexus-ink)]/60 block font-mono">
@@ -507,17 +517,17 @@ export function ProgressKardexClient({
                   : 'Sin calificaciones'}
               </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[var(--nexus-accent)]/12 flex items-center justify-center text-[var(--nexus-accent)]">
-              <TrendingUp className="w-5 h-5" strokeWidth={1.75} />
+            <div className="w-8 h-8 rounded-xl bg-[var(--nexus-accent)]/12 flex items-center justify-center text-[var(--nexus-accent)]">
+              <TrendingUp className="w-4 h-4" strokeWidth={1.75} />
             </div>
           </div>
 
-          <div className="card-glass rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div className="card-glass rounded-2xl p-3 flex items-center justify-between gap-2.5">
             <div>
               <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
                 Asistencia acumulada
               </span>
-              <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono tabular-nums">
+              <span className="text-lg sm:text-xl font-bold text-[var(--nexus-ink)] font-mono tabular-nums">
                 {enrollmentsCount.total > 0
                   ? `${enrollmentsCount.averageAttendance.toFixed(0)}%`
                   : '—'}
@@ -526,8 +536,8 @@ export function ProgressKardexClient({
                 Umbral institucional: 80%
               </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-700">
-              <Check className="w-5 h-5" strokeWidth={2} />
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-700">
+              <Check className="w-4 h-4" strokeWidth={2} />
             </div>
           </div>
         </div>
@@ -539,8 +549,8 @@ export function ProgressKardexClient({
       {/* Panel de Gamificación y Participación: completo para estudiantes, condensado para representantes */}
       {isGuardian ? (
         representedStudents.length > 0 ? (
-          <section className="card-glass rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-            <div className="space-y-1">
+          <section className="card-glass rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+            <div className="space-y-0.5">
               <h3 className="text-sm font-bold text-[var(--nexus-ink)] flex items-center gap-2">
                 <Flame className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.8} />
                 <span>Constancia y actividad semanal del representado</span>
@@ -549,29 +559,29 @@ export function ProgressKardexClient({
                 Seguimiento condensado de hábitos de estudio en los últimos 7 días.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
+            <div className="flex flex-wrap items-center gap-4 text-xs">
               <div>
                 <span className="text-[11px] text-[var(--nexus-ink)]/65 block">Nivel actual</span>
-                <span className="font-mono font-bold text-base text-[var(--nexus-ink)]">
+                <span className="font-mono font-bold text-sm text-[var(--nexus-ink)]">
                   Nv. {gamification.currentLevel}
                 </span>
               </div>
               <div>
                 <span className="text-[11px] text-[var(--nexus-ink)]/65 block">XP acumulado</span>
-                <span className="font-mono font-bold text-base text-[var(--nexus-ink)]">
+                <span className="font-mono font-bold text-sm text-[var(--nexus-ink)]">
                   {gamification.xpTotal.toLocaleString('es-VE')} pts
                 </span>
               </div>
               <div>
                 <span className="text-[11px] text-[var(--nexus-ink)]/65 block">Racha activa</span>
-                <span className="font-mono font-bold text-base text-[var(--nexus-ink)]">
+                <span className="font-mono font-bold text-sm text-[var(--nexus-ink)]">
                   {gamification.streakDays}{' '}
                   {gamification.streakDays === 1 ? 'día' : 'días'}
                 </span>
               </div>
               <div>
                 <span className="text-[11px] text-[var(--nexus-ink)]/65 block">Últimos 7 días</span>
-                <span className="font-mono font-bold text-base text-[var(--nexus-ink)]">
+                <span className="font-mono font-bold text-sm text-[var(--nexus-ink)]">
                   +{weeklyTotalXp} pts
                 </span>
               </div>
@@ -579,11 +589,11 @@ export function ProgressKardexClient({
           </section>
         ) : null
       ) : (
-        <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5 print:hidden">
-          <div className="@3xl/workspace:col-span-8 card-glass rounded-3xl p-5 sm:p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--nexus-ink)]/10 pb-4">
+        <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-3.5 print:hidden">
+          <div className="@3xl/workspace:col-span-8 card-glass rounded-2xl p-3.5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[var(--nexus-ink)]/10 pb-2.5">
               <div>
-                <h3 className="text-base font-bold text-[var(--nexus-ink)] flex items-center gap-2">
+                <h3 className="text-sm font-bold text-[var(--nexus-ink)] flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
                   <span>Actividad semanal</span>
                 </h3>
@@ -597,12 +607,12 @@ export function ProgressKardexClient({
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 sm:gap-6">
+              <div className="grid grid-cols-3 gap-3 sm:gap-4">
                 <div>
-                  <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
-                    Inscripciones activas
+                  <span className="text-[10.5px] text-[var(--nexus-ink)]/70 block">
+                    Inscripciones
                   </span>
-                  <span className="text-xl font-bold text-[var(--nexus-ink)] font-mono">
+                  <span className="text-base sm:text-lg font-bold text-[var(--nexus-ink)] font-mono">
                     {enrollmentsCount.active}
                   </span>
                   <span className="text-[10px] text-[var(--nexus-ink)]/60 block">
@@ -610,16 +620,16 @@ export function ProgressKardexClient({
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
+                  <span className="text-[10.5px] text-[var(--nexus-ink)]/70 block">
                     Promedio (01–20)
                   </span>
-                  <span className="text-xl font-bold text-[var(--nexus-ink)] font-mono">
+                  <span className="text-base sm:text-lg font-bold text-[var(--nexus-ink)] font-mono">
                     {formattedAverageVe20}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[var(--nexus-ink)]/70 block">Asistencia</span>
-                  <span className="text-xl font-bold text-[var(--nexus-ink)] font-mono">
+                  <span className="text-[10.5px] text-[var(--nexus-ink)]/70 block">Asistencia</span>
+                  <span className="text-base sm:text-lg font-bold text-[var(--nexus-ink)] font-mono">
                     {enrollmentsCount.averageAttendance}%
                   </span>
                 </div>
@@ -627,12 +637,12 @@ export function ProgressKardexClient({
             </div>
 
             {hasWeeklyXp ? (
-              <div className="relative h-44 pt-4 flex items-end justify-between gap-2 sm:gap-4 border-b border-dashed border-[var(--nexus-ink)]/15 pb-3 px-1">
+              <div className="relative h-32 sm:h-36 pt-3 flex items-end justify-between gap-2 sm:gap-3 border-b border-dashed border-[var(--nexus-ink)]/15 pb-2 px-1">
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-x-1 top-4 h-[calc(100%-3rem)] w-[calc(100%-0.5rem)]"
+                  className="pointer-events-none absolute inset-x-1 top-3 h-[calc(100%-2.25rem)] w-[calc(100%-0.5rem)]"
                 >
                   <line
                     x1="0"
@@ -671,20 +681,20 @@ export function ProgressKardexClient({
                 {weeklyActivity.map((day) => {
                   const isSelected = selectedDay.dateKey === day.dateKey;
                   const barHeightPx =
-                    day.xpEarned > 0 ? Math.max(18, Math.round((day.xpEarned / maxXp) * 128)) : 10;
+                    day.xpEarned > 0 ? Math.max(14, Math.round((day.xpEarned / maxXp) * 86)) : 8;
 
                   return (
                     <button
                       key={day.dateKey}
                       type="button"
                       onClick={() => setSelectedDateKey(day.dateKey)}
-                      className="relative z-10 group flex-1 flex flex-col items-center gap-2 focus:outline-none cursor-pointer"
+                      className="relative z-10 group flex-1 flex flex-col items-center gap-1.5 focus:outline-none cursor-pointer"
                     >
                       <div
                         style={{ height: `${barHeightPx}px` }}
-                        className={`w-full max-w-[42px] rounded-t-xl transition-all duration-300 ${
+                        className={`w-full max-w-[38px] rounded-t-xl transition-all duration-300 ${
                           day.isToday || isSelected
-                            ? 'bg-[var(--nexus-ink)] shadow-[0_10px_20px_rgba(9,11,15,0.22)]'
+                            ? 'bg-[var(--nexus-ink)] shadow-[0_8px_16px_rgba(9,11,15,0.2)]'
                             : 'bg-[var(--nexus-ink)]/15 group-hover:bg-[var(--nexus-ink)]/30'
                         }`}
                       />
@@ -702,25 +712,25 @@ export function ProgressKardexClient({
                 })}
               </div>
             ) : (
-              <div className="min-h-44 py-4 flex flex-col items-center justify-center text-center border border-dashed border-[var(--nexus-ink)]/15 rounded-2xl px-4 bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]">
-                <EmptyStateSvg variant="activity" className="w-20 h-20 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-[var(--nexus-ink)]">
+              <div className="min-h-32 py-3 flex flex-col items-center justify-center text-center border border-dashed border-[var(--nexus-ink)]/15 rounded-xl px-4 bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)]">
+                <EmptyStateSvg variant="activity" className="w-16 h-16 mx-auto mb-1.5" />
+                <p className="text-xs font-semibold text-[var(--nexus-ink)]">
                   Sin puntos registrados en los últimos 7 días
                 </p>
-                <p className="text-xs text-[var(--nexus-ink)]/70 mt-1 max-w-md">
+                <p className="text-[11px] text-[var(--nexus-ink)]/70 mt-0.5 max-w-md">
                   Completa lecciones, evaluaciones o clases para sumar puntos en tu historial
                   semanal.
                 </p>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--nexus-ink)]/70">
-              <div className="flex items-center gap-5">
-                <span className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nexus-ink)]/70">
+              <div className="flex items-center gap-4">
+                <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[var(--nexus-ink)]/20 inline-block" />{' '}
                   Días anteriores
                 </span>
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[var(--nexus-ink)] inline-block" /> Hoy (+
                   {todayActivity.xpEarned} pts)
                 </span>
@@ -733,28 +743,28 @@ export function ProgressKardexClient({
             </div>
           </div>
 
-          <div className="@3xl/workspace:col-span-4 card-glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div className="@3xl/workspace:col-span-4 card-glass rounded-2xl p-3.5 flex flex-col justify-between space-y-2">
             <div>
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[var(--nexus-ink)]">
+                <h3 className="text-sm font-bold text-[var(--nexus-ink)]">
                   Tabla de posiciones
                 </h3>
                 <Info className="w-4 h-4 text-[var(--nexus-ink)]/50" strokeWidth={1.75} />
               </div>
-              <p className="text-xs text-[var(--nexus-ink)]/70 mt-0.5">{periodRangeLabel}</p>
+              <p className="text-[11px] text-[var(--nexus-ink)]/70 mt-0.5">{periodRangeLabel}</p>
 
               {leaderboard.length > 0 ? (
-                <div className="mt-4 space-y-2.5 text-xs">
+                <div className="mt-2.5 space-y-1.5 text-xs">
                   {leaderboard.map((row) => (
                     <div
                       key={row.userId}
-                      className={`flex items-center justify-between p-2.5 rounded-xl transition ${
+                      className={`flex items-center justify-between p-2 rounded-xl transition ${
                         row.isUser
                           ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-[0_10px_24px_rgba(9,11,15,0.2)]'
                           : 'bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <ChevronUp
                           className={`w-3.5 h-3.5 shrink-0 ${
                             row.isUser ? 'text-[var(--nexus-accent)]' : 'text-emerald-600'
@@ -788,12 +798,12 @@ export function ProgressKardexClient({
                   ))}
                 </div>
               ) : (
-                <div className="mt-6 py-8 px-4 rounded-2xl border border-dashed border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] text-center">
-                  <Award className="w-6 h-6 text-[var(--nexus-ink)]/50 mx-auto mb-2" strokeWidth={1.6} />
+                <div className="mt-3 py-5 px-3 rounded-xl border border-dashed border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] text-center">
+                  <Award className="w-5 h-5 text-[var(--nexus-ink)]/50 mx-auto mb-1.5" strokeWidth={1.6} />
                   <p className="text-xs font-semibold text-[var(--nexus-ink)]">
                     Clasificación aún sin participantes
                   </p>
-                  <p className="text-[11px] text-[var(--nexus-ink)]/70 mt-1">
+                  <p className="text-[11px] text-[var(--nexus-ink)]/70 mt-0.5">
                     Cuando los estudiantes sumen puntos en la plataforma, aparecerán aquí
                     ordenados por puntaje.
                   </p>

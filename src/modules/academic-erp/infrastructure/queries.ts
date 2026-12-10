@@ -1,13 +1,23 @@
 'use server';
 
 import { createSupabaseServerClient } from '@/shared/lib/supabase/server';
+import type { Json } from '@/shared/types/database.types';
+import type { GetSectionBoletaOutput } from '../application/schemas';
 import type {
+  AcademicLapsoOption,
   AttendanceStatus,
   ClassSessionEntity,
   CohortErpAuditSummary,
   CohortErpBundle,
   EvaluationItemEntity,
+  SectionBoletaConsolidatedBundle,
+  SectionBoletaScopeOption,
+  SectionBoletaScopesResult,
+  SectionBoletaStudentRow,
+  SectionBoletaStudentSubjectGrade,
+  SectionBoletaSubject,
 } from '../domain/entities';
+import { AcademicErpDomainError } from '../domain/errors';
 
 export interface CohortStudentRosterItem {
   enrollmentId: string;
@@ -447,4 +457,269 @@ export async function listCohortErpBundles(
   }
 
   return bundles;
+}
+
+function isMissingRpcError(error: { code?: string | null; message?: string | null } | null): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST202') return true;
+  const msg = (error.message ?? '').toLowerCase();
+  return (
+    msg.includes('pgrst202') ||
+    msg.includes('could not find the function')
+  );
+}
+
+type JsonRecord = Record<string, Json | undefined>;
+
+function isJsonRecord(value: Json | undefined): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readString(record: JsonRecord, key: string, fallback = ''): string {
+  const val = record[key];
+  return typeof val === 'string' ? val : fallback;
+}
+
+function readNullableString(record: JsonRecord, key: string): string | null {
+  const val = record[key];
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  return null;
+}
+
+function readNumber(record: JsonRecord, key: string, fallback = 0): number {
+  const val = record[key];
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return val;
+  }
+  if (typeof val === 'string' && val.trim().length > 0) {
+    const parsed = Number(val);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return fallback;
+}
+
+export async function listSectionBoletaScopes(): Promise<SectionBoletaScopesResult> {
+  const supabase = await createSupabaseServerClient();
+
+  const [sectionsRes, gradeLevelsRes, termsRes, cohortsRes, lapsosRes] =
+    await Promise.all([
+      supabase
+        .from('sections')
+        .select('id, code, name, section_letter, status, academic_term_id, grade_level_id')
+        .order('code', { ascending: true })
+        .limit(60),
+      supabase
+        .from('grade_levels')
+        .select('id, name, sort_order')
+        .order('sort_order', { ascending: true })
+        .limit(40),
+      supabase
+        .from('academic_terms')
+        .select('id, code, name, start_date')
+        .order('start_date', { ascending: false })
+        .limit(20),
+      supabase
+        .from('cohorts')
+        .select('id, code, name, academic_term_id, status, start_date')
+        .order('start_date', { ascending: false })
+        .limit(60),
+      supabase
+        .from('academic_lapsos')
+        .select('id, academic_term_id, lapso_number, code, name, weight_pct')
+        .order('lapso_number', { ascending: true })
+        .limit(40),
+    ]);
+
+  const gradeLevelMap = new Map<string, string>();
+  if (!gradeLevelsRes.error && Array.isArray(gradeLevelsRes.data)) {
+    for (const gl of gradeLevelsRes.data) {
+      gradeLevelMap.set(gl.id, gl.name);
+    }
+  }
+
+  const termMap = new Map<string, { code: string; name: string }>();
+  if (!termsRes.error && Array.isArray(termsRes.data)) {
+    for (const term of termsRes.data) {
+      termMap.set(term.id, { code: term.code, name: term.name });
+    }
+  }
+
+  const scopes: SectionBoletaScopeOption[] = [];
+
+  if (!sectionsRes.error && Array.isArray(sectionsRes.data)) {
+    for (const sec of sectionsRes.data) {
+      const gradeName = gradeLevelMap.get(sec.grade_level_id);
+      const term = termMap.get(sec.academic_term_id);
+      const label = gradeName
+        ? `${gradeName} · Sección ${sec.section_letter}`
+        : sec.name;
+      scopes.push({
+        scopeKey: `section:${sec.id}`,
+        kind: 'section',
+        sectionId: sec.id,
+        cohortId: null,
+        code: sec.code,
+        label,
+        subLabel: term ? `${sec.code} · ${term.code}` : sec.code,
+        academicTermId: sec.academic_term_id,
+        termLabel: term ? `${term.code} — ${term.name}` : null,
+      });
+    }
+  }
+
+  if (!cohortsRes.error && Array.isArray(cohortsRes.data)) {
+    for (const ch of cohortsRes.data) {
+      const term = termMap.get(ch.academic_term_id);
+      scopes.push({
+        scopeKey: `cohort:${ch.id}`,
+        kind: 'cohort',
+        sectionId: null,
+        cohortId: ch.id,
+        code: ch.code,
+        label: `${ch.code} — ${ch.name}`,
+        subLabel: term ? `Cohorte · ${term.code}` : 'Cohorte',
+        academicTermId: ch.academic_term_id,
+        termLabel: term ? `${term.code} — ${term.name}` : null,
+      });
+    }
+  }
+
+  const lapsos: AcademicLapsoOption[] = [];
+  if (!lapsosRes.error && Array.isArray(lapsosRes.data)) {
+    for (const lap of lapsosRes.data) {
+      lapsos.push({
+        id: lap.id,
+        academicTermId: lap.academic_term_id,
+        lapsoNumber: lap.lapso_number,
+        code: lap.code,
+        name: lap.name,
+        weightPct: Number(lap.weight_pct ?? 0),
+      });
+    }
+  }
+
+  return { scopes, lapsos };
+}
+
+export async function getSectionConsolidatedBoletaRpc(
+  input: GetSectionBoletaOutput
+): Promise<SectionBoletaConsolidatedBundle> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error } = await supabase.rpc('rpc_get_section_consolidated_boleta', {
+    p_section_id: input.sectionId ?? null,
+    p_cohort_id: input.cohortId ?? null,
+    p_lapso_id: input.lapsoId ?? null,
+  });
+
+  if (error) {
+    if (isMissingRpcError(error)) {
+      throw new AcademicErpDomainError(
+        'MISSING_RPC_PGRST202',
+        'Ejecuta la migración SQL de Fase 19 para habilitar la consolidación en vivo.'
+      );
+    }
+    throw new Error(
+      error.message || 'No se pudo obtener la boleta consolidada.'
+    );
+  }
+
+  if (!isJsonRecord(data)) {
+    throw new Error('La respuesta de consolidación no tiene el formato esperado.');
+  }
+
+  const instRaw = isJsonRecord(data.institution) ? data.institution : {};
+  const sectionRaw = isJsonRecord(data.section) ? data.section : {};
+  const lapsoRaw = isJsonRecord(data.lapso) ? data.lapso : null;
+
+  const rawSubjects = Array.isArray(data.subjects) ? data.subjects : [];
+  const subjects: SectionBoletaSubject[] = [];
+  for (const item of rawSubjects) {
+    if (!isJsonRecord(item)) continue;
+    subjects.push({
+      cohortId: readString(item, 'cohort_id'),
+      courseId: readString(item, 'course_id'),
+      courseCode: readString(item, 'course_code', 'ASIG'),
+      courseTitle: readString(item, 'course_title', 'Asignatura'),
+      minPassingGrade: readNumber(item, 'min_passing_grade', 10),
+      minAttendancePct: readNumber(item, 'min_attendance_pct', 75),
+      instructorName: readString(item, 'instructor_name', 'Por asignar'),
+    });
+  }
+
+  const rawStudents = Array.isArray(data.students) ? data.students : [];
+  const students: SectionBoletaStudentRow[] = [];
+  for (const item of rawStudents) {
+    if (!isJsonRecord(item)) continue;
+    const gradesByCohort: Record<string, SectionBoletaStudentSubjectGrade> = {};
+    if (isJsonRecord(item.grades_by_cohort)) {
+      for (const [cohortKey, gradeVal] of Object.entries(item.grades_by_cohort)) {
+        if (!isJsonRecord(gradeVal)) continue;
+        gradesByCohort[cohortKey] = {
+          grade: readNumber(gradeVal, 'grade', 0),
+          roundedVe: readNumber(gradeVal, 'rounded_ve', 0),
+          attendancePct: readNumber(gradeVal, 'attendance_pct', 100),
+          status: readString(gradeVal, 'status', 'active'),
+        };
+      }
+    }
+
+    students.push({
+      studentId: readString(item, 'student_id'),
+      studentName: readString(item, 'student_name', 'Estudiante'),
+      studentDocument: readString(item, 'student_document', '—'),
+      avgGrade: readNumber(item, 'avg_grade', 0),
+      avgVe: readNumber(item, 'avg_ve', 0),
+      avgAttendance: readNumber(item, 'avg_attendance', 100),
+      gradesByCohort,
+    });
+  }
+
+  return {
+    generatedAt: readString(data, 'generated_at', new Date().toISOString()),
+    institution: {
+      institutionName: readString(instRaw, 'institution_name', 'Academia Nexus'),
+      institutionTagline: readString(
+        instRaw,
+        'institution_tagline',
+        'Formación y Control Académico'
+      ),
+      directorName: readString(instRaw, 'director_name', 'Dirección Académica'),
+      directorTitle: readString(instRaw, 'director_title', 'Director(a) del Plantel'),
+      institutionCode: readNullableString(instRaw, 'institution_code'),
+      cityLabel: readString(instRaw, 'city_label', 'Caracas, Venezuela'),
+      gradingScale: readNumber(instRaw, 'grading_scale', 20),
+      minPassingGrade: readNumber(instRaw, 'min_passing_grade', 10),
+    },
+    section: {
+      id: readString(sectionRaw, 'id'),
+      code: readString(sectionRaw, 'code'),
+      name: readString(sectionRaw, 'name'),
+      sectionLetter: readString(sectionRaw, 'section_letter'),
+      gradeLevelName: readString(sectionRaw, 'grade_level_name'),
+      termCode: readNullableString(sectionRaw, 'term_code'),
+      termName: readNullableString(sectionRaw, 'term_name'),
+      homeroomTeacherName: readString(
+        sectionRaw,
+        'homeroom_teacher_name',
+        'Por asignar'
+      ),
+    },
+    lapso: lapsoRaw
+      ? {
+          id: readString(lapsoRaw, 'id'),
+          lapsoNumber: readNumber(lapsoRaw, 'lapso_number', 1),
+          code: readString(lapsoRaw, 'code'),
+          name: readString(lapsoRaw, 'name'),
+          weightPct: readNumber(lapsoRaw, 'weight_pct', 0),
+        }
+      : null,
+    subjects,
+    students,
+  };
 }

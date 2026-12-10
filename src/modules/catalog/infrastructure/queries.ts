@@ -6,7 +6,9 @@ import type {
   CourseEntity,
   CourseModuleEntity,
   CoursePrerequisiteEdge,
+  CurriculumDagSnapshot,
   LearningPathEntity,
+  LearningPathItemEntity,
 } from '../domain/entities';
 
 export async function listAcademicTerms(limit = 20): Promise<AcademicTermEntity[]> {
@@ -51,15 +53,10 @@ export async function listPublishedLearningPaths(limit = 20): Promise<LearningPa
   }));
 }
 
-export async function getCurriculumDagSnapshot(): Promise<{
-  terms: AcademicTermEntity[];
-  paths: LearningPathEntity[];
-  courses: CourseEntity[];
-  edges: CoursePrerequisiteEdge[];
-}> {
+export async function getCurriculumDagSnapshot(): Promise<CurriculumDagSnapshot> {
   const supabase = await createSupabaseServerClient();
 
-  const [termsRes, pathsRes, coursesRes, edgesRes] = await Promise.all([
+  const [termsRes, pathsRes, coursesRes, edgesRes, pathItemsRes] = await Promise.all([
     supabase
       .from('academic_terms')
       .select('id, code, name, start_date, end_date, status')
@@ -85,6 +82,11 @@ export async function getCurriculumDagSnapshot(): Promise<{
       .from('course_prerequisites')
       .select('id, course_id, required_course_id, min_grade_required')
       .limit(100),
+    supabase
+      .from('learning_path_items')
+      .select('learning_path_id, course_id, step_order, is_mandatory')
+      .order('step_order', { ascending: true })
+      .limit(300),
   ]);
 
   const courseRows = coursesRes.data ?? [];
@@ -187,7 +189,23 @@ export async function getCurriculumDagSnapshot(): Promise<{
     minGradeRequired: Number(e.min_grade_required),
   }));
 
-  return { terms, paths, courses, edges };
+  const pathItems: LearningPathItemEntity[] = (pathItemsRes.data ?? []).map((item) => ({
+    learningPathId: item.learning_path_id,
+    courseId: item.course_id,
+    stepOrder: item.step_order,
+    isMandatory: item.is_mandatory,
+  }));
+
+  const coursePathIds: Record<string, string[]> = {};
+  for (const item of pathItems) {
+    const existing = coursePathIds[item.courseId] ?? [];
+    if (!existing.includes(item.learningPathId)) {
+      existing.push(item.learningPathId);
+      coursePathIds[item.courseId] = existing;
+    }
+  }
+
+  return { terms, paths, courses, edges, pathItems, coursePathIds };
 }
 
 interface CohortCourseRelation {

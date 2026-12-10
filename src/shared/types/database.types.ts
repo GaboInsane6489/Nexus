@@ -258,18 +258,23 @@ export type Database = {
       certificates: {
         Row: {
           academic_credits_snapshot: number;
+          academic_term_id: string | null;
           attendance_pct_snapshot: number;
           course_code_snapshot: string;
-          course_id: string;
+          course_id: string | null;
           course_title_snapshot: string;
+          document_type: string;
           enrollment_id: string | null;
           final_grade_snapshot: number;
           id: string;
           is_revoked: boolean;
           issued_at: string;
+          issued_by: string | null;
           pdf_storage_path: string | null;
           revoked_reason: string | null;
+          section_id: string | null;
           signature_hash: string;
+          snapshot_payload: Json;
           student_document_snapshot: string;
           student_full_name_snapshot: string;
           student_id: string | null;
@@ -277,18 +282,23 @@ export type Database = {
         };
         Insert: {
           academic_credits_snapshot?: number;
-          attendance_pct_snapshot: number;
+          academic_term_id?: string | null;
+          attendance_pct_snapshot?: number;
           course_code_snapshot: string;
-          course_id: string;
+          course_id?: string | null;
           course_title_snapshot: string;
+          document_type?: string;
           enrollment_id?: string | null;
-          final_grade_snapshot: number;
+          final_grade_snapshot?: number;
           id?: string;
           is_revoked?: boolean;
           issued_at?: string;
+          issued_by?: string | null;
           pdf_storage_path?: string | null;
           revoked_reason?: string | null;
+          section_id?: string | null;
           signature_hash: string;
+          snapshot_payload?: Json;
           student_document_snapshot: string;
           student_full_name_snapshot: string;
           student_id?: string | null;
@@ -296,18 +306,23 @@ export type Database = {
         };
         Update: {
           academic_credits_snapshot?: number;
+          academic_term_id?: string | null;
           attendance_pct_snapshot?: number;
           course_code_snapshot?: string;
-          course_id?: string;
+          course_id?: string | null;
           course_title_snapshot?: string;
+          document_type?: string;
           enrollment_id?: string | null;
           final_grade_snapshot?: number;
           id?: string;
           is_revoked?: boolean;
           issued_at?: string;
+          issued_by?: string | null;
           pdf_storage_path?: string | null;
           revoked_reason?: string | null;
+          section_id?: string | null;
           signature_hash?: string;
+          snapshot_payload?: Json;
           student_document_snapshot?: string;
           student_full_name_snapshot?: string;
           student_id?: string | null;
@@ -646,6 +661,7 @@ export type Database = {
           created_at: string;
           due_date: string;
           id: string;
+          lapso_id: string | null;
           sort_order: number;
           title: string;
           type: Database['public']['Enums']['evaluation_type'];
@@ -658,6 +674,7 @@ export type Database = {
           created_at?: string;
           due_date: string;
           id?: string;
+          lapso_id?: string | null;
           sort_order?: number;
           title: string;
           type?: Database['public']['Enums']['evaluation_type'];
@@ -670,6 +687,7 @@ export type Database = {
           created_at?: string;
           due_date?: string;
           id?: string;
+          lapso_id?: string | null;
           sort_order?: number;
           title?: string;
           type?: Database['public']['Enums']['evaluation_type'];
@@ -814,9 +832,13 @@ export type Database = {
           background_style: string;
           bg_color: string;
           certificate_prefix: string;
+          city_label: string;
+          director_name: string;
+          director_title: string;
           grading_scale: number;
           id: number;
           ink_color: string;
+          institution_code: string | null;
           institution_name: string;
           institution_tagline: string;
           logo_url: string | null;
@@ -832,9 +854,13 @@ export type Database = {
           background_style?: string;
           bg_color?: string;
           certificate_prefix?: string;
+          city_label?: string;
+          director_name?: string;
+          director_title?: string;
           grading_scale?: number;
           id?: number;
           ink_color?: string;
+          institution_code?: string | null;
           institution_name?: string;
           institution_tagline?: string;
           logo_url?: string | null;
@@ -850,9 +876,13 @@ export type Database = {
           background_style?: string;
           bg_color?: string;
           certificate_prefix?: string;
+          city_label?: string;
+          director_name?: string;
+          director_title?: string;
           grading_scale?: number;
           id?: number;
           ink_color?: string;
+          institution_code?: string | null;
           institution_name?: string;
           institution_tagline?: string;
           logo_url?: string | null;
@@ -1698,8 +1728,25 @@ export type Database = {
         };
         Returns: Json;
       };
+      rpc_get_section_consolidated_boleta: {
+        Args: {
+          p_cohort_id?: string;
+          p_lapso_id?: string;
+          p_section_id?: string;
+        };
+        Returns: Json;
+      };
       rpc_issue_certificate_on_completion: {
         Args: { p_enrollment_id: string };
+        Returns: Json;
+      };
+      rpc_issue_constancia: {
+        Args: {
+          p_academic_term_id?: string;
+          p_document_type: string;
+          p_section_id?: string;
+          p_student_id: string;
+        };
         Returns: Json;
       };
       rpc_report_tuition_payment: {
@@ -1713,6 +1760,10 @@ export type Database = {
       };
       rpc_resolve_shared_link: {
         Args: { p_token_hash: string };
+        Returns: Json;
+      };
+      rpc_revoke_certificate: {
+        Args: { p_certificate_id: string; p_reason: string };
         Returns: Json;
       };
     };

@@ -65,6 +65,10 @@ export function InstitutionSettingsClient({
   const [logoUrl, setLogoUrl] = useState(initialSettings.logoUrl ?? '');
   const [logoLoadError, setLogoLoadError] = useState(false);
   const [certificatePrefix, setCertificatePrefix] = useState(initialSettings.certificatePrefix);
+  const [directorName, setDirectorName] = useState(initialSettings.directorName);
+  const [directorTitle, setDirectorTitle] = useState(initialSettings.directorTitle);
+  const [institutionCode, setInstitutionCode] = useState(initialSettings.institutionCode ?? '');
+  const [cityLabel, setCityLabel] = useState(initialSettings.cityLabel);
 
   const [themePreset, setThemePreset] = useState<ThemePreset>(initialSettings.themePreset);
   const [backgroundStyle, setBackgroundStyle] = useState<BackgroundStyle>(
@@ -171,6 +175,10 @@ export function InstitutionSettingsClient({
     setLogoUrl('');
     setLogoLoadError(false);
     setCertificatePrefix(DEFAULT_INSTITUTION_SETTINGS.certificatePrefix);
+    setDirectorName(DEFAULT_INSTITUTION_SETTINGS.directorName);
+    setDirectorTitle(DEFAULT_INSTITUTION_SETTINGS.directorTitle);
+    setInstitutionCode('');
+    setCityLabel(DEFAULT_INSTITUTION_SETTINGS.cityLabel);
     setThemePreset(DEFAULT_INSTITUTION_SETTINGS.themePreset);
     setBackgroundStyle(DEFAULT_INSTITUTION_SETTINGS.backgroundStyle);
     setBgColor(DEFAULT_INSTITUTION_SETTINGS.bgColor);
@@ -198,6 +206,10 @@ export function InstitutionSettingsClient({
         institutionTagline,
         logoUrl: logoUrl.trim() || null,
         certificatePrefix,
+        directorName,
+        directorTitle,
+        institutionCode: institutionCode.trim() || null,
+        cityLabel,
         themePreset,
         backgroundStyle,
         bgColor,
@@ -228,6 +240,10 @@ export function InstitutionSettingsClient({
       setInstitutionTagline(result.data.institutionTagline);
       setLogoUrl(result.data.logoUrl ?? '');
       setCertificatePrefix(result.data.certificatePrefix);
+      setDirectorName(result.data.directorName);
+      setDirectorTitle(result.data.directorTitle);
+      setInstitutionCode(result.data.institutionCode ?? '');
+      setCityLabel(result.data.cityLabel);
       setThemePreset(result.data.themePreset);
       setBackgroundStyle(result.data.backgroundStyle);
       setBgColor(result.data.bgColor);
@@ -249,35 +265,35 @@ export function InstitutionSettingsClient({
     themePreset !== 'custom' ? THEME_PRESETS[themePreset].label : 'Personalizado';
 
   return (
-    <form onSubmit={handleSubmit} className="@container space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--nexus-ink)]/10 pb-6">
-        <div className="space-y-1.5 max-w-2xl">
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--nexus-ink)]">
+    <form onSubmit={handleSubmit} className="@container space-y-4">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--nexus-ink)]/10 pb-3.5">
+        <div className="space-y-0.5 max-w-2xl">
+          <h1 className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[var(--nexus-ink)]">
             Identidad y Apariencia
           </h1>
-          <p className="text-sm text-[var(--nexus-ink)]/70 leading-relaxed">
-            Configura el nombre de tu institución, la paleta visual, el estilo de fondo, la escala
-            de evaluación y los métodos de pago disponibles para las inscripciones.
+          <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
+            Configura el nombre de tu institución, autoridades firmantes, paleta visual, escala de
+            evaluación y métodos de pago.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleResetDefaults}
             disabled={isPending}
-            className="min-h-11 px-4 py-2 rounded-xl btn-glass text-sm font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="min-h-10 sm:min-h-9 px-3.5 py-1.5 rounded-xl btn-glass text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
-            <span>Restablecer valores</span>
+            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Restablecer</span>
           </button>
 
           <button
             type="submit"
             disabled={isPending}
-            className="min-h-11 px-5 py-2 rounded-xl btn-obsidian text-sm font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            className="min-h-10 sm:min-h-9 px-4 py-1.5 rounded-xl btn-obsidian text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <Save className="w-4 h-4" strokeWidth={1.75} />
+            <Save className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>{isPending ? 'Guardando...' : 'Guardar configuración'}</span>
           </button>
         </div>
@@ -286,7 +302,7 @@ export function InstitutionSettingsClient({
       {(savedMessage || errorMessage) && (
         <div
           role={errorMessage ? 'alert' : 'status'}
-          className={`rounded-2xl border px-4 py-3.5 text-sm flex items-start gap-3 ${
+          className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${
             errorMessage
               ? 'border-rose-500/35 bg-rose-500/10 text-[var(--nexus-ink)]'
               : 'border-emerald-500/35 bg-emerald-500/10 text-[var(--nexus-ink)]'
@@ -301,22 +317,22 @@ export function InstitutionSettingsClient({
         </div>
       )}
 
-      <div className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,1fr)] gap-8 items-start">
-        <div className="space-y-8">
+      <div className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1.45fr)_minmax(280px,1fr)] gap-4 items-start">
+        <div className="space-y-4">
           {/* 1. Identidad institucional */}
-          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-5 sm:p-6 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <Building2 className="w-5 h-5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-              <h2 className="text-base font-semibold text-[var(--nexus-ink)]">
-                Datos de la institución
+          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-3.5 sm:p-4 space-y-3.5">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-[var(--nexus-ink)]">
+                Datos de la institución y autoridades
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5 sm:col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1 sm:col-span-2">
                 <label
                   htmlFor="institutionName"
-                  className="block text-sm font-medium text-[var(--nexus-ink)]"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
                 >
                   Nombre de la institución
                 </label>
@@ -327,17 +343,17 @@ export function InstitutionSettingsClient({
                   onChange={(e) => setInstitutionName(e.target.value)}
                   placeholder="Academia Nexus"
                   maxLength={100}
-                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-sm text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
                 />
                 {fieldErrors.institutionName?.[0] && (
                   <p className="text-xs text-rose-500">{fieldErrors.institutionName[0]}</p>
                 )}
               </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
+              <div className="space-y-1 sm:col-span-2">
                 <label
                   htmlFor="institutionTagline"
-                  className="block text-sm font-medium text-[var(--nexus-ink)]"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
                 >
                   Lema o descripción corta
                 </label>
@@ -348,17 +364,17 @@ export function InstitutionSettingsClient({
                   onChange={(e) => setInstitutionTagline(e.target.value)}
                   placeholder="Formación y Control Académico"
                   maxLength={160}
-                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-sm text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
                 />
                 {fieldErrors.institutionTagline?.[0] && (
                   <p className="text-xs text-rose-500">{fieldErrors.institutionTagline[0]}</p>
                 )}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label
                   htmlFor="logoUrl"
-                  className="block text-sm font-medium text-[var(--nexus-ink)]"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
                 >
                   Enlace del logotipo
                 </label>
@@ -371,9 +387,9 @@ export function InstitutionSettingsClient({
                     setLogoLoadError(false);
                   }}
                   placeholder="https://mi-academia.edu.ve/logo.png"
-                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-sm text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
                 />
-                <p className="text-xs text-[var(--nexus-ink)]/60">
+                <p className="text-[11px] text-[var(--nexus-ink)]/60">
                   Opcional. Si lo dejas vacío se mostrará el monograma institucional.
                 </p>
                 {fieldErrors.logoUrl?.[0] && (
@@ -381,10 +397,10 @@ export function InstitutionSettingsClient({
                 )}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label
                   htmlFor="certificatePrefix"
-                  className="block text-sm font-medium text-[var(--nexus-ink)]"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
                 >
                   Prefijo de certificados
                 </label>
@@ -395,38 +411,122 @@ export function InstitutionSettingsClient({
                   onChange={(e) => setCertificatePrefix(e.target.value.toUpperCase())}
                   placeholder="NEX"
                   maxLength={10}
-                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-sm font-mono uppercase text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs font-mono uppercase text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
                 />
-                <p className="text-xs text-[var(--nexus-ink)]/60">
-                  Ejemplo de código generado: {normalizedPrefix}-2026-0041
+                <p className="text-[11px] text-[var(--nexus-ink)]/60">
+                  Ejemplo: {normalizedPrefix}-2026-0041
                 </p>
                 {fieldErrors.certificatePrefix?.[0] && (
                   <p className="text-xs text-rose-500">{fieldErrors.certificatePrefix[0]}</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="directorName"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
+                >
+                  Autoridad firmante
+                </label>
+                <input
+                  id="directorName"
+                  type="text"
+                  value={directorName}
+                  onChange={(e) => setDirectorName(e.target.value)}
+                  placeholder="Dirección Académica"
+                  maxLength={100}
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                />
+                {fieldErrors.directorName?.[0] && (
+                  <p className="text-xs text-rose-500">{fieldErrors.directorName[0]}</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="directorTitle"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
+                >
+                  Cargo de la autoridad
+                </label>
+                <input
+                  id="directorTitle"
+                  type="text"
+                  value={directorTitle}
+                  onChange={(e) => setDirectorTitle(e.target.value)}
+                  placeholder="Director(a) del Plantel"
+                  maxLength={100}
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                />
+                {fieldErrors.directorTitle?.[0] && (
+                  <p className="text-xs text-rose-500">{fieldErrors.directorTitle[0]}</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="institutionCode"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
+                >
+                  Código DEA / MPPE (opcional)
+                </label>
+                <input
+                  id="institutionCode"
+                  type="text"
+                  value={institutionCode}
+                  onChange={(e) => setInstitutionCode(e.target.value)}
+                  placeholder="Ej. PD01231014"
+                  maxLength={60}
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs font-mono text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                />
+                {fieldErrors.institutionCode?.[0] && (
+                  <p className="text-xs text-rose-500">{fieldErrors.institutionCode[0]}</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="cityLabel"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
+                >
+                  Ciudad de emisión
+                </label>
+                <input
+                  id="cityLabel"
+                  type="text"
+                  value={cityLabel}
+                  onChange={(e) => setCityLabel(e.target.value)}
+                  placeholder="Caracas, Venezuela"
+                  maxLength={80}
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                />
+                {fieldErrors.cityLabel?.[0] && (
+                  <p className="text-xs text-rose-500">{fieldErrors.cityLabel[0]}</p>
                 )}
               </div>
             </div>
           </section>
 
           {/* 2. Galería de Temas (8 Paletas Modernas) */}
-          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-5 sm:p-6 space-y-5">
+          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-3.5 sm:p-4 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Palette className="w-5 h-5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+              <div className="flex items-center gap-2">
+                <Palette className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
                 <div>
-                  <h2 className="text-base font-semibold text-[var(--nexus-ink)]">
+                  <h2 className="text-sm font-semibold text-[var(--nexus-ink)]">
                     Galería de Temas (8 Paletas Modernas)
                   </h2>
-                  <p className="text-xs text-[var(--nexus-ink)]/65">
+                  <p className="text-[11px] text-[var(--nexus-ink)]/65">
                     Elige una paleta equilibrada en modo claro u oscuro para toda la plataforma.
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--nexus-ink)]/[0.06] text-[var(--nexus-ink)]">
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--nexus-ink)]/[0.06] text-[var(--nexus-ink)]">
                 {activePresetLabel}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {Object.values(THEME_PRESETS).map((preset) => {
                 const isSelected = themePreset === preset.id;
                 const isDark = getRelativeLuminance(preset.bgColor) < 0.3;
@@ -436,57 +536,57 @@ export function InstitutionSettingsClient({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleSelectPreset(preset.id)}
-                    className={`min-h-11 p-4 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-3 ${
+                    className={`min-h-10 p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-2 ${
                       isSelected
                         ? 'border-[var(--nexus-accent)] bg-[var(--nexus-accent)]/10 shadow-xs'
                         : 'border-[var(--nexus-ink)]/10 bg-[var(--nexus-bg)]/45 hover:border-[var(--nexus-ink)]/25'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 w-full">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-semibold text-[var(--nexus-ink)]">
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xs font-semibold text-[var(--nexus-ink)]">
                             {preset.label}
                           </p>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--nexus-ink)]/[0.07] text-[var(--nexus-ink)]/75">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[var(--nexus-ink)]/[0.07] text-[var(--nexus-ink)]/75">
                             {isDark ? (
-                              <Moon className="w-3 h-3" strokeWidth={1.75} />
+                              <Moon className="w-2.5 h-2.5" strokeWidth={1.75} />
                             ) : (
-                              <Sun className="w-3 h-3" strokeWidth={1.75} />
+                              <Sun className="w-2.5 h-2.5" strokeWidth={1.75} />
                             )}
                             <span>{isDark ? 'Oscuro' : 'Claro'}</span>
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--nexus-ink)]/65 leading-snug">
+                        <p className="text-[11px] text-[var(--nexus-ink)]/65 leading-snug">
                           {preset.description}
                         </p>
                       </div>
 
                       {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-[var(--nexus-accent)] text-white flex items-center justify-center shrink-0">
-                          <Check className="w-3 h-3" strokeWidth={2.4} />
+                        <span className="w-4 h-4 rounded-full bg-[var(--nexus-accent)] text-white flex items-center justify-center shrink-0">
+                          <Check className="w-2.5 h-2.5" strokeWidth={2.4} />
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 pt-1" aria-hidden="true">
+                    <div className="flex items-center gap-1.5 pt-0.5" aria-hidden="true">
                       <span
-                        className="w-4 h-4 rounded-full border border-black/15 shadow-2xs"
+                        className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs"
                         style={{ backgroundColor: preset.bgColor }}
                         title="Fondo"
                       />
                       <span
-                        className="w-4 h-4 rounded-full border border-black/15 shadow-2xs"
+                        className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs"
                         style={{ backgroundColor: preset.surfaceColor }}
                         title="Superficie"
                       />
                       <span
-                        className="w-4 h-4 rounded-full border border-black/15 shadow-2xs"
+                        className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs"
                         style={{ backgroundColor: preset.inkColor }}
                         title="Tinta"
                       />
                       <span
-                        className="w-4 h-4 rounded-full border border-black/15 shadow-2xs"
+                        className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs"
                         style={{ backgroundColor: preset.accentColor }}
                         title="Acento"
                       />
@@ -498,20 +598,20 @@ export function InstitutionSettingsClient({
           </section>
 
           {/* 3. Estilo de Fondo */}
-          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-5 sm:p-6 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <Layers className="w-5 h-5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-3.5 sm:p-4 space-y-3.5">
+            <div className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
               <div>
-                <h2 className="text-base font-semibold text-[var(--nexus-ink)]">
+                <h2 className="text-sm font-semibold text-[var(--nexus-ink)]">
                   Estilo de Fondo
                 </h2>
-                <p className="text-xs text-[var(--nexus-ink)]/65">
+                <p className="text-[11px] text-[var(--nexus-ink)]/65">
                   Personaliza la textura ambiental de fondo usando los colores de la paleta elegida.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {BACKGROUND_STYLES.map((item) => {
                 const isSelected = backgroundStyle === item.id;
                 return (
@@ -520,7 +620,7 @@ export function InstitutionSettingsClient({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleSelectBackgroundStyle(item.id)}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col gap-2.5 ${
+                    className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-2 ${
                       isSelected
                         ? 'border-[var(--nexus-accent)] bg-[var(--nexus-accent)]/10 shadow-xs'
                         : 'border-[var(--nexus-ink)]/10 bg-[var(--nexus-bg)]/45 hover:border-[var(--nexus-ink)]/25'
@@ -528,17 +628,17 @@ export function InstitutionSettingsClient({
                   >
                     <div
                       style={previewThemeVars}
-                      className={`h-20 w-full rounded-lg border border-black/10 p-2.5 flex flex-col justify-between overflow-hidden bg-style-${item.id}`}
+                      className={`h-12 w-full rounded-lg border border-black/10 p-2 flex flex-col justify-between overflow-hidden bg-style-${item.id}`}
                       aria-hidden="true"
                     >
                       <div className="flex items-center justify-between">
                         <span
-                          className="h-2 w-8 rounded-full"
+                          className="h-1.5 w-7 rounded-full"
                           style={{ backgroundColor: safeAccent }}
                         />
                         {isSelected && (
                           <span
-                            className="w-4 h-4 rounded-full flex items-center justify-center"
+                            className="w-3.5 h-3.5 rounded-full flex items-center justify-center"
                             style={{ backgroundColor: safeAccent, color: accentButtonText }}
                           >
                             <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
@@ -546,23 +646,19 @@ export function InstitutionSettingsClient({
                         )}
                       </div>
                       <div
-                        className="rounded-md p-1.5 border border-black/10 space-y-1"
+                        className="rounded p-1 border border-black/10 space-y-0.5"
                         style={{ backgroundColor: safeSurface }}
                       >
                         <div
-                          className="h-1.5 w-3/4 rounded-full opacity-80"
-                          style={{ backgroundColor: safeInk }}
-                        />
-                        <div
-                          className="h-1.5 w-1/2 rounded-full opacity-35"
+                          className="h-1 w-3/4 rounded-full opacity-80"
                           style={{ backgroundColor: safeInk }}
                         />
                       </div>
                     </div>
 
                     <div className="space-y-0.5 min-w-0">
-                      <p className="text-sm font-semibold text-[var(--nexus-ink)]">{item.label}</p>
-                      <p className="text-xs text-[var(--nexus-ink)]/65 leading-snug">
+                      <p className="text-xs font-semibold text-[var(--nexus-ink)]">{item.label}</p>
+                      <p className="text-[11px] text-[var(--nexus-ink)]/65 leading-snug">
                         {item.description}
                       </p>
                     </div>
@@ -573,17 +669,17 @@ export function InstitutionSettingsClient({
           </section>
 
           {/* 4. Escala de calificación */}
-          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-5 sm:p-6 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <GraduationCap className="w-5 h-5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-              <h2 className="text-base font-semibold text-[var(--nexus-ink)]">
+          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-3.5 sm:p-4 space-y-3.5">
+            <div className="flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-[var(--nexus-ink)]">
                 Escala de calificación
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <span className="block text-sm font-medium text-[var(--nexus-ink)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--nexus-ink)]">
                   Rango oficial de notas
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -594,7 +690,7 @@ export function InstitutionSettingsClient({
                         key={scale}
                         type="button"
                         onClick={() => handleScaleChange(scale)}
-                        className={`min-h-11 px-3 py-2 rounded-xl border text-sm font-medium transition cursor-pointer ${
+                        className={`min-h-10 px-3 py-1.5 rounded-xl border text-xs font-medium transition cursor-pointer ${
                           active
                             ? 'nav-active-obsidian border-transparent'
                             : 'bg-[var(--nexus-bg)]/60 border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/80 hover:border-[var(--nexus-ink)]/30'
@@ -607,10 +703,10 @@ export function InstitutionSettingsClient({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label
                   htmlFor="minPassingGrade"
-                  className="block text-sm font-medium text-[var(--nexus-ink)]"
+                  className="block text-xs font-medium text-[var(--nexus-ink)]"
                 >
                   Nota mínima aprobatoria
                 </label>
@@ -622,9 +718,9 @@ export function InstitutionSettingsClient({
                   max={gradingScale}
                   value={minPassingGrade}
                   onChange={(e) => setMinPassingGrade(e.target.value)}
-                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-sm font-mono text-[var(--nexus-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                  className="w-full min-h-10 px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs font-mono text-[var(--nexus-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
                 />
-                <p className="text-xs text-[var(--nexus-ink)]/60">
+                <p className="text-[11px] text-[var(--nexus-ink)]/60">
                   Mínimo actual para aprobar: {formatGradeExample(Number.isFinite(parsedMinPassing) ? parsedMinPassing : 0, gradingScale)}.
                 </p>
                 {fieldErrors.minPassingGrade?.[0] && (
@@ -635,15 +731,15 @@ export function InstitutionSettingsClient({
           </section>
 
           {/* 5. Medios de pago Venezuela */}
-          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-5 sm:p-6 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <CreditCard className="w-5 h-5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-              <h2 className="text-base font-semibold text-[var(--nexus-ink)]">
+          <section className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-3.5 sm:p-4 space-y-3.5">
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-[var(--nexus-ink)]">
                 Medios de pago aceptados
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {VENEZUELAN_PAYMENT_METHODS.map((method) => {
                 const enabled = acceptedPaymentMethods.includes(method.id);
                 return (
@@ -652,28 +748,28 @@ export function InstitutionSettingsClient({
                     type="button"
                     aria-pressed={enabled}
                     onClick={() => handleTogglePaymentMethod(method.id)}
-                    className={`min-h-11 p-3.5 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-3 ${
+                    className={`min-h-10 p-2.5 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-2.5 ${
                       enabled
                         ? 'border-[var(--nexus-ink)] bg-[var(--nexus-ink)]/[0.06]'
                         : 'border-[var(--nexus-ink)]/10 bg-[var(--nexus-bg)]/45 opacity-75 hover:opacity-100'
                     }`}
                   >
                     <div className="space-y-0.5 min-w-0">
-                      <p className="text-sm font-semibold text-[var(--nexus-ink)]">
+                      <p className="text-xs font-semibold text-[var(--nexus-ink)]">
                         {method.label}
                       </p>
-                      <p className="text-xs text-[var(--nexus-ink)]/65 leading-snug">
+                      <p className="text-[11px] text-[var(--nexus-ink)]/65 leading-snug">
                         {method.hint}
                       </p>
                     </div>
                     <span
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                      className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
                         enabled
                           ? 'bg-[var(--nexus-ink)] border-[var(--nexus-ink)] text-[var(--nexus-surface)]'
                           : 'border-[var(--nexus-ink)]/25 bg-[var(--nexus-surface)]'
                       }`}
                     >
-                      {enabled && <Check className="w-3.5 h-3.5" strokeWidth={2.2} />}
+                      {enabled && <Check className="w-3 h-3" strokeWidth={2.2} />}
                     </span>
                   </button>
                 );
@@ -683,21 +779,21 @@ export function InstitutionSettingsClient({
               <p className="text-xs text-rose-500">{fieldErrors.acceptedPaymentMethods[0]}</p>
             )}
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label
                 htmlFor="paymentInstructions"
-                className="block text-sm font-medium text-[var(--nexus-ink)]"
+                className="block text-xs font-medium text-[var(--nexus-ink)]"
               >
                 Instrucciones al reportar un pago
               </label>
               <textarea
                 id="paymentInstructions"
-                rows={3}
+                rows={2}
                 value={paymentInstructions}
                 onChange={(e) => setPaymentInstructions(e.target.value)}
                 maxLength={500}
                 placeholder="Envía el comprobante con tu número de referencia y Cédula de Identidad."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-sm text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/15 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--nexus-accent)]"
               />
               {fieldErrors.paymentInstructions?.[0] && (
                 <p className="text-xs text-rose-500">{fieldErrors.paymentInstructions[0]}</p>
@@ -707,27 +803,27 @@ export function InstitutionSettingsClient({
         </div>
 
         {/* Vista previa en vivo */}
-        <aside className="@4xl:sticky @4xl:top-6 space-y-4">
-          <div className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-5 space-y-4">
+        <aside className="@4xl:sticky @4xl:top-4 space-y-3">
+          <div className="rounded-2xl bg-[var(--nexus-surface)]/85 border border-[var(--nexus-ink)]/10 p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
-                <h2 className="text-sm font-semibold text-[var(--nexus-ink)]">
+                <h2 className="text-xs font-semibold text-[var(--nexus-ink)]">
                   Vista previa en vivo
                 </h2>
               </div>
-              <span className="text-xs font-medium text-[var(--nexus-ink)]/65">
+              <span className="text-[11px] font-medium text-[var(--nexus-ink)]/65">
                 {activeBackgroundLabel}
               </span>
             </div>
 
             <div
-              className={`rounded-xl p-4 space-y-4 border border-[var(--nexus-ink)]/15 transition-colors bg-style-${backgroundStyle}`}
+              className={`rounded-xl p-3 space-y-3 border border-[var(--nexus-ink)]/15 transition-colors bg-style-${backgroundStyle}`}
               style={{ ...previewThemeVars, color: safeInk }}
             >
               {/* Encabezado simulado */}
               <div
-                className="rounded-lg p-3.5 flex items-center gap-3 border border-black/10"
+                className="rounded-lg p-2.5 flex items-center gap-2.5 border border-black/10"
                 style={{ backgroundColor: safeSurface }}
               >
                 {showLogoImage ? (
@@ -736,21 +832,21 @@ export function InstitutionSettingsClient({
                     src={logoUrl.trim()}
                     alt={institutionName || 'Logotipo institucional'}
                     onError={() => setLogoLoadError(true)}
-                    className="w-10 h-10 rounded-lg object-cover border border-black/10 shrink-0"
+                    className="w-9 h-9 rounded-lg object-cover border border-black/10 shrink-0"
                   />
                 ) : (
                   <div
-                    className="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
                     style={{ backgroundColor: safeInk, color: primaryButtonText }}
                   >
                     {getMonogram(institutionName)}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">
+                  <p className="text-xs font-semibold truncate">
                     {institutionName.trim() || 'Academia Nexus'}
                   </p>
-                  <p className="text-xs opacity-75 truncate">
+                  <p className="text-[11px] opacity-75 truncate">
                     {institutionTagline.trim() || 'Formación y Control Académico'}
                   </p>
                 </div>
@@ -758,13 +854,13 @@ export function InstitutionSettingsClient({
 
               {/* Tarjeta académica simulada */}
               <div
-                className="rounded-lg p-4 space-y-3 border border-black/10"
+                className="rounded-lg p-3 space-y-2.5 border border-black/10"
                 style={{ backgroundColor: safeSurface }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium opacity-75">Boletín de Notas</span>
+                  <span className="text-[11px] font-medium opacity-75">Boletín de Notas</span>
                   <span
-                    className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                    className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
                     style={{ backgroundColor: safeAccent, color: accentButtonText }}
                   >
                     Aprobado
@@ -772,10 +868,10 @@ export function InstitutionSettingsClient({
                 </div>
 
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xl font-semibold font-mono">
+                  <span className="text-lg font-semibold font-mono">
                     {formatGradeExample(gradingScale === 100 ? 88 : 17.5, gradingScale)}
                   </span>
-                  <span className="text-xs opacity-70">
+                  <span className="text-[11px] opacity-70">
                     Mínimo:{' '}
                     {formatGradeExample(
                       Number.isFinite(parsedMinPassing) ? parsedMinPassing : 10,
@@ -784,17 +880,23 @@ export function InstitutionSettingsClient({
                   </span>
                 </div>
 
-                <div className="pt-2 border-t border-black/10 flex items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 opacity-80">
-                    <Award className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    <span>{normalizedPrefix}-2026-0041</span>
-                  </span>
-                  <span
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium"
-                    style={{ backgroundColor: safeInk, color: primaryButtonText }}
-                  >
-                    Inscribirse
-                  </span>
+                <div className="pt-2 border-t border-black/10 space-y-1.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 opacity-80">
+                      <Award className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>{normalizedPrefix}-2026-0041</span>
+                    </span>
+                    <span
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium"
+                      style={{ backgroundColor: safeInk, color: primaryButtonText }}
+                    >
+                      Inscribirse
+                    </span>
+                  </div>
+                  <p className="text-[10px] opacity-70 truncate">
+                    {(directorName.trim() || 'Dirección Académica')} · {(cityLabel.trim() || 'Caracas, Venezuela')}
+                    {institutionCode.trim() ? ` · ${institutionCode.trim()}` : ''}
+                  </p>
                 </div>
               </div>
 
@@ -805,7 +907,7 @@ export function InstitutionSettingsClient({
                 ).map((method) => (
                   <span
                     key={method.id}
-                    className="text-[11px] px-2.5 py-1 rounded-full border border-black/10"
+                    className="text-[10.5px] px-2 py-0.5 rounded-full border border-black/10"
                     style={{ backgroundColor: safeSurface }}
                   >
                     {method.label}

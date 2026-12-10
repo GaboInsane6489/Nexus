@@ -102,6 +102,14 @@ export const createCourseSchema = z.object({
   minPassingGrade: z.number().min(0).max(100).default(70),
   minAttendancePct: z.number().min(0).max(100).default(80),
   isPublished: z.boolean().default(true),
+  learningPathId: z
+    .union([
+      z.string().uuid('Selecciona una ruta de estudio válida.'),
+      z.literal(''),
+    ])
+    .optional()
+    .nullable()
+    .transform((val) => (!val ? null : val)),
 });
 
 export type CreateCourseInput = z.input<typeof createCourseSchema>;

@@ -4,6 +4,7 @@ import type {
   EvaluationItemEntity,
   LiceoAnnualDefinitiveResult,
   LiceoLapsoGradeInput,
+  SectionBoletaConsolidatedBundle,
 } from './entities';
 
 export const ATTENDANCE_WEIGHT_MAP: Record<AttendanceStatus, number> = {
@@ -193,5 +194,233 @@ export function computeAnnualLiceoDefinitive(
     roundedDefinitive,
     usedRevision,
     passed: roundedDefinitive >= effectiveMinPassing,
+  };
+}
+
+export interface SectionBoletaComputedCell {
+  cohortId: string;
+  courseCode: string;
+  courseTitle: string;
+  veScore: number | null;
+  veFormatted: string;
+  attendancePct: number | null;
+  passed: boolean | null;
+}
+
+export type SectionBoletaStudentVerdict =
+  | 'Aprobado'
+  | 'En riesgo'
+  | 'Reprobado'
+  | 'Sin notas';
+
+export interface SectionBoletaComputedStudentRow {
+  studentId: string;
+  studentName: string;
+  studentDocument: string;
+  subjectCells: SectionBoletaComputedCell[];
+  averageVe: number | null;
+  averageVeFormatted: string;
+  averageAttendancePct: number;
+  statusLabel: SectionBoletaStudentVerdict;
+  isApproved: boolean;
+  isAtRisk: boolean;
+}
+
+export interface SectionBoletaSummaryStats {
+  totalStudents: number;
+  approvedCount: number;
+  atRiskCount: number;
+  generalAverageVe: number | null;
+  generalAverageFormatted: string;
+  averageAttendancePct: number;
+}
+
+export interface SectionBoletaMatrix {
+  rows: SectionBoletaComputedStudentRow[];
+  stats: SectionBoletaSummaryStats;
+  minPassingVe20: number;
+}
+
+/**
+ * Normaliza una calificación de asignatura hacia la escala oficial venezolana 0–20 redondeada.
+ */
+export function resolveSubjectVe20Score(
+  rawGrade: number | null | undefined,
+  subjectMinPassingGrade: number,
+  rpcRoundedVe?: number | null
+): number | null {
+  if (rawGrade === null || rawGrade === undefined || !Number.isFinite(rawGrade)) {
+    return typeof rpcRoundedVe === 'number' && Number.isFinite(rpcRoundedVe)
+      ? roundVenezuelanGrade(rpcRoundedVe)
+      : null;
+  }
+  if (subjectMinPassingGrade > 20 || rawGrade > 20) {
+    return roundVenezuelanGrade(normalizeBase100ToVe20(rawGrade));
+  }
+  if (typeof rpcRoundedVe === 'number' && Number.isFinite(rpcRoundedVe)) {
+    return roundVenezuelanGrade(rpcRoundedVe);
+  }
+  return roundVenezuelanGrade(rawGrade);
+}
+
+/**
+ * Construye la matriz consolidada de calificaciones (01–20), asistencia y estadísticas
+ * de aprobación/riesgo para la Boleta Oficial de Sección o Cohorte.
+ */
+export function buildSectionBoletaMatrix(
+  bundle: SectionBoletaConsolidatedBundle
+): SectionBoletaMatrix {
+  const rawInstMin = bundle.institution.minPassingGrade;
+  const minPassingVe20 =
+    Number.isFinite(rawInstMin) && rawInstMin > 0
+      ? rawInstMin <= 20
+        ? rawInstMin
+        : normalizeBase100ToVe20(rawInstMin)
+      : 10;
+
+  const rows: SectionBoletaComputedStudentRow[] = bundle.students.map((student) => {
+    const subjectCells: SectionBoletaComputedCell[] = bundle.subjects.map((subject) => {
+      const cell = student.gradesByCohort[subject.cohortId];
+      if (!cell) {
+        return {
+          cohortId: subject.cohortId,
+          courseCode: subject.courseCode,
+          courseTitle: subject.courseTitle,
+          veScore: null,
+          veFormatted: '—',
+          attendancePct: null,
+          passed: null,
+        };
+      }
+
+      const veScore = resolveSubjectVe20Score(
+        cell.grade,
+        subject.minPassingGrade,
+        cell.roundedVe
+      );
+      const subjectMinVe =
+        subject.minPassingGrade > 0
+          ? subject.minPassingGrade <= 20
+            ? subject.minPassingGrade
+            : normalizeBase100ToVe20(subject.minPassingGrade)
+          : minPassingVe20;
+      const passed =
+        veScore !== null
+          ? veScore >= subjectMinVe && cell.attendancePct >= subject.minAttendancePct
+          : null;
+
+      return {
+        cohortId: subject.cohortId,
+        courseCode: subject.courseCode,
+        courseTitle: subject.courseTitle,
+        veScore,
+        veFormatted: formatVenezuelanGrade(veScore),
+        attendancePct: Number.isFinite(cell.attendancePct)
+          ? Number(cell.attendancePct.toFixed(0))
+          : 0,
+        passed,
+      };
+    });
+
+    const validSubjectScores = subjectCells
+      .map((cell) => cell.veScore)
+      .filter((score): score is number => score !== null);
+
+    let averageVe: number | null = null;
+    if (validSubjectScores.length > 0) {
+      const sum = validSubjectScores.reduce((acc, value) => acc + value, 0);
+      averageVe = roundVenezuelanGrade(sum / validSubjectScores.length);
+    } else if (Number.isFinite(student.avgGrade)) {
+      const fallbackMin = bundle.subjects[0]?.minPassingGrade ?? 20;
+      averageVe = resolveSubjectVe20Score(
+        student.avgGrade,
+        fallbackMin,
+        student.avgVe
+      );
+    }
+
+    const averageAttendancePct = Number.isFinite(student.avgAttendance)
+      ? Number(student.avgAttendance.toFixed(0))
+      : 100;
+
+    const minSectionAttendance =
+      bundle.subjects.length > 0
+        ? Math.max(...bundle.subjects.map((s) => s.minAttendancePct))
+        : 75;
+
+    const hasFailedSubject = subjectCells.some((cell) => cell.passed === false);
+    const hasLowAttendance = averageAttendancePct < minSectionAttendance;
+
+    let statusLabel: SectionBoletaStudentVerdict = 'Sin notas';
+    let isApproved = false;
+    let isAtRisk = false;
+
+    if (averageVe !== null) {
+      if (averageVe >= minPassingVe20 && !hasFailedSubject && !hasLowAttendance) {
+        statusLabel = 'Aprobado';
+        isApproved = true;
+      } else if (
+        averageVe >= Math.max(0, minPassingVe20 - 2) ||
+        (averageVe >= minPassingVe20 && (hasFailedSubject || hasLowAttendance))
+      ) {
+        statusLabel = 'En riesgo';
+        isAtRisk = true;
+      } else {
+        statusLabel = 'Reprobado';
+        isAtRisk = true;
+      }
+    }
+
+    return {
+      studentId: student.studentId,
+      studentName: student.studentName,
+      studentDocument: student.studentDocument,
+      subjectCells,
+      averageVe,
+      averageVeFormatted: formatVenezuelanGrade(averageVe),
+      averageAttendancePct,
+      statusLabel,
+      isApproved,
+      isAtRisk,
+    };
+  });
+
+  const gradedRows = rows.filter(
+    (row): row is SectionBoletaComputedStudentRow & { averageVe: number } =>
+      row.averageVe !== null
+  );
+
+  const generalAverageVe =
+    gradedRows.length > 0
+      ? Number(
+          (
+            gradedRows.reduce((acc, row) => acc + row.averageVe, 0) /
+            gradedRows.length
+          ).toFixed(2)
+        )
+      : null;
+
+  const averageAttendancePct =
+    rows.length > 0
+      ? Number(
+          (
+            rows.reduce((acc, row) => acc + row.averageAttendancePct, 0) /
+            rows.length
+          ).toFixed(1)
+        )
+      : 0;
+
+  return {
+    rows,
+    minPassingVe20,
+    stats: {
+      totalStudents: rows.length,
+      approvedCount: rows.filter((row) => row.isApproved).length,
+      atRiskCount: rows.filter((row) => row.isAtRisk).length,
+      generalAverageVe,
+      generalAverageFormatted:
+        generalAverageVe !== null ? formatVenezuelanGrade(generalAverageVe) : '—',
+      averageAttendancePct,
+    },
   };
 }

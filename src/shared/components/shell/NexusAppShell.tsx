@@ -78,6 +78,7 @@ function formatNotificationTime(isoDate: string): string {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Caracas',
   });
 }
 
@@ -142,28 +143,28 @@ export function NexusAppShell({
       <div
         className={`min-h-dvh bg-style-${institutionSettings.backgroundStyle} text-[var(--nexus-ink)] flex flex-col`}
       >
-        <header className="h-16 px-4 sm:px-8 border-b border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/85 backdrop-blur-2xl flex items-center justify-between sticky top-0 z-30">
-          <Link href="/verify" className="flex items-center gap-2.5 min-w-0">
+        <header className="h-13 px-3 sm:px-5 border-b border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/85 backdrop-blur-2xl flex items-center justify-between gap-2 sticky top-0 z-30">
+          <Link href="/verify" className="flex items-center gap-2 min-w-0">
             {institutionSettings.logoUrl ? (
               <img
                 src={institutionSettings.logoUrl}
                 alt={institutionSettings.institutionName}
-                className="w-8 h-8 rounded-xl object-cover shrink-0 border border-[var(--nexus-ink)]/10"
+                className="w-7 h-7 rounded-lg object-cover shrink-0 border border-[var(--nexus-ink)]/10"
               />
             ) : (
-              <span className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center shrink-0">
-                <NexusBrandMark className="w-5 h-5" />
+              <span className="w-7 h-7 rounded-lg bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center shrink-0">
+                <NexusBrandMark className="w-4 h-4" />
               </span>
             )}
             <span className="font-bold tracking-tight text-sm text-[var(--nexus-ink)] truncate">
               {institutionSettings.institutionName}
             </span>
           </Link>
-          <Link href="/login" className="btn-obsidian px-4 py-2 text-xs shrink-0 rounded-xl">
+          <Link href="/login" className="btn-obsidian px-3.5 py-1.5 text-xs shrink-0 rounded-xl">
             Iniciar sesión
           </Link>
         </header>
-        <main className="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-3 sm:p-5 max-w-6xl w-full mx-auto">{children}</main>
       </div>
     );
   }
@@ -310,6 +311,7 @@ export function NexusAppShell({
       { label: 'Explorar secciones y mallas', href: '/paths', tag: 'Secciones' },
       { label: 'Caja BCV, inscripciones y pagos', href: '/commerce', tag: 'Caja BCV' },
       { label: 'Consultar analítica académica', href: '/analytics', tag: 'Analítica' },
+      { label: 'Emitir y verificar Constancias QR', href: '/verify', tag: 'Constancias QR' },
       { label: 'Gestionar usuarios y roles', href: '/admin/users', tag: 'Sede' },
       { label: 'Configurar identidad y tema institucional', href: '/settings', tag: 'Sede' },
       { label: 'Ver mi perfil y récord', href: '/profile', tag: 'Perfil' },
@@ -321,6 +323,7 @@ export function NexusAppShell({
       { label: 'Explorar secciones y mallas', href: '/paths', tag: 'Secciones' },
       { label: 'Caja BCV, inscripciones y pagos', href: '/commerce', tag: 'Caja BCV' },
       { label: 'Consultar analítica académica', href: '/analytics', tag: 'Analítica' },
+      { label: 'Emitir y verificar Constancias QR', href: '/verify', tag: 'Constancias QR' },
       { label: 'Ver mi perfil y récord', href: '/profile', tag: 'Perfil' },
       { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
     ],
@@ -328,6 +331,7 @@ export function NexusAppShell({
       { label: 'Ir al inicio', href: '/', tag: 'Inicio' },
       { label: 'Abrir mis planillas y asistencia', href: '/erp', tag: 'Planillas' },
       { label: 'Explorar secciones asignadas', href: '/paths', tag: 'Secciones' },
+      { label: 'Verificar Constancias QR', href: '/verify', tag: 'Constancias QR' },
       { label: 'Ver mi perfil y récord', href: '/profile', tag: 'Perfil' },
       { label: 'Abrir centro de ayuda y guías', href: '/help', tag: 'Ayuda' },
     ],
@@ -363,30 +367,30 @@ export function NexusAppShell({
       <div className="relative flex shrink-0 z-30">
         <aside
           className={`hidden md:flex flex-col justify-between h-dvh bg-[var(--nexus-surface)]/85 backdrop-blur-2xl border-r border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] transition-all duration-300 ease-out shrink-0 ${
-            isRail ? 'w-16' : 'w-68'
+            isRail ? 'w-16' : 'w-60'
           }`}
         >
-          <div className="p-3.5 space-y-5 overflow-y-auto min-h-0 flex-1">
+          <div className="p-2.5 space-y-3 overflow-y-auto min-h-0 flex-1">
             {/* Cabecera de Marca + Botón Colapsar */}
-            <div className="flex items-center justify-between px-1 gap-2">
-              <Link href="/" className="flex items-center gap-2.5 overflow-hidden min-w-0 group">
+            <div className="flex items-center justify-between px-1 gap-1.5">
+              <Link href="/" className="flex items-center gap-2 overflow-hidden min-w-0 group">
                 {institutionSettings.logoUrl ? (
                   <img
                     src={institutionSettings.logoUrl}
                     alt={institutionSettings.institutionName}
-                    className="w-8 h-8 rounded-xl object-cover shrink-0 border border-[var(--nexus-ink)]/10 group-hover:scale-105 transition"
+                    className="w-7 h-7 rounded-lg object-cover shrink-0 border border-[var(--nexus-ink)]/10 group-hover:scale-105 transition"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(9,11,15,0.22)] group-hover:scale-105 transition">
-                    <NexusBrandMark className="w-5 h-5" />
+                  <div className="w-7 h-7 rounded-lg bg-[var(--nexus-ink)] text-[var(--nexus-surface)] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(9,11,15,0.22)] group-hover:scale-105 transition">
+                    <NexusBrandMark className="w-4 h-4" />
                   </div>
                 )}
                 {!isRail && (
                   <div className="flex flex-col min-w-0">
-                    <span className="text-[var(--nexus-ink)] font-bold tracking-tight text-sm leading-none truncate">
+                    <span className="text-[var(--nexus-ink)] font-bold tracking-tight text-xs leading-none truncate">
                       {institutionSettings.institutionName}
                     </span>
-                    <span className="text-[10px] text-[var(--nexus-ink)]/60 mt-1 font-medium truncate">
+                    <span className="text-[10px] text-[var(--nexus-ink)]/60 mt-0.5 font-medium truncate">
                       {institutionSettings.institutionTagline}
                     </span>
                   </div>
@@ -394,7 +398,7 @@ export function NexusAppShell({
               </Link>
               <button
                 onClick={() => setIsRail((prev) => !prev)}
-                className="text-[var(--nexus-ink)]/60 hover:text-[var(--nexus-ink)] p-1.5 rounded-lg border border-transparent hover:border-[var(--nexus-ink)]/10 hover:bg-[var(--nexus-ink)]/[0.05] transition shrink-0 cursor-pointer"
+                className="text-[var(--nexus-ink)]/60 hover:text-[var(--nexus-ink)] p-1 rounded-lg border border-transparent hover:border-[var(--nexus-ink)]/10 hover:bg-[var(--nexus-ink)]/[0.05] transition shrink-0 cursor-pointer"
                 title={isRail ? 'Expandir barra lateral' : 'Contraer barra lateral'}
                 aria-label={isRail ? 'Expandir barra lateral' : 'Contraer barra lateral'}
               >
@@ -407,9 +411,9 @@ export function NexusAppShell({
             </div>
 
             {/* Navegación Principal */}
-            <nav className="space-y-1 text-[13px]">
+            <nav className="space-y-0.5 text-[13px]">
               {!isRail && (
-                <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
+                <div className="px-2.5 py-0.5 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
                   Operación
                 </div>
               )}
@@ -423,7 +427,7 @@ export function NexusAppShell({
                     key={item.href}
                     href={item.href}
                     onClick={() => setIsDrawerOpen(false)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all duration-200 ${
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                       isActive
                         ? 'nav-active-obsidian'
                         : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
@@ -438,13 +442,13 @@ export function NexusAppShell({
               {/* Botón de Notificaciones */}
               <button
                 onClick={() => setIsDrawerOpen((prev) => !prev)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 cursor-pointer ${
+                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] font-medium transition-all duration-200 cursor-pointer ${
                   isDrawerOpen
                     ? 'nav-active-obsidian'
                     : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <div className="relative shrink-0">
                     <Bell className="w-4 h-4" strokeWidth={1.75} />
                     {unreadCount > 0 && (
@@ -469,9 +473,9 @@ export function NexusAppShell({
 
             {/* Sección: Sede */}
             {adminNavItems.length > 0 && (
-              <div className="pt-2.5 space-y-1 border-t border-[var(--nexus-ink)]/10">
+              <div className="pt-2 space-y-0.5 border-t border-[var(--nexus-ink)]/10">
                 {!isRail && (
-                  <div className="px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
+                  <div className="px-2.5 py-0.5 text-[10px] font-semibold tracking-widest uppercase text-[var(--nexus-ink)]/45">
                     Sede
                   </div>
                 )}
@@ -486,7 +490,7 @@ export function NexusAppShell({
                       key={item.href}
                       href={item.href}
                       onClick={() => setIsDrawerOpen(false)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                         isActive
                           ? 'nav-active-obsidian'
                           : 'text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.05]'
@@ -503,13 +507,13 @@ export function NexusAppShell({
 
           {/* Tarjeta Inferior Institucional */}
           {!isRail && (
-            <div className="p-3.5 space-y-3 shrink-0">
-              <div className="p-3.5 rounded-2xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/10 shadow-sm space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
-                  <Building2 className="w-4 h-4 text-[var(--nexus-accent)] shrink-0" strokeWidth={1.75} />
+            <div className="p-2.5 shrink-0">
+              <div className="p-2.5 rounded-xl bg-[var(--nexus-bg)]/70 border border-[var(--nexus-ink)]/10 shadow-xs space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--nexus-ink)]">
+                  <Building2 className="w-3.5 h-3.5 text-[var(--nexus-accent)] shrink-0" strokeWidth={1.75} />
                   <span className="truncate">Rol: {roleDisplay.label}</span>
                 </div>
-                <p className="text-[11px] text-[var(--nexus-ink)]/65 leading-relaxed">
+                <p className="text-[10.5px] text-[var(--nexus-ink)]/65 leading-snug">
                   {roleDisplay.description}
                 </p>
               </div>
@@ -610,27 +614,27 @@ export function NexusAppShell({
       {/* 2. WORKSPACE PRINCIPAL CON PÍLDORA TOPBAR ESTILO AETHER               */}
       {/* ===================================================================== */}
       <div className="@container/workspace flex-1 flex flex-col h-dvh min-w-0 overflow-hidden">
-        <header className="h-16 px-4 sm:px-6 border-b border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/85 backdrop-blur-xl text-[var(--nexus-ink)] flex items-center justify-between gap-3 shrink-0 z-20">
+        <header className="h-13 px-3 sm:px-5 border-b border-[var(--nexus-ink)]/10 bg-[var(--nexus-surface)]/85 backdrop-blur-xl text-[var(--nexus-ink)] flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20">
           {/* Píldora Omnibox Search */}
           <button
             onClick={() => setIsCmdOpen(true)}
-            className="relative flex-1 min-w-0 max-w-md bg-[var(--nexus-bg)]/75 hover:bg-[var(--nexus-surface)] text-left text-xs text-[var(--nexus-ink)]/65 pl-9 pr-3 sm:pr-14 py-2.5 rounded-full border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 shadow-xs transition flex items-center cursor-pointer"
+            className="relative flex-1 min-w-0 max-w-md bg-[var(--nexus-bg)]/75 hover:bg-[var(--nexus-surface)] text-left text-xs text-[var(--nexus-ink)]/65 pl-8 sm:pl-9 pr-3 sm:pr-14 py-2 rounded-full border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 shadow-xs transition flex items-center cursor-pointer"
           >
             <Search
-              className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2 shrink-0"
+              className="w-3.5 h-3.5 text-[var(--nexus-ink)]/50 absolute left-3 top-1/2 -translate-y-1/2 shrink-0"
               strokeWidth={1.75}
             />
             <span className="truncate">Buscar planillas, secciones o alumnos...</span>
-            <span className="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--nexus-ink)]/65 px-1.5 py-0.5 rounded-full bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10">
+            <span className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--nexus-ink)]/65 px-1.5 py-0.5 rounded-full bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10">
               ⌘K
             </span>
           </button>
 
           {/* Barra Derecha: Racha Ámbar (solo estudiante) + Perfil Obsidiana */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {isStudent && (
               <div
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--nexus-bg)]/75 border border-[var(--nexus-ink)]/10 text-xs shadow-xs"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--nexus-bg)]/75 border border-[var(--nexus-ink)]/10 text-xs shadow-xs shrink-0"
                 title="Racha activa de estudio"
               >
                 <Rocket className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
@@ -639,12 +643,12 @@ export function NexusAppShell({
             )}
 
             {/* Menú de Perfil y Rol */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 onClick={() => setIsRoleMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[var(--nexus-ink)] hover:opacity-90 text-[var(--nexus-surface)] shadow-[0_6px_18px_rgba(9,11,15,0.22)] transition cursor-pointer"
+                className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-[var(--nexus-ink)] hover:opacity-90 text-[var(--nexus-surface)] shadow-[0_6px_18px_rgba(9,11,15,0.22)] transition cursor-pointer shrink-0"
               >
-                <div className="w-7 h-7 rounded-full bg-[var(--nexus-surface)]/15 border border-[var(--nexus-surface)]/25 flex items-center justify-center text-[11px] font-bold text-[var(--nexus-surface)]">
+                <div className="w-7 h-7 rounded-full bg-[var(--nexus-surface)]/15 border border-[var(--nexus-surface)]/25 flex items-center justify-center text-[11px] font-bold text-[var(--nexus-surface)] shrink-0">
                   {getInitials(user.fullName)}
                 </div>
                 {isStudent ? (
@@ -657,14 +661,14 @@ export function NexusAppShell({
                   </span>
                 )}
                 <ChevronDown
-                  className="w-3.5 h-3.5 text-[var(--nexus-surface)]/75"
+                  className="w-3.5 h-3.5 text-[var(--nexus-surface)]/75 shrink-0"
                   strokeWidth={1.75}
                 />
               </button>
 
               {isRoleMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-[var(--nexus-surface)]/95 backdrop-blur-2xl border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] shadow-[0_24px_50px_rgba(15,23,42,0.18)] p-2 z-50 space-y-1 animate-reveal">
-                  <div className="px-3 py-2 border-b border-[var(--nexus-ink)]/10">
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-[var(--nexus-surface)]/95 backdrop-blur-2xl border border-[var(--nexus-ink)]/10 text-[var(--nexus-ink)] shadow-[0_24px_50px_rgba(15,23,42,0.18)] p-1.5 z-50 space-y-1 animate-reveal">
+                  <div className="px-2.5 py-1.5 border-b border-[var(--nexus-ink)]/10">
                     <p className="text-xs font-bold text-[var(--nexus-ink)] truncate">
                       {user.fullName}
                     </p>
@@ -672,7 +676,7 @@ export function NexusAppShell({
                       @{user.username}
                     </p>
                   </div>
-                  <div className="px-3 py-2 flex items-center justify-between text-xs">
+                  <div className="px-2.5 py-1.5 flex items-center justify-between text-xs">
                     <span className="text-[var(--nexus-ink)]/65">Rol actual</span>
                     <span className="px-2 py-0.5 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[10px] font-medium">
                       {roleDisplay.label}
@@ -682,15 +686,25 @@ export function NexusAppShell({
                     <Link
                       href="/profile"
                       onClick={() => setIsRoleMenuOpen(false)}
-                      className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
+                      className="w-full px-2.5 py-1.5 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
                     >
                       <UserCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Mi perfil y récord</span>
                     </Link>
+                    {(role === 'super_admin' || role === 'coordinator' || role === 'instructor') && (
+                      <Link
+                        href="/verify"
+                        onClick={() => setIsRoleMenuOpen(false)}
+                        className="w-full px-2.5 py-1.5 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+                        <span>Constancias QR</span>
+                      </Link>
+                    )}
                     <Link
                       href="/help"
                       onClick={() => setIsRoleMenuOpen(false)}
-                      className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
+                      className="w-full px-2.5 py-1.5 rounded-xl text-xs text-[var(--nexus-ink)]/80 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition"
                     >
                       <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Centro de ayuda</span>
@@ -698,7 +712,7 @@ export function NexusAppShell({
                     <form action={signOutAction}>
                       <button
                         type="submit"
-                        className="w-full px-3 py-2 rounded-xl text-xs text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition cursor-pointer text-left"
+                        className="w-full px-2.5 py-1.5 rounded-xl text-xs text-[var(--nexus-ink)]/70 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/[0.06] flex items-center gap-2 transition cursor-pointer text-left"
                       >
                         <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                         <span>Cerrar sesión</span>
@@ -712,7 +726,7 @@ export function NexusAppShell({
         </header>
 
         {/* ÁREA DE CONTENIDO CON SCROLL */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-28 scroll-pb-28 md:pb-8 md:scroll-pb-8 max-w-6xl w-full mx-auto">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-5 pb-24 scroll-pb-24 md:pb-6 md:scroll-pb-6 max-w-6xl w-full mx-auto">
           {children}
         </main>
 

@@ -623,22 +623,22 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
   const totalCurrentMatches = filteredGuides.length + filteredFaqs.length;
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-3.5 pb-4">
       {/* Encabezado y buscador */}
-      <header className="space-y-5">
-        <div className="space-y-2 max-w-prose">
-          <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
+      <header className="space-y-3">
+        <div className="space-y-1 max-w-prose">
+          <h1 className="font-serif text-lg sm:text-xl text-[var(--nexus-ink)] tracking-tight">
             Centro de ayuda y manual de usuario
           </h1>
-          <p className="text-sm text-[var(--nexus-ink)]/70 leading-relaxed">
+          <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
             Consulta las guías paso a paso según tu rol dentro de la plataforma o busca un tema puntual.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
           <div className="relative flex-1 max-w-xl">
             <Search
-              className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[var(--nexus-ink)]/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               strokeWidth={1.75}
             />
             <input
@@ -647,16 +647,16 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Busca un tema (ej. Pago Móvil, cédula, acta, certificado)"
               aria-label="Buscar en el manual de usuario"
-              className="w-full h-11 bg-[var(--nexus-surface)]/90 text-sm text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/50 pl-10 pr-10 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)] transition-colors"
+              className="w-full h-10 bg-[var(--nexus-surface)]/90 text-xs text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/50 pl-9 pr-9 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)] transition-colors"
             />
             {searchQuery.length > 0 && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--nexus-ink)]/60 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/10 cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-[var(--nexus-ink)]/60 hover:text-[var(--nexus-ink)] hover:bg-[var(--nexus-ink)]/10 cursor-pointer"
               >
-                <X className="w-4 h-4" strokeWidth={1.75} />
+                <X className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
             )}
           </div>
@@ -666,7 +666,7 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
         <div
           role="tablist"
           aria-label="Manuales por rol"
-          className="flex flex-wrap gap-2"
+          className="flex flex-wrap gap-1.5"
         >
           {ROLE_MANUALS.map((section) => {
             const Icon = ROLE_ICON_MAP[section.role];
@@ -678,13 +678,13 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setActiveRole(section.role)}
-                className={`min-h-11 px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
+                className={`min-h-9 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   isSelected
                     ? 'nav-active-obsidian text-[var(--nexus-surface)]'
                     : 'btn-glass text-[var(--nexus-ink)]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span>{section.tabLabel}</span>
               </button>
             );
@@ -693,48 +693,48 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
       </header>
 
       {/* Resumen del rol activo */}
-      <section className="card-glass rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-          <RoleSpotSvg role={activeRole} className="w-20 h-20 sm:w-24 sm:h-24 shrink-0" />
-          <div className="space-y-1.5 max-w-prose">
-            <h2 className="font-serif text-xl text-[var(--nexus-ink)] tracking-tight">
+      <section className="card-glass rounded-2xl p-3.5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <RoleSpotSvg role={activeRole} className="w-14 h-14 shrink-0" />
+          <div className="space-y-1 max-w-prose">
+            <h2 className="font-serif text-base sm:text-lg text-[var(--nexus-ink)] tracking-tight">
               {activeSection.headline}
             </h2>
-            <p className="text-sm text-[var(--nexus-ink)]/70 leading-relaxed">{activeSection.intro}</p>
+            <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">{activeSection.intro}</p>
           </div>
         </div>
 
         {/* Accesos directos del rol */}
         {!isSearching && (
-          <div className="space-y-2.5 pt-1">
+          <div className="space-y-2 pt-0.5">
             <h3 className="text-xs font-semibold text-[var(--nexus-ink)]/70">
               Accesos directos para {activeSection.tabLabel}
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {activeSection.quickLinks.map((item) => {
                 const LinkIcon = QUICK_LINK_ICON_MAP[item.href] ?? ArrowRight;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="min-h-11 p-3.5 rounded-xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 flex items-start justify-between gap-3 transition-all group"
+                    className="min-h-10 p-2.5 rounded-xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] hover:bg-[var(--nexus-surface)] border border-[var(--nexus-ink)]/10 hover:border-[var(--nexus-ink)]/25 flex items-start justify-between gap-2 transition-all group"
                   >
-                    <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="flex items-start gap-2 min-w-0">
                       <LinkIcon
-                        className="w-4 h-4 text-[var(--nexus-accent)] shrink-0 mt-0.5"
+                        className="w-3.5 h-3.5 text-[var(--nexus-accent)] shrink-0 mt-0.5"
                         strokeWidth={1.75}
                       />
                       <div className="space-y-0.5 min-w-0">
                         <span className="text-xs font-semibold text-[var(--nexus-ink)] block">
                           {item.label}
                         </span>
-                        <span className="text-xs text-[var(--nexus-ink)]/70 block leading-snug">
+                        <span className="text-[11px] text-[var(--nexus-ink)]/70 block leading-snug">
                           {item.description}
                         </span>
                       </div>
                     </div>
                     <ArrowRight
-                      className="w-4 h-4 text-[var(--nexus-ink)]/45 group-hover:text-[var(--nexus-ink)] shrink-0 mt-0.5 transition-colors"
+                      className="w-3.5 h-3.5 text-[var(--nexus-ink)]/45 group-hover:text-[var(--nexus-ink)] shrink-0 mt-0.5 transition-colors"
                       strokeWidth={1.75}
                     />
                   </Link>
@@ -809,7 +809,7 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
             )}
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             {filteredGuides.map((guide, index) => {
               const isOpen = isSearching || Boolean(openGuideIds[guide.id]);
               return (
@@ -821,17 +821,17 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => toggleGuide(guide.id)}
-                    className="w-full min-h-11 px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-[var(--nexus-ink)]/[0.04] transition-colors"
+                    className="w-full min-h-10 px-3.5 py-2.5 text-left flex items-center justify-between gap-3 cursor-pointer hover:bg-[var(--nexus-ink)]/[0.04] transition-colors"
                   >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span className="w-6 h-6 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="w-5 h-5 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5">
                         {index + 1}
                       </span>
                       <div className="space-y-0.5 min-w-0">
-                        <h3 className="text-sm font-semibold text-[var(--nexus-ink)] leading-snug">
+                        <h3 className="text-xs sm:text-sm font-semibold text-[var(--nexus-ink)] leading-snug">
                           {guide.title}
                         </h3>
-                        <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
+                        <p className="text-[11px] text-[var(--nexus-ink)]/70 leading-snug">
                           {guide.summary}
                         </p>
                       </div>
@@ -845,14 +845,14 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-2 border-t border-[var(--nexus-ink)]/10 space-y-4">
-                      <ol className="space-y-2.5 max-w-prose pl-1">
+                    <div className="px-3.5 pb-3.5 pt-2 border-t border-[var(--nexus-ink)]/10 space-y-2.5">
+                      <ol className="space-y-1.5 max-w-prose pl-1">
                         {guide.steps.map((step, stepIndex) => (
                           <li
                             key={`${guide.id}-step-${stepIndex}`}
-                            className="flex items-start gap-2.5 text-sm text-[var(--nexus-ink)]/85 leading-relaxed"
+                            className="flex items-start gap-2 text-xs text-[var(--nexus-ink)]/85 leading-relaxed"
                           >
-                            <span className="text-xs font-mono font-semibold text-[var(--nexus-accent)] mt-1 shrink-0">
+                            <span className="text-[11px] font-mono font-semibold text-[var(--nexus-accent)] mt-0.5 shrink-0">
                               {index + 1}.{stepIndex + 1}
                             </span>
                             <span>{step}</span>
@@ -861,10 +861,10 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
                       </ol>
 
                       {guide.actionHref && guide.actionLabel && (
-                        <div className="pt-1">
+                        <div className="pt-0.5">
                           <Link
                             href={guide.actionHref}
-                            className="inline-flex min-h-11 px-4 py-2.5 rounded-full btn-obsidian text-xs font-semibold items-center gap-2"
+                            className="inline-flex min-h-9 px-3.5 py-1.5 rounded-full btn-obsidian text-xs font-semibold items-center gap-1.5"
                           >
                             <span>{guide.actionLabel}</span>
                             <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -882,7 +882,7 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
 
       {/* Preguntas frecuentes */}
       {filteredFaqs.length > 0 && (
-        <section className="space-y-3" aria-label="Preguntas frecuentes">
+        <section className="space-y-2.5" aria-label="Preguntas frecuentes">
           <div className="flex items-center gap-2">
             <CircleHelp className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
             <h2 className="text-sm font-semibold text-[var(--nexus-ink)]">
@@ -890,16 +890,16 @@ export function UserManualClient({ initialRole = 'student' }: UserManualClientPr
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {filteredFaqs.map((faq) => (
               <div
                 key={faq.id}
-                className="card-glass rounded-2xl p-5 space-y-2"
+                className="card-glass rounded-2xl p-3.5 space-y-1.5"
               >
-                <h3 className="text-sm font-semibold text-[var(--nexus-ink)] leading-snug">
+                <h3 className="text-xs sm:text-sm font-semibold text-[var(--nexus-ink)] leading-snug">
                   {faq.question}
                 </h3>
-                <p className="text-xs sm:text-sm text-[var(--nexus-ink)]/70 leading-relaxed max-w-prose">
+                <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed max-w-prose">
                   {faq.answer}
                 </p>
               </div>

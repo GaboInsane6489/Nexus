@@ -249,10 +249,13 @@ function buildStylesXml(): string {
 function buildWorksheetXml(
   headers: string[],
   rows: Array<Array<SpreadsheetCellValue>>,
+  metadataRows: Array<Array<SpreadsheetCellValue>> = [],
 ): string {
-  const widths = computeColumnWidths(headers, rows);
+  const widths = computeColumnWidths(headers, [...metadataRows, ...rows]);
   const totalCols = Math.max(widths.length, 1);
-  const totalRows = Math.max(1 + rows.length, 1);
+  const metaCount = metadataRows.length;
+  const headerOffset = metaCount + (headers.length > 0 ? 1 : 0);
+  const totalRows = Math.max(headerOffset + rows.length, 1);
   const lastColLetter = toColumnLetters(totalCols - 1);
   const dimensionRef = `A1:${lastColLetter}${totalRows}`;
 
@@ -268,19 +271,38 @@ function buildWorksheetXml(
 
   const rowChunks: string[] = [];
 
+  for (let metaIdx = 0; metaIdx < metaCount; metaIdx++) {
+    const excelRowNum = metaIdx + 1;
+    const metaRow = metadataRows[metaIdx] ?? [];
+    const metaCells = Array.from({ length: totalCols }, (_, colIdx) => {
+      const ref = `${toColumnLetters(colIdx)}${excelRowNum}`;
+      const value = metaRow[colIdx];
+      if (value === null || value === undefined || value === '') {
+        return `<c r="${ref}" s="2"/>`;
+      }
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        return `<c r="${ref}" s="3"><v>${value}</v></c>`;
+      }
+      const safe = escapeXml(neutralizeFormulaString(String(value)));
+      return `<c r="${ref}" s="2" t="inlineStr"><is><t xml:space="preserve">${safe}</t></is></c>`;
+    }).join('');
+    rowChunks.push(`<row r="${excelRowNum}" ht="20" customHeight="1">${metaCells}</row>`);
+  }
+
   if (headers.length > 0) {
+    const headerRowNum = metaCount + 1;
     const headerCells = headers
       .map((header, colIdx) => {
-        const ref = `${toColumnLetters(colIdx)}1`;
+        const ref = `${toColumnLetters(colIdx)}${headerRowNum}`;
         const escaped = escapeXml(header);
         return `<c r="${ref}" s="1" t="inlineStr"><is><t xml:space="preserve">${escaped}</t></is></c>`;
       })
       .join('');
-    rowChunks.push(`<row r="1" ht="26" customHeight="1">${headerCells}</row>`);
+    rowChunks.push(`<row r="${headerRowNum}" ht="26" customHeight="1">${headerCells}</row>`);
   }
 
   for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
-    const excelRowNum = (headers.length > 0 ? 2 : 1) + rowIdx;
+    const excelRowNum = headerOffset + 1 + rowIdx;
     const row = rows[rowIdx] ?? [];
     const cellsXml: string[] = [];
 
@@ -306,13 +328,16 @@ function buildWorksheetXml(
     );
   }
 
+  const freezeY = Math.max(headerOffset, 1);
+  const freezeTopCell = `A${freezeY + 1}`;
+
   return [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
     `<dimension ref="${dimensionRef}"/>`,
     '<sheetViews>',
     '<sheetView tabSelected="1" workbookViewId="0">',
-    '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>',
+    `<pane ySplit="${freezeY}" topLeftCell="${freezeTopCell}" activePane="bottomLeft" state="frozen"/>`,
     '</sheetView>',
     '</sheetViews>',
     '<sheetFormatPr defaultRowHeight="20"/>',
@@ -445,6 +470,7 @@ export function buildXlsxBytes(
   sheetName: string,
   headers: string[],
   rows: Array<Array<SpreadsheetCellValue>>,
+  metadataRows: Array<Array<SpreadsheetCellValue>> = [],
 ): Uint8Array {
   return buildZipArchive([
     { path: '[Content_Types].xml', content: buildContentTypesXml() },
@@ -452,7 +478,7 @@ export function buildXlsxBytes(
     { path: 'xl/workbook.xml', content: buildWorkbookXml(sheetName) },
     { path: 'xl/_rels/workbook.xml.rels', content: buildWorkbookRelsXml() },
     { path: 'xl/styles.xml', content: buildStylesXml() },
-    { path: 'xl/worksheets/sheet1.xml', content: buildWorksheetXml(headers, rows) },
+    { path: 'xl/worksheets/sheet1.xml', content: buildWorksheetXml(headers, rows, metadataRows) },
   ]);
 }
 
@@ -464,8 +490,9 @@ export function downloadXlsxWorkbook(
   sheetName: string,
   headers: string[],
   rows: Array<Array<SpreadsheetCellValue>>,
+  metadataRows: Array<Array<SpreadsheetCellValue>> = [],
 ): void {
-  const bytes = buildXlsxBytes(sheetName, headers, rows);
+  const bytes = buildXlsxBytes(sheetName, headers, rows, metadataRows);
   const normalizedName = normalizeDownloadFilename(filename, '.xlsx');
   const bufferCopy = new Uint8Array(bytes.byteLength);
   bufferCopy.set(bytes);

@@ -86,13 +86,27 @@ export async function updateInstitutionSettingsAction(
       updated_at: new Date().toISOString(),
     };
 
-    const upsertWithColumns = async (includeBackgroundStyle: boolean) => {
-      const payload =
-        includeBackgroundStyle && dataToSave.backgroundStyle !== undefined
-          ? { ...basePayload, background_style: dataToSave.backgroundStyle }
-          : basePayload;
+    const upsertWithMode = async (mode: 'full' | 'legacy_bg' | 'legacy_core') => {
+      if (mode === 'full') {
+        const payload = {
+          ...basePayload,
+          ...(dataToSave.backgroundStyle !== undefined
+            ? { background_style: dataToSave.backgroundStyle }
+            : {}),
+          ...(dataToSave.directorName !== undefined
+            ? { director_name: dataToSave.directorName }
+            : {}),
+          ...(dataToSave.directorTitle !== undefined
+            ? { director_title: dataToSave.directorTitle }
+            : {}),
+          ...(dataToSave.institutionCode !== undefined
+            ? { institution_code: dataToSave.institutionCode }
+            : {}),
+          ...(dataToSave.cityLabel !== undefined
+            ? { city_label: dataToSave.cityLabel }
+            : {}),
+        };
 
-      if (includeBackgroundStyle) {
         return supabase
           .from('institution_settings')
           .upsert(payload, { onConflict: 'id' })
@@ -100,19 +114,38 @@ export async function updateInstitutionSettingsAction(
           .single();
       }
 
+      if (mode === 'legacy_bg') {
+        const payload =
+          dataToSave.backgroundStyle !== undefined
+            ? { ...basePayload, background_style: dataToSave.backgroundStyle }
+            : basePayload;
+
+        return supabase
+          .from('institution_settings')
+          .upsert(payload, { onConflict: 'id' })
+          .select(INSTITUTION_SETTINGS_LEGACY_SELECT_COLUMNS)
+          .single();
+      }
+
       return supabase
         .from('institution_settings')
-        .upsert(payload, { onConflict: 'id' })
-        .select(INSTITUTION_SETTINGS_LEGACY_SELECT_COLUMNS)
+        .upsert(basePayload, { onConflict: 'id' })
+        .select(INSTITUTION_SETTINGS_LEGACY_SELECT_COLUMNS.replace('background_style, ', ''))
         .single();
     };
 
-    let { data, error } = await upsertWithColumns(true);
+    let { data, error } = await upsertWithMode('full');
 
     if (error && isMissingBackgroundStyleColumnError(error)) {
-      const legacyResult = await upsertWithColumns(false);
-      data = legacyResult.data;
-      error = legacyResult.error;
+      const legacyBgResult = await upsertWithMode('legacy_bg');
+      data = legacyBgResult.data;
+      error = legacyBgResult.error;
+
+      if (error && isMissingBackgroundStyleColumnError(error)) {
+        const legacyCoreResult = await upsertWithMode('legacy_core');
+        data = legacyCoreResult.data;
+        error = legacyCoreResult.error;
+      }
     }
 
     if (error || !data) {

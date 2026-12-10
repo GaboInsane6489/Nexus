@@ -138,6 +138,22 @@ export const createSharedLinkSchema = z.object({
     .default(14),
 });
 
+export const updateEvaluationItemTypeSchema = z.object({
+  evaluationId: z.string().uuid('ID de evaluación inválido.'),
+  type: evaluationTypeSchema,
+});
+
+export const getSectionBoletaSchema = z
+  .object({
+    sectionId: z.string().uuid('ID de sección inválido.').nullable().optional(),
+    cohortId: z.string().uuid('ID de cohorte inválido.').nullable().optional(),
+    lapsoId: z.string().uuid('ID de lapso inválido.').nullable().optional(),
+  })
+  .refine((data) => Boolean(data.sectionId || data.cohortId), {
+    message: 'Debes seleccionar una sección o una cohorte.',
+    path: ['sectionId'],
+  });
+
 export type GradeRectificationRequestInput = z.infer<typeof gradeRectificationRequestSchema>;
 export type CreateSessionInput = z.input<typeof createSessionSchema>;
 export type CreateSessionOutput = z.output<typeof createSessionSchema>;
@@ -158,3 +174,7 @@ export type AddCellFeedbackInput = z.input<typeof addCellFeedbackSchema>;
 export type AddCellFeedbackOutput = z.output<typeof addCellFeedbackSchema>;
 export type CreateSharedLinkInput = z.input<typeof createSharedLinkSchema>;
 export type CreateSharedLinkOutput = z.output<typeof createSharedLinkSchema>;
+export type UpdateEvaluationItemTypeInput = z.input<typeof updateEvaluationItemTypeSchema>;
+export type UpdateEvaluationItemTypeOutput = z.output<typeof updateEvaluationItemTypeSchema>;
+export type GetSectionBoletaInput = z.input<typeof getSectionBoletaSchema>;
+export type GetSectionBoletaOutput = z.output<typeof getSectionBoletaSchema>;

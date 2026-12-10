@@ -39,6 +39,10 @@ export interface InstitutionSettings {
   institutionTagline: string;
   logoUrl: string | null;
   certificatePrefix: string;
+  directorName: string;
+  directorTitle: string;
+  institutionCode: string | null;
+  cityLabel: string;
   themePreset: ThemePreset;
   backgroundStyle: BackgroundStyle;
   bgColor: string;
@@ -209,6 +213,10 @@ export const DEFAULT_INSTITUTION_SETTINGS: InstitutionSettings = {
   institutionTagline: 'Formación y Control Académico',
   logoUrl: null,
   certificatePrefix: 'NEX',
+  directorName: 'Dirección Académica',
+  directorTitle: 'Director(a) del Plantel',
+  institutionCode: null,
+  cityLabel: 'Caracas, Venezuela',
   themePreset: 'alabaster',
   backgroundStyle: 'ambient',
   bgColor: THEME_PRESETS.alabaster.bgColor,
@@ -227,6 +235,10 @@ export interface InstitutionSettingsRow {
   institution_tagline: string;
   logo_url: string | null;
   certificate_prefix: string;
+  director_name?: string | null;
+  director_title?: string | null;
+  institution_code?: string | null;
+  city_label?: string | null;
   theme_preset: string;
   background_style?: string | null;
   bg_color: string;
@@ -240,10 +252,10 @@ export interface InstitutionSettingsRow {
 }
 
 export const INSTITUTION_SETTINGS_SELECT_COLUMNS =
-  'id, institution_name, institution_tagline, logo_url, certificate_prefix, theme_preset, background_style, bg_color, surface_color, ink_color, accent_color, grading_scale, min_passing_grade, accepted_payment_methods, payment_instructions';
+  'id, institution_name, institution_tagline, logo_url, certificate_prefix, director_name, director_title, institution_code, city_label, theme_preset, background_style, bg_color, surface_color, ink_color, accent_color, grading_scale, min_passing_grade, accepted_payment_methods, payment_instructions';
 
 export const INSTITUTION_SETTINGS_LEGACY_SELECT_COLUMNS =
-  'id, institution_name, institution_tagline, logo_url, certificate_prefix, theme_preset, bg_color, surface_color, ink_color, accent_color, grading_scale, min_passing_grade, accepted_payment_methods, payment_instructions';
+  'id, institution_name, institution_tagline, logo_url, certificate_prefix, theme_preset, background_style, bg_color, surface_color, ink_color, accent_color, grading_scale, min_passing_grade, accepted_payment_methods, payment_instructions';
 
 export function isMissingBackgroundStyleColumnError(
   error: { code?: string | null; message?: string | null } | null | undefined
@@ -254,7 +266,8 @@ export function isMissingBackgroundStyleColumnError(
   return (
     error.code === '42703' ||
     error.code === 'PGRST204' ||
-    Boolean(error.message?.toLowerCase().includes('background_style'))
+    Boolean(error.message?.toLowerCase().includes('background_style')) ||
+    Boolean(error.message?.toLowerCase().includes('director_name'))
   );
 }
 
@@ -311,6 +324,12 @@ export function mapInstitutionSettingsRow(row: InstitutionSettingsRow): Institut
     logoUrl: row.logo_url?.trim() || null,
     certificatePrefix:
       row.certificate_prefix?.trim().toUpperCase() || DEFAULT_INSTITUTION_SETTINGS.certificatePrefix,
+    directorName:
+      row.director_name?.trim() || DEFAULT_INSTITUTION_SETTINGS.directorName,
+    directorTitle:
+      row.director_title?.trim() || DEFAULT_INSTITUTION_SETTINGS.directorTitle,
+    institutionCode: row.institution_code?.trim() || null,
+    cityLabel: row.city_label?.trim() || DEFAULT_INSTITUTION_SETTINGS.cityLabel,
     themePreset: normalizeThemePreset(row.theme_preset),
     backgroundStyle: normalizeBackgroundStyle(row.background_style),
     bgColor: normalizeHexColor(row.bg_color, DEFAULT_INSTITUTION_SETTINGS.bgColor),
@@ -414,6 +433,31 @@ export const updateInstitutionSettingsSchema = z
         /^[A-Z0-9-]{2,10}$/,
         'Usa entre 2 y 10 letras o números para el prefijo (ej. NEX).'
       ),
+    directorName: z
+      .string()
+      .trim()
+      .min(2, 'Indica el nombre de la autoridad firmante.')
+      .max(100, 'El nombre no puede superar 100 caracteres.')
+      .optional(),
+    directorTitle: z
+      .string()
+      .trim()
+      .min(2, 'Indica el cargo de la autoridad firmante.')
+      .max(100, 'El cargo no puede superar 100 caracteres.')
+      .optional(),
+    institutionCode: z
+      .union([z.string(), z.null(), z.undefined()])
+      .transform((val) => {
+        const trimmed = val?.trim() ?? '';
+        return trimmed.length > 0 ? trimmed.slice(0, 60) : null;
+      })
+      .optional(),
+    cityLabel: z
+      .string()
+      .trim()
+      .min(2, 'Indica la ciudad de emisión.')
+      .max(80, 'La ciudad no puede superar 80 caracteres.')
+      .optional(),
     themePreset: z.enum(THEME_PRESET_VALUES),
     backgroundStyle: z.enum(BACKGROUND_STYLE_VALUES).optional(),
     bgColor: hexColorSchema,

@@ -67,6 +67,22 @@ export interface CoursePrerequisiteEdge {
 
 export type DagNodeState = 'completed' | 'unlocked' | 'locked';
 
+export interface LearningPathItemEntity {
+  learningPathId: string;
+  courseId: string;
+  stepOrder: number;
+  isMandatory: boolean;
+}
+
+export interface CurriculumDagSnapshot {
+  terms: AcademicTermEntity[];
+  paths: LearningPathEntity[];
+  courses: CourseEntity[];
+  edges: CoursePrerequisiteEdge[];
+  pathItems: LearningPathItemEntity[];
+  coursePathIds: Record<string, string[]>;
+}
+
 export interface EvaluatedDagCourseNode extends CourseEntity {
   dagState: DagNodeState;
   missingPrerequisites: Array<{

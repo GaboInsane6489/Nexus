@@ -2,6 +2,8 @@
 export type {
   AcademicTermEntity,
   LearningPathEntity,
+  LearningPathItemEntity,
+  CurriculumDagSnapshot,
   CourseEntity,
   CourseModuleEntity,
   LessonEntity,

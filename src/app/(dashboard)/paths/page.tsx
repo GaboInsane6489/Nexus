@@ -6,8 +6,17 @@ import {
   CatalogDagExplorerClient,
 } from '@/modules/catalog';
 
-export default async function LearningPathsDagPage() {
-  const currentUser = await getCurrentUserProfile();
+interface LearningPathsDagPageProps {
+  searchParams: Promise<{ path?: string }>;
+}
+
+export default async function LearningPathsDagPage({
+  searchParams,
+}: LearningPathsDagPageProps) {
+  const [{ path: initialPathSlug }, currentUser] = await Promise.all([
+    searchParams,
+    getCurrentUserProfile(),
+  ]);
   const [snapshot, completedCourseIds] = await Promise.all([
     getCurriculumDagSnapshot(),
     currentUser ? listUserCompletedCourseIds(currentUser.id) : Promise.resolve([]),
@@ -19,6 +28,9 @@ export default async function LearningPathsDagPage() {
       paths={snapshot.paths}
       courses={snapshot.courses}
       edges={snapshot.edges}
+      pathItems={snapshot.pathItems}
+      coursePathIds={snapshot.coursePathIds}
+      initialPathSlug={initialPathSlug}
       userRole={currentUser?.role ?? 'student'}
       completedCourseIds={completedCourseIds}
     />

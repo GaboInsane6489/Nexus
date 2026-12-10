@@ -123,6 +123,32 @@ export async function insertCourseRecord(
     throw new Error(error?.message ?? 'No se pudo crear el curso.');
   }
 
+  if (input.learningPathId) {
+    const { data: existingItems, error: maxOrderError } = await supabase
+      .from('learning_path_items')
+      .select('step_order')
+      .eq('learning_path_id', input.learningPathId)
+      .order('step_order', { ascending: false })
+      .limit(1);
+
+    if (maxOrderError) {
+      throw new Error(maxOrderError.message);
+    }
+
+    const maxOrder = existingItems?.[0]?.step_order ?? 0;
+
+    const { error: linkError } = await supabase.from('learning_path_items').insert({
+      learning_path_id: input.learningPathId,
+      course_id: data.id,
+      step_order: maxOrder + 1,
+      is_mandatory: true,
+    });
+
+    if (linkError) {
+      throw new Error(linkError.message);
+    }
+  }
+
   return { id: data.id };
 }
 

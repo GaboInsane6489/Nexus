@@ -153,6 +153,7 @@ function formatShortDate(value: string | null): string | null {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    timeZone: 'UTC',
   }).format(parsed);
 }
 
@@ -344,14 +345,14 @@ export function SharedPlanillaClient({
     <div className="min-h-dvh w-full text-[var(--nexus-ink)]">
       {/* Barra superior institucional */}
       <header className="sticky top-0 z-30 border-b border-[color-mix(in_srgb,var(--nexus-ink)_10%,transparent)] bg-[color-mix(in_srgb,var(--nexus-surface)_86%,transparent)] backdrop-blur-xl print:static print:bg-[var(--nexus-surface)]">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2.5 px-3 py-2 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--nexus-ink)_35%,transparent)] transition-transform hover:scale-[1.03]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--nexus-ink)_35%,transparent)] transition-transform hover:scale-[1.03]"
               aria-label={`Inicio de ${institutionName}`}
             >
-              <NexusBrandMark className="h-5 w-5" />
+              <NexusBrandMark className="h-4 w-4" />
             </Link>
 
             <div className="min-w-0">
@@ -360,22 +361,22 @@ export function SharedPlanillaClient({
                   {institutionName}
                 </span>
                 {payload.valid ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--nexus-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--nexus-accent)_12%,var(--nexus-surface))] px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wider text-[var(--nexus-ink)] uppercase">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--nexus-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--nexus-accent)_12%,var(--nexus-surface))] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[var(--nexus-ink)] uppercase">
                     <ShieldCheck
-                      className="h-3.5 w-3.5 text-[var(--nexus-accent)]"
+                      className="h-3 w-3 text-[var(--nexus-accent)]"
                       strokeWidth={1.75}
                     />
                     <span>ENLACE COMPARTIDO VERIFICADO</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--nexus-ink)_16%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_80%,var(--nexus-surface))] px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wider text-[color-mix(in_srgb,var(--nexus-ink)_72%,transparent)] uppercase">
-                    <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--nexus-ink)_16%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_80%,var(--nexus-surface))] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[color-mix(in_srgb,var(--nexus-ink)_72%,transparent)] uppercase">
+                    <ShieldAlert className="h-3 w-3" strokeWidth={1.75} />
                     <span>{invalidCopy?.badge}</span>
                   </span>
                 )}
               </div>
 
-              <h1 className="mt-0.5 truncate font-serif text-lg leading-snug font-semibold tracking-tight text-[var(--nexus-ink)] sm:text-xl">
+              <h1 className="mt-0.5 truncate font-serif text-base leading-snug font-semibold tracking-tight text-[var(--nexus-ink)] sm:text-lg">
                 {payload.valid ? payload.link.title : invalidCopy?.title}
               </h1>
             </div>
@@ -384,9 +385,9 @@ export function SharedPlanillaClient({
           <div className="flex items-center gap-2 print:hidden">
             <Link
               href="/verify"
-              className="btn-obsidian inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold sm:min-h-10"
+              className="btn-obsidian inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
             >
-              <FileCheck2 className="h-4 w-4" strokeWidth={1.75} />
+              <FileCheck2 className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>Verificar certificados</span>
               <ArrowUpRight className="h-3.5 w-3.5 opacity-80" strokeWidth={1.75} />
             </Link>
@@ -394,38 +395,38 @@ export function SharedPlanillaClient({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl px-3 py-3.5 sm:px-5 sm:py-4">
         {!payload.valid ? (
-          <section className="card-glass mx-auto mt-6 flex max-w-xl flex-col items-center rounded-3xl px-6 py-12 text-center">
-            <EmptyStateSvg variant="search" className="h-28 w-28" />
-            <h2 className="mt-4 font-serif text-2xl font-semibold tracking-tight text-[var(--nexus-ink)]">
+          <section className="card-glass mx-auto mt-4 flex max-w-lg flex-col items-center rounded-2xl px-5 py-7 text-center">
+            <EmptyStateSvg variant="search" className="h-20 w-20" />
+            <h2 className="mt-3 font-serif text-lg sm:text-xl font-semibold tracking-tight text-[var(--nexus-ink)]">
               {invalidCopy?.title}
             </h2>
-            <p className="mt-2.5 max-w-md text-xs leading-relaxed text-[color-mix(in_srgb,var(--nexus-ink)_68%,transparent)] sm:text-sm">
+            <p className="mt-2 max-w-md text-xs leading-relaxed text-[color-mix(in_srgb,var(--nexus-ink)_68%,transparent)]">
               {invalidCopy?.description}
             </p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <Link
                 href="/verify"
-                className="btn-obsidian inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold"
+                className="btn-obsidian inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
               >
-                <FileCheck2 className="h-4 w-4" strokeWidth={1.75} />
+                <FileCheck2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>Ir al portal de verificación</span>
               </Link>
               <Link
                 href="/"
-                className="btn-glass inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-medium"
+                className="btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium"
               >
                 <span>Ir al inicio</span>
               </Link>
             </div>
           </section>
         ) : (
-          <div className="space-y-5 animate-reveal">
+          <div className="space-y-3.5 animate-reveal">
             {/* Tarjeta resumen con metadatos de la cohorte y enlace */}
             <section
               aria-label="Metadatos de la cohorte compartida"
-              className="rounded-2xl border border-[color-mix(in_srgb,var(--nexus-ink)_10%,transparent)] bg-[color-mix(in_srgb,var(--nexus-surface)_88%,transparent)] p-4 backdrop-blur-xl sm:p-5"
+              className="rounded-2xl border border-[color-mix(in_srgb,var(--nexus-ink)_10%,transparent)] bg-[color-mix(in_srgb,var(--nexus-surface)_88%,transparent)] p-3 backdrop-blur-xl sm:p-3.5"
             >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0 space-y-1.5">

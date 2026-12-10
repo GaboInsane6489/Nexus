@@ -144,6 +144,7 @@ function formatFeedbackDate(isoDate: string): string {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'America/Caracas',
   }).format(parsed);
 }
 
@@ -713,7 +714,7 @@ export function NexusDataGrid({
       aria-label={title ?? 'Hoja de registro'}
     >
       {/* Cabecera y barra de herramientas */}
-      <div className="flex flex-col gap-3 border-b border-[color-mix(in_srgb,var(--nexus-ink)_9%,transparent)] px-4 py-3 @lg/grid:flex-row @lg/grid:items-center @lg/grid:justify-between">
+      <div className="flex flex-col gap-2.5 border-b border-[color-mix(in_srgb,var(--nexus-ink)_9%,transparent)] px-3 py-2 @lg/grid:flex-row @lg/grid:items-center @lg/grid:justify-between">
         <div className="flex min-w-0 flex-col gap-0.5">
           {title ? (
             <h2 className="truncate text-sm font-semibold tracking-tight text-[var(--nexus-ink)]">
@@ -730,9 +731,9 @@ export function NexusDataGrid({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* Búsqueda instantánea */}
-          <div className="relative min-w-[180px] flex-1 @md/grid:w-56 @md/grid:flex-none">
+          <div className="relative min-w-[160px] flex-1 @md/grid:w-52 @md/grid:flex-none">
             <Search
               className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[color-mix(in_srgb,var(--nexus-ink)_48%,transparent)]"
               strokeWidth={1.65}
@@ -743,7 +744,7 @@ export function NexusDataGrid({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label="Buscar en la tabla"
-              className="min-h-11 w-full rounded-lg border border-[color-mix(in_srgb,var(--nexus-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_55%,var(--nexus-surface))] pr-7 pl-8 text-xs text-[var(--nexus-ink)] placeholder:text-[color-mix(in_srgb,var(--nexus-ink)_45%,transparent)] focus:border-[var(--nexus-accent)] focus:bg-[var(--nexus-surface)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--nexus-accent)_20%,transparent)] focus:outline-none @md/grid:min-h-9"
+              className="min-h-10 w-full rounded-lg border border-[color-mix(in_srgb,var(--nexus-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_55%,var(--nexus-surface))] pr-7 pl-8 text-xs text-[var(--nexus-ink)] placeholder:text-[color-mix(in_srgb,var(--nexus-ink)_45%,transparent)] focus:border-[var(--nexus-accent)] focus:bg-[var(--nexus-surface)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--nexus-accent)_20%,transparent)] focus:outline-none @md/grid:min-h-8"
             />
             {searchQuery ? (
               <button
@@ -761,14 +762,14 @@ export function NexusDataGrid({
           <div
             role="group"
             aria-label="Densidad de filas"
-            className="inline-flex min-h-11 items-center rounded-lg border border-[color-mix(in_srgb,var(--nexus-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_60%,var(--nexus-surface))] p-0.5 @md/grid:min-h-9"
+            className="inline-flex min-h-10 items-center rounded-lg border border-[color-mix(in_srgb,var(--nexus-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_60%,var(--nexus-surface))] p-0.5 @md/grid:min-h-8"
           >
             <button
               type="button"
               onClick={() => setDensity('compact')}
               aria-pressed={isCompact}
               aria-label="Densidad compacta de 11px"
-              className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors ${
+              className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors ${
                 isCompact
                   ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
                   : 'text-[color-mix(in_srgb,var(--nexus-ink)_65%,transparent)] hover:text-[var(--nexus-ink)]'
@@ -781,7 +782,7 @@ export function NexusDataGrid({
               onClick={() => setDensity('comfortable')}
               aria-pressed={!isCompact}
               aria-label="Densidad cómoda de 12px"
-              className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors ${
+              className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors ${
                 !isCompact
                   ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
                   : 'text-[color-mix(in_srgb,var(--nexus-ink)_65%,transparent)] hover:text-[var(--nexus-ink)]'
@@ -798,7 +799,7 @@ export function NexusDataGrid({
               onClick={() => setIsDownloadOpen((prev) => !prev)}
               aria-expanded={isDownloadOpen}
               aria-haspopup="menu"
-              className="btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium @md/grid:min-h-9"
+              className="btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium @md/grid:min-h-8"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
               <span>Descargar</span>
@@ -861,7 +862,7 @@ export function NexusDataGrid({
             <button
               type="button"
               onClick={onShare}
-              className="btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium @md/grid:min-h-9"
+              className="btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium @md/grid:min-h-8"
             >
               <Share2 className="h-3.5 w-3.5" strokeWidth={1.65} />
               <span>Compartir</span>
@@ -872,7 +873,7 @@ export function NexusDataGrid({
 
       {/* Barra de cambios pendientes / estado de guardado */}
       {(dirtyCount > 0 || statusMessage !== null) && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[color-mix(in_srgb,var(--nexus-ink)_9%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_65%,var(--nexus-surface))] px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color-mix(in_srgb,var(--nexus-ink)_9%,transparent)] bg-[color-mix(in_srgb,var(--nexus-bg)_65%,var(--nexus-surface))] px-3 py-1.5">
           <div className="flex flex-wrap items-center gap-2">
             {dirtyCount > 0 ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--nexus-accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--nexus-accent)_12%,var(--nexus-surface))] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nexus-ink)] tabular-nums">
@@ -908,7 +909,7 @@ export function NexusDataGrid({
                 type="button"
                 onClick={handleDiscard}
                 disabled={isSaving}
-                className="btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50 @md/grid:min-h-8"
+                className="btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium disabled:opacity-50 @md/grid:min-h-8"
               >
                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.65} />
                 <span>Descartar</span>
@@ -919,7 +920,7 @@ export function NexusDataGrid({
                   type="button"
                   onClick={handleSaveBatch}
                   disabled={isSaving || hasInvalidDrafts}
-                  className="btn-obsidian inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55 @md/grid:min-h-8"
+                  className="btn-obsidian inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-55 @md/grid:min-h-8"
                 >
                   <Save className="h-3.5 w-3.5" strokeWidth={1.65} />
                   <span>
@@ -936,28 +937,28 @@ export function NexusDataGrid({
 
       {/* Contenedor tabular con scroll contenido */}
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-1.5 px-4 py-7 text-center">
           <p className="text-sm font-medium text-[var(--nexus-ink)]">{emptyTitle}</p>
           <p className="max-w-prose text-xs text-[color-mix(in_srgb,var(--nexus-ink)_62%,transparent)]">
             {emptyDescription}
           </p>
         </div>
       ) : filteredRows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+        <div className="flex flex-col items-center justify-center gap-2.5 px-4 py-7 text-center">
           <p className="text-xs text-[color-mix(in_srgb,var(--nexus-ink)_72%,transparent)]">
             No hay coincidencias para &ldquo;{searchQuery.trim()}&rdquo;.
           </p>
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium @md/grid:min-h-9"
+            className="btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium @md/grid:min-h-8"
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.65} />
             <span>Limpiar búsqueda</span>
           </button>
         </div>
       ) : (
-        <div className="relative w-full max-h-[min(70dvh,680px)] overflow-auto overscroll-contain">
+        <div className="relative w-full max-h-[min(68dvh,560px)] overflow-auto overscroll-contain">
           <table className="w-full border-separate border-spacing-0 text-left">
             <thead>
               <tr>

@@ -27,6 +27,7 @@ import type {
   CourseEntity,
   CoursePrerequisiteEdge,
   LearningPathEntity,
+  LearningPathItemEntity,
   LessonContentType,
   TermStatus,
 } from '../../domain/entities';
@@ -46,6 +47,9 @@ interface CatalogDagExplorerClientProps {
   paths: LearningPathEntity[];
   courses: CourseEntity[];
   edges: CoursePrerequisiteEdge[];
+  pathItems?: LearningPathItemEntity[];
+  coursePathIds?: Record<string, string[]>;
+  initialPathSlug?: string;
   userRole: AppRole;
   completedCourseIds: string[];
 }
@@ -115,6 +119,9 @@ export function CatalogDagExplorerClient({
   paths,
   courses,
   edges,
+  pathItems = [],
+  coursePathIds = {},
+  initialPathSlug,
   userRole,
   completedCourseIds,
 }: CatalogDagExplorerClientProps) {
@@ -125,9 +132,26 @@ export function CatalogDagExplorerClient({
   const canManageCurriculum =
     userRole === 'coordinator' || userRole === 'super_admin';
 
-  const [selectedCourseId, setSelectedCourseId] = useState<string>(
-    courses[0]?.id ?? ''
+  const initialMatchedPath = initialPathSlug
+    ? paths.find((p) => p.slug === initialPathSlug)
+    : undefined;
+
+  const [selectedPathId, setSelectedPathId] = useState<string>(
+    initialMatchedPath?.id ?? paths[0]?.id ?? ''
   );
+
+  const [selectedCourseId, setSelectedCourseId] = useState<string>(() => {
+    const targetPathId = initialMatchedPath?.id ?? paths[0]?.id;
+    if (targetPathId) {
+      const firstPathItem = pathItems.find(
+        (item) => item.learningPathId === targetPathId
+      );
+      if (firstPathItem && courses.some((c) => c.id === firstPathItem.courseId)) {
+        return firstPathItem.courseId;
+      }
+    }
+    return courses[0]?.id ?? '';
+  });
 
   // DAG Validator & Edge Management State
   const [testTargetId, setTestTargetId] = useState<string>('');
@@ -175,6 +199,9 @@ export function CatalogDagExplorerClient({
   const [courseMinGrade, setCourseMinGrade] = useState(70);
   const [courseMinAtt, setCourseMinAtt] = useState(80);
   const [coursePublished, setCoursePublished] = useState(true);
+  const [courseLearningPathId, setCourseLearningPathId] = useState<string>(
+    initialMatchedPath?.id ?? paths[0]?.id ?? ''
+  );
 
   // Form states: Module & Lesson
   const [modCourseId, setModCourseId] = useState(courses[0]?.id ?? '');
@@ -339,6 +366,7 @@ export function CatalogDagExplorerClient({
         minPassingGrade: courseMinGrade,
         minAttendancePct: courseMinAtt,
         isPublished: coursePublished,
+        learningPathId: courseLearningPathId || null,
       });
       if (res.success) {
         setMgmtFeedback({
@@ -403,11 +431,40 @@ export function CatalogDagExplorerClient({
     });
   };
 
-  const primaryPath = paths[0];
-  const pathArtwork = getDisciplineArtwork(primaryPath?.iconKey);
+  const activePath = paths.find((p) => p.id === selectedPathId) ?? paths[0];
+  const pathArtwork = getDisciplineArtwork(activePath?.iconKey);
   const bundlePriceUsd =
-    primaryPath?.priceBundle ??
+    activePath?.priceBundle ??
     courses.reduce((sum, course) => sum + course.priceIndividual, 0);
+
+  const { selectedPathCourseIdSet, selectedPathStepByCourseId } = useMemo(() => {
+    const idSet = new Set<string>();
+    const stepMap = new Map<string, number>();
+    if (!activePath) {
+      return { selectedPathCourseIdSet: idSet, selectedPathStepByCourseId: stepMap };
+    }
+    for (const item of pathItems) {
+      if (item.learningPathId === activePath.id) {
+        idSet.add(item.courseId);
+        stepMap.set(item.courseId, item.stepOrder);
+      }
+    }
+    for (const [courseId, pIds] of Object.entries(coursePathIds)) {
+      if (pIds.includes(activePath.id)) {
+        idSet.add(courseId);
+      }
+    }
+    return { selectedPathCourseIdSet: idSet, selectedPathStepByCourseId: stepMap };
+  }, [activePath, pathItems, coursePathIds]);
+
+  const handleSelectPath = (nextPathId: string) => {
+    setSelectedPathId(nextPathId);
+    setCourseLearningPathId(nextPathId);
+    const firstItem = pathItems.find((item) => item.learningPathId === nextPathId);
+    if (firstItem && courses.some((c) => c.id === firstItem.courseId)) {
+      setSelectedCourseId(firstItem.courseId);
+    }
+  };
 
   const flowConnectors = useMemo<FlowConnector[]>(() => {
     if (evaluatedNodes.length < 2) {
@@ -460,28 +517,28 @@ export function CatalogDagExplorerClient({
   }, [evaluatedNodes, edges]);
 
   return (
-    <div className="space-y-7 animate-reveal">
-      <div className="card-glass rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-        <div className="flex items-start gap-4 max-w-2xl">
-          <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shrink-0 border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]">
+    <div className="space-y-4 animate-reveal">
+      <div className="card-glass rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3.5">
+        <div className="flex items-start gap-3 max-w-2xl min-w-0">
+          <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]">
             <Image
               src={pathArtwork.src}
               alt={pathArtwork.alt}
               fill
-              sizes="(min-width: 640px) 80px, 64px"
+              sizes="(min-width: 640px) 56px, 48px"
               className="object-cover"
             />
           </div>
-          <div className="space-y-2 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[11px] font-semibold">
-                <GitBranch className="w-3.5 h-3.5 text-[var(--nexus-accent)]" strokeWidth={1.75} />
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--nexus-ink)] text-[var(--nexus-surface)] text-[10px] font-semibold">
+                <GitBranch className="w-3 h-3 text-[var(--nexus-accent)]" strokeWidth={1.75} />
                 <span>Plan de estudio</span>
               </span>
               {terms.map((t) => (
                 <span
                   key={t.id}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[11px] font-mono text-[var(--nexus-ink)]/80"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[10px] font-mono text-[var(--nexus-ink)]/80"
                 >
                   <Calendar className="w-3 h-3 text-[var(--nexus-ink)]/60" />
                   {t.code} · {TERM_STATUS_LABELS[t.status]}
@@ -489,40 +546,70 @@ export function CatalogDagExplorerClient({
               ))}
             </div>
 
-            <h1 className="font-serif text-2xl sm:text-3xl text-[var(--nexus-ink)] tracking-tight">
-              {primaryPath?.title ?? 'Plan de estudio'}
+            <h1 className="font-serif text-lg sm:text-xl text-[var(--nexus-ink)] tracking-tight">
+              {activePath?.title ?? 'Plan de estudio'}
             </h1>
-            <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
-              {primaryPath?.summary}
+            <p className="text-xs text-[var(--nexus-ink)]/70 leading-snug line-clamp-2">
+              {activePath?.summary}
             </p>
+
+            {paths.length > 1 && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 pt-1"
+                role="group"
+                aria-label="Cambiar ruta de estudio"
+              >
+                {paths.map((p) => {
+                  const isActive = activePath?.id === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelectPath(p.id)}
+                      aria-pressed={isActive}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
+                        isActive
+                          ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] shadow-xs'
+                          : 'bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/75 hover:border-[var(--nexus-ink)]/35'
+                      }`}
+                    >
+                      {p.facultyName} · {p.title}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="w-full lg:w-auto flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--nexus-ink)]/10">
+        <div className="w-full lg:w-auto flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-1.5 shrink-0 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-[var(--nexus-ink)]/10">
           <div className="text-left lg:text-right">
-            <span className="text-[11px] text-[var(--nexus-ink)]/70 block">
+            <span className="text-[10px] text-[var(--nexus-ink)]/70 block">
               Programa completo
             </span>
-            <span className="text-2xl font-bold text-[var(--nexus-ink)] font-mono">
+            <span className="text-xl font-bold text-[var(--nexus-ink)] font-mono">
               ${bundlePriceUsd.toFixed(2)}{' '}
               <span className="text-xs text-[var(--nexus-ink)]/70 font-normal">USD</span>
             </span>
           </div>
           <span className="text-[11px] text-[var(--nexus-ink)]/70 font-mono">
-            {completedCourseIds.length} de {courses.length} cursos aprobados
+            {activePath && selectedPathCourseIdSet.size > 0
+              ? `${selectedPathCourseIdSet.size} en ruta · `
+              : ''}
+            {completedCourseIds.length} de {courses.length} aprobados
           </span>
         </div>
       </div>
 
       {/* Panel de gestión académica */}
       {canManageCurriculum && (
-        <div className="card-glass rounded-3xl overflow-hidden">
+        <div className="card-glass rounded-2xl sm:rounded-3xl overflow-hidden">
           <button
             type="button"
             onClick={() => setMgmtOpen((prev) => !prev)}
-            className="w-full px-5 sm:px-7 py-4 flex items-center justify-between text-left hover:bg-[var(--nexus-ink)]/[0.04] transition cursor-pointer"
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-[var(--nexus-ink)]/[0.04] transition cursor-pointer"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Settings2 className="w-4 h-4 text-[var(--nexus-ink)]" strokeWidth={1.75} />
               <span className="text-xs sm:text-sm font-bold text-[var(--nexus-ink)]">
                 Gestión del plan de estudio
@@ -540,8 +627,8 @@ export function CatalogDagExplorerClient({
           </button>
 
           {mgmtOpen && (
-            <div className="px-5 sm:px-7 pb-6 pt-2 border-t border-[var(--nexus-ink)]/10 space-y-4">
-              <div className="flex flex-wrap gap-2">
+            <div className="px-3.5 sm:px-4 pb-4 pt-2 border-t border-[var(--nexus-ink)]/10 space-y-3">
+              <div className="flex flex-wrap gap-1.5">
                 {(
                   [
                     { id: 'term', label: 'Período académico' },
@@ -557,7 +644,7 @@ export function CatalogDagExplorerClient({
                       setActiveTab(tab.id);
                       setMgmtFeedback(null);
                     }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                       activeTab === tab.id
                         ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
                         : 'bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/15 text-[var(--nexus-ink)]/80 hover:bg-[var(--nexus-surface)]'
@@ -570,7 +657,7 @@ export function CatalogDagExplorerClient({
 
               {mgmtFeedback && (
                 <div
-                  className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 ${
+                  className={`p-2.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
                     mgmtFeedback.type === 'success'
                       ? 'bg-emerald-500/15 border border-emerald-500/30 text-[var(--nexus-ink)]'
                       : 'bg-red-500/15 border border-red-500/30 text-[var(--nexus-ink)]'
@@ -588,7 +675,7 @@ export function CatalogDagExplorerClient({
               {activeTab === 'term' && (
                 <form
                   onSubmit={handleCreateTerm}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs items-end"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs items-end"
                 >
                   <div className="space-y-1">
                     <label
@@ -603,7 +690,7 @@ export function CatalogDagExplorerClient({
                       placeholder="Código (ej. 2027-II)"
                       value={termCode}
                       onChange={(e) => setTermCode(e.target.value)}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -619,7 +706,7 @@ export function CatalogDagExplorerClient({
                       placeholder="Nombre del período"
                       value={termName}
                       onChange={(e) => setTermName(e.target.value)}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -633,7 +720,7 @@ export function CatalogDagExplorerClient({
                       id="term-status"
                       value={termStatus}
                       onChange={(e) => setTermStatus(e.target.value as TermStatus)}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     >
                       <option value="planning">Planificación</option>
                       <option value="enrollment_open">Inscripciones abiertas</option>
@@ -654,7 +741,7 @@ export function CatalogDagExplorerClient({
                       type="date"
                       value={termStartDate}
                       onChange={(e) => setTermStartDate(e.target.value)}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -670,14 +757,14 @@ export function CatalogDagExplorerClient({
                       type="date"
                       value={termEndDate}
                       onChange={(e) => setTermEndDate(e.target.value)}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="flex items-end">
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="w-full sm:w-auto btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                      className="w-full sm:w-auto btn-obsidian px-4 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Crear período</span>
@@ -689,33 +776,33 @@ export function CatalogDagExplorerClient({
               {activeTab === 'path' && (
                 <form
                   onSubmit={handleCreatePath}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"
                 >
                   <input
                     required
                     placeholder="Identificador (ej. ingenieria-cloud)"
                     value={pathSlug}
                     onChange={(e) => setPathSlug(e.target.value)}
-                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <input
                     required
                     placeholder="Facultad o área (ej. Ingeniería)"
                     value={pathFaculty}
                     onChange={(e) => setPathFaculty(e.target.value)}
-                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <input
                     required
                     placeholder="Nombre del plan de estudio"
                     value={pathTitle}
                     onChange={(e) => setPathTitle(e.target.value)}
-                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <select
                     value={pathIconKey}
                     onChange={(e) => setPathIconKey(e.target.value)}
-                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   >
                     <option value="code">Programación</option>
                     <option value="cpu">Tecnología</option>
@@ -729,7 +816,7 @@ export function CatalogDagExplorerClient({
                     placeholder="Descripción breve"
                     value={pathSummary}
                     onChange={(e) => setPathSummary(e.target.value)}
-                    className="sm:col-span-2 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="sm:col-span-2 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <input
                     required
@@ -739,7 +826,7 @@ export function CatalogDagExplorerClient({
                     placeholder="Precio completo (USD)"
                     value={pathPrice}
                     onChange={(e) => setPathPrice(Number(e.target.value))}
-                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <div className="flex items-center gap-2">
                     <input
@@ -749,7 +836,7 @@ export function CatalogDagExplorerClient({
                       placeholder="Semanas"
                       value={pathWeeks}
                       onChange={(e) => setPathWeeks(Number(e.target.value))}
-                      className="w-20 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-20 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                     <label className="flex items-center gap-1.5 text-[var(--nexus-ink)]/80">
                       <input
@@ -762,7 +849,7 @@ export function CatalogDagExplorerClient({
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="ml-auto btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                      className="ml-auto btn-obsidian px-3.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Crear plan</span>
@@ -774,43 +861,64 @@ export function CatalogDagExplorerClient({
               {activeTab === 'course' && (
                 <form
                   onSubmit={handleCreateCourse}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs items-end"
                 >
                   <input
                     required
                     placeholder="Código (ej. CS-301)"
                     value={courseCode}
                     onChange={(e) => setCourseCode(e.target.value)}
-                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <input
                     required
                     placeholder="Identificador (ej. sistemas-distribuidos)"
                     value={courseSlug}
                     onChange={(e) => setCourseSlug(e.target.value)}
-                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <input
                     required
                     placeholder="Nombre del curso"
                     value={courseTitle}
                     onChange={(e) => setCourseTitle(e.target.value)}
-                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <input
                     required
                     placeholder="Nivel (ej. Avanzado)"
                     value={courseLevel}
                     onChange={(e) => setCourseLevel(e.target.value)}
-                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <input
                     required
                     placeholder="Resumen del programa del curso"
                     value={courseSummary}
                     onChange={(e) => setCourseSummary(e.target.value)}
-                    className="sm:col-span-2 w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="sm:col-span-2 w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="course-learning-path"
+                      className="block text-[11px] font-semibold text-[var(--nexus-ink)]/80"
+                    >
+                      Ruta de estudio (opcional)
+                    </label>
+                    <select
+                      id="course-learning-path"
+                      value={courseLearningPathId}
+                      onChange={(e) => setCourseLearningPathId(e.target.value)}
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    >
+                      <option value="">Sin ruta asignada</option>
+                      {paths.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <div className="space-y-1">
                     <label
                       htmlFor="course-price"
@@ -825,7 +933,7 @@ export function CatalogDagExplorerClient({
                       min={0}
                       value={coursePrice}
                       onChange={(e) => setCoursePrice(Number(e.target.value))}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -842,7 +950,7 @@ export function CatalogDagExplorerClient({
                       min={1}
                       value={courseCredits}
                       onChange={(e) => setCourseCredits(Number(e.target.value))}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -859,7 +967,7 @@ export function CatalogDagExplorerClient({
                       min={1}
                       value={courseHours}
                       onChange={(e) => setCourseHours(Number(e.target.value))}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -877,7 +985,7 @@ export function CatalogDagExplorerClient({
                       max={100}
                       value={courseMinGrade}
                       onChange={(e) => setCourseMinGrade(Number(e.target.value))}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -895,11 +1003,11 @@ export function CatalogDagExplorerClient({
                       max={100}
                       value={courseMinAtt}
                       onChange={(e) => setCourseMinAtt(Number(e.target.value))}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     />
                   </div>
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    <label className="flex items-center gap-1.5 py-2 text-[var(--nexus-ink)]/80 cursor-pointer">
+                  <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3 pt-1">
+                    <label className="flex items-center gap-1.5 text-[var(--nexus-ink)]/80 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={coursePublished}
@@ -910,7 +1018,7 @@ export function CatalogDagExplorerClient({
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="btn-obsidian px-4 py-2 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                      className="btn-obsidian px-4 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Crear curso</span>
@@ -920,16 +1028,16 @@ export function CatalogDagExplorerClient({
               )}
 
               {activeTab === 'module_lesson' && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
                   <form
                     onSubmit={handleCreateModule}
-                    className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-2.5"
+                    className="p-3 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-2"
                   >
                     <p className="font-bold text-[var(--nexus-ink)]">Nuevo módulo del curso</p>
                     <select
                       value={modCourseId}
                       onChange={(e) => setModCourseId(e.target.value)}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     >
                       {courses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -937,13 +1045,13 @@ export function CatalogDagExplorerClient({
                         </option>
                       ))}
                     </select>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap sm:flex-nowrap gap-2">
                       <input
                         required
                         placeholder="Título del módulo"
                         value={modTitle}
                         onChange={(e) => setModTitle(e.target.value)}
-                        className="flex-1 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                        className="flex-1 min-w-[140px] bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                       />
                       <input
                         required
@@ -951,12 +1059,12 @@ export function CatalogDagExplorerClient({
                         min={1}
                         value={modSortOrder}
                         onChange={(e) => setModSortOrder(Number(e.target.value))}
-                        className="w-16 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                        className="w-16 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                       />
                       <button
                         type="submit"
                         disabled={isPending || courses.length === 0}
-                        className="btn-obsidian px-3.5 py-2 rounded-xl font-semibold disabled:opacity-50 cursor-pointer"
+                        className="btn-obsidian px-3.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl font-semibold disabled:opacity-50 cursor-pointer"
                       >
                         Agregar módulo
                       </button>
@@ -965,13 +1073,13 @@ export function CatalogDagExplorerClient({
 
                   <form
                     onSubmit={handleCreateLesson}
-                    className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-2.5"
+                    className="p-3 rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 space-y-2"
                   >
                     <p className="font-bold text-[var(--nexus-ink)]">Nueva lección</p>
                     <select
                       value={effectiveModuleId}
                       onChange={(e) => setLesModuleId(e.target.value)}
-                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                      className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                     >
                       {allModules.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -985,14 +1093,14 @@ export function CatalogDagExplorerClient({
                         placeholder="Título de la lección"
                         value={lesTitle}
                         onChange={(e) => setLesTitle(e.target.value)}
-                        className="flex-1 min-w-[140px] bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                        className="flex-1 min-w-[140px] bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                       />
                       <select
                         value={lesType}
                         onChange={(e) =>
                           setLesType(e.target.value as LessonContentType)
                         }
-                        className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                        className="bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                       >
                         <option value="video">Video</option>
                         <option value="reading">Lectura</option>
@@ -1006,7 +1114,7 @@ export function CatalogDagExplorerClient({
                         title="Duración (min)"
                         value={lesDuration}
                         onChange={(e) => setLesDuration(Number(e.target.value))}
-                        className="w-16 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                        className="w-16 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                       />
                       <input
                         required
@@ -1015,7 +1123,7 @@ export function CatalogDagExplorerClient({
                         title="Orden"
                         value={lesSortOrder}
                         onChange={(e) => setLesSortOrder(Number(e.target.value))}
-                        className="w-14 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                        className="w-14 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                       />
                       <label className="flex items-center gap-1 text-[var(--nexus-ink)]/80">
                         <input
@@ -1028,7 +1136,7 @@ export function CatalogDagExplorerClient({
                       <button
                         type="submit"
                         disabled={isPending || allModules.length === 0}
-                        className="btn-obsidian px-3.5 py-2 rounded-xl font-semibold disabled:opacity-50 cursor-pointer"
+                        className="btn-obsidian px-3.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl font-semibold disabled:opacity-50 cursor-pointer"
                       >
                         Agregar lección
                       </button>
@@ -1041,14 +1149,21 @@ export function CatalogDagExplorerClient({
         </div>
       )}
 
-      <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
-        <div className="@3xl/workspace:col-span-7 space-y-3.5">
-          <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
-            Requisitos previos del plan de estudio
-          </h2>
+      <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-4">
+        <div className="@3xl/workspace:col-span-7 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
+              Requisitos previos del plan de estudio
+            </h2>
+            {activePath && paths.length > 1 && (
+              <span className="text-[11px] font-mono text-[var(--nexus-ink)]/65">
+                Mostrando catálogo completo · Resaltada: {activePath.facultyName}
+              </span>
+            )}
+          </div>
 
           {completedCourseIds.length === 0 && (
-            <div className="p-3.5 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)]/70">
+            <div className="p-2.5 rounded-2xl bg-[var(--nexus-surface)]/90 border border-[var(--nexus-ink)]/10 text-xs text-[var(--nexus-ink)]/70">
               Aún no tienes cursos aprobados. Puedes iniciar por cualquier curso
               sin requisitos previos.
             </div>
@@ -1068,7 +1183,7 @@ export function CatalogDagExplorerClient({
             const svgHeight = topY + nodeHeight + 14;
 
             return (
-              <div className="card-glass rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+              <div className="card-glass rounded-2xl p-3 sm:p-3.5 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-[var(--nexus-ink)]/80">
                     Secuencia visual de requisitos
@@ -1304,107 +1419,116 @@ export function CatalogDagExplorerClient({
           })()}
 
           {evaluatedNodes.length === 0 ? (
-            <div className="card-glass rounded-2xl p-6 text-center space-y-2">
-              <EmptyStateSvg variant="sections" className="w-20 h-20 mx-auto mb-2" />
+            <div className="card-glass rounded-2xl p-5 text-center space-y-2">
+              <EmptyStateSvg variant="sections" className="w-16 h-16 mx-auto mb-1.5" />
               <p className="text-xs text-[var(--nexus-ink)]/70">
                 Aún no hay cursos registrados en este plan de estudio.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 @xl/workspace:grid-cols-2 gap-2.5">
             {evaluatedNodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
+              const isInSelectedPath = selectedPathCourseIdSet.has(node.id);
+              const pathStepOrder = selectedPathStepByCourseId.get(node.id);
               return (
                 <div
                   key={node.id}
                   onClick={() => setSelectedCourseId(node.id)}
-                  className={`rounded-2xl p-4 sm:p-5 transition cursor-pointer border ${
+                  className={`rounded-2xl p-3 text-xs transition cursor-pointer border flex flex-col justify-between gap-2.5 ${
                     isSelected
-                      ? 'bg-[var(--nexus-surface)] text-[var(--nexus-ink)] border-[var(--nexus-ink)] shadow-[0_14px_34px_-10px_rgba(9,11,15,0.16)]'
+                      ? 'bg-[var(--nexus-surface)] text-[var(--nexus-ink)] border-[var(--nexus-ink)] shadow-[0_10px_24px_-8px_rgba(9,11,15,0.16)]'
+                      : isInSelectedPath
+                      ? 'card-glass border-[var(--nexus-accent)]/45 ring-1 ring-[var(--nexus-accent)]/20'
                       : 'card-glass'
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                          node.dagState === 'completed'
-                            ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] border-[var(--nexus-ink)]'
-                            : node.dagState === 'unlocked'
-                            ? 'bg-amber-500/15 text-[var(--nexus-accent)] border-amber-500/30'
-                            : 'bg-[var(--nexus-ink)]/[0.06] text-[var(--nexus-ink)]/45 border-[var(--nexus-ink)]/10'
-                        }`}
-                      >
-                        {node.dagState === 'completed' ? (
-                          <CheckCircle2 className="w-5 h-5" strokeWidth={2.2} />
-                        ) : node.dagState === 'unlocked' ? (
-                          <Unlock className="w-5 h-5" strokeWidth={1.9} />
-                        ) : (
-                          <Lock className="w-5 h-5" strokeWidth={1.9} />
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                        node.dagState === 'completed'
+                          ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] border-[var(--nexus-ink)]'
+                          : node.dagState === 'unlocked'
+                          ? 'bg-amber-500/15 text-[var(--nexus-accent)] border-amber-500/30'
+                          : 'bg-[var(--nexus-ink)]/[0.06] text-[var(--nexus-ink)]/45 border-[var(--nexus-ink)]/10'
+                      }`}
+                    >
+                      {node.dagState === 'completed' ? (
+                        <CheckCircle2 className="w-4 h-4" strokeWidth={2.2} />
+                      ) : node.dagState === 'unlocked' ? (
+                        <Unlock className="w-4 h-4" strokeWidth={1.9} />
+                      ) : (
+                        <Lock className="w-4 h-4" strokeWidth={1.9} />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--nexus-ink)]/[0.08] text-[10px] font-mono font-bold text-[var(--nexus-ink)]">
+                          {node.code}
+                        </span>
+                        {isInSelectedPath && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-[10px] font-semibold text-[var(--nexus-ink)]">
+                            {pathStepOrder ? `Paso ${pathStepOrder} · En ruta` : 'En esta ruta'}
+                          </span>
                         )}
                       </div>
 
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-[var(--nexus-ink)]/[0.08] text-[11px] font-mono font-bold text-[var(--nexus-ink)]">
-                            {node.code}
-                          </span>
-                          <span className="text-[11px] text-[var(--nexus-ink)]/70 font-mono">
-                            {node.academicCredits} Créditos · {node.totalHours}h · Mín.{' '}
-                            {node.minPassingGrade} pts / {node.minAttendancePct}% asist.
-                          </span>
+                      <h3 className="text-xs font-bold text-[var(--nexus-ink)] leading-snug line-clamp-2">
+                        {node.title}
+                      </h3>
+
+                      <p className="text-[11px] text-[var(--nexus-ink)]/70 font-mono">
+                        {node.academicCredits} Cr · {node.totalHours}h · Mín.{' '}
+                        {node.minPassingGrade} pts / {node.minAttendancePct}%
+                      </p>
+
+                      {node.dagState === 'locked' && (
+                        <div className="pt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-[var(--nexus-ink)]/80">
+                          <span>Requiere:</span>
+                          {node.missingPrerequisites.map((req) => (
+                            <span
+                              key={req.courseId}
+                              className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[var(--nexus-ink)] font-mono font-semibold"
+                            >
+                              {req.code} (≥{req.minGradeRequired})
+                            </span>
+                          ))}
                         </div>
-                        <h3 className="text-sm font-bold text-[var(--nexus-ink)] leading-snug">
-                          {node.title}
-                        </h3>
-
-                        {node.dagState === 'locked' && (
-                          <div className="pt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--nexus-ink)]/80">
-                            <span>Bloqueado — Requiere aprobar:</span>
-                            {node.missingPrerequisites.map((req) => (
-                              <span
-                                key={req.courseId}
-                                className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-[var(--nexus-ink)] font-mono font-semibold"
-                              >
-                                {req.code} (≥{req.minGradeRequired} pts)
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      )}
                     </div>
+                  </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--nexus-ink)]/10 shrink-0">
-                      <span className="text-xs font-mono font-bold text-[var(--nexus-ink)]">
-                        ${node.priceIndividual.toFixed(0)}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold ${
-                          node.dagState === 'completed'
-                            ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
-                            : node.dagState === 'unlocked'
-                            ? 'bg-emerald-500/15 text-[var(--nexus-ink)] border border-emerald-500/35'
-                            : 'bg-[var(--nexus-ink)]/[0.07] text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10'
-                        }`}
-                      >
-                        {node.dagState === 'completed' ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
-                            <span>Aprobado</span>
-                          </>
-                        ) : node.dagState === 'unlocked' ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" strokeWidth={2} />
-                            <span>Disponible</span>
-                          </>
-                        ) : (
-                          <>
-                            <Lock className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            <span>Bloqueado</span>
-                          </>
-                        )}
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--nexus-ink)]/10">
+                    <span className="text-xs font-mono font-bold text-[var(--nexus-ink)]">
+                      ${node.priceIndividual.toFixed(0)} USD
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        node.dagState === 'completed'
+                          ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)]'
+                          : node.dagState === 'unlocked'
+                          ? 'bg-emerald-500/15 text-[var(--nexus-ink)] border border-emerald-500/35'
+                          : 'bg-[var(--nexus-ink)]/[0.07] text-[var(--nexus-ink)]/70 border border-[var(--nexus-ink)]/10'
+                      }`}
+                    >
+                      {node.dagState === 'completed' ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3" strokeWidth={2} />
+                          <span>Aprobado</span>
+                        </>
+                      ) : node.dagState === 'unlocked' ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3 text-emerald-500" strokeWidth={2} />
+                          <span>Disponible</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3 h-3" strokeWidth={1.75} />
+                          <span>Bloqueado</span>
+                        </>
+                      )}
+                    </span>
                   </div>
                 </div>
               );
@@ -1413,20 +1537,20 @@ export function CatalogDagExplorerClient({
           )}
         </div>
 
-        <div className="@3xl/workspace:col-span-5 space-y-5">
+        <div className="@3xl/workspace:col-span-5 space-y-3.5">
           {selectedNode && (
-            <div className="card-glass rounded-3xl p-5 space-y-4">
-              <div className="border-b border-[var(--nexus-ink)]/10 pb-3 flex items-start gap-3.5">
-                <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shrink-0 border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]">
+            <div className="card-glass rounded-2xl sm:rounded-3xl p-3.5 space-y-2.5">
+              <div className="border-b border-[var(--nexus-ink)]/10 pb-2.5 flex items-start gap-3">
+                <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)]">
                   <Image
                     src={pathArtwork.src}
                     alt={`${selectedNode.title} — ${pathArtwork.alt}`}
                     fill
-                    sizes="(min-width: 640px) 80px, 64px"
+                    sizes="(min-width: 640px) 56px, 48px"
                     className="object-cover"
                   />
                 </div>
-                <div className="space-y-1 min-w-0 flex-1">
+                <div className="space-y-0.5 min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70 truncate">
                       Programa del curso · {selectedNode.code}
@@ -1435,22 +1559,22 @@ export function CatalogDagExplorerClient({
                       {selectedNode.levelLabel}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-[var(--nexus-ink)]">{selectedNode.title}</h3>
-                  <p className="text-xs text-[var(--nexus-ink)]/70 leading-relaxed">
+                  <h3 className="text-sm font-bold text-[var(--nexus-ink)]">{selectedNode.title}</h3>
+                  <p className="text-xs text-[var(--nexus-ink)]/70 leading-snug line-clamp-2">
                     {selectedNode.summary}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--nexus-ink)]/70 flex items-center gap-1.5">
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--nexus-ink)]/70 flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>Módulos y lecciones</span>
                 </h4>
 
                 {selectedNode.modules.length === 0 ? (
-                  <div className="rounded-2xl bg-[var(--nexus-surface)]/80 border border-[var(--nexus-ink)]/10 p-4 text-center">
-                    <EmptyStateSvg variant="sections" className="w-16 h-16 mx-auto mb-2" />
+                  <div className="rounded-xl bg-[var(--nexus-surface)]/80 border border-[var(--nexus-ink)]/10 p-3 text-center">
+                    <EmptyStateSvg variant="sections" className="w-12 h-12 mx-auto mb-1.5" />
                     <p className="text-xs text-[var(--nexus-ink)]/70">
                       Este curso aún no tiene módulos publicados en su programa del curso.
                     </p>
@@ -1459,16 +1583,16 @@ export function CatalogDagExplorerClient({
                   selectedNode.modules.map((mod) => (
                     <div
                       key={mod.id}
-                      className="rounded-2xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 p-3.5 space-y-2.5"
+                      className="rounded-xl bg-[var(--nexus-surface)]/90 text-[var(--nexus-ink)] border border-[var(--nexus-ink)]/10 p-2.5 space-y-1.5"
                     >
                       <p className="text-xs font-bold text-[var(--nexus-ink)]">{mod.title}</p>
-                      <div className="space-y-1.5">
+                      <div className="space-y-1">
                         {mod.lessons.map((les) => (
                           <div
                             key={les.id}
-                            className="flex items-center justify-between text-xs p-2 rounded-xl bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/[0.08]"
+                            className="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-[var(--nexus-ink)]/[0.04] border border-[var(--nexus-ink)]/[0.08]"
                           >
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               {les.contentType === 'video' ? (
                                 <PlayCircle className="w-3.5 h-3.5 text-[var(--nexus-ink)] shrink-0" />
                               ) : (
@@ -1476,7 +1600,7 @@ export function CatalogDagExplorerClient({
                               )}
                               <span className="text-[var(--nexus-ink)]/85 truncate font-medium">{les.title}</span>
                             </div>
-                            <span className="text-[11px] font-mono text-[var(--nexus-ink)]/70 flex items-center gap-1 shrink-0 ml-2">
+                            <span className="text-[10px] font-mono text-[var(--nexus-ink)]/70 flex items-center gap-1 shrink-0 ml-2">
                               <Clock className="w-3 h-3" />
                               {les.durationMinutes}m
                             </span>
@@ -1490,25 +1614,25 @@ export function CatalogDagExplorerClient({
             </div>
           )}
 
-          <div className="card-glass rounded-3xl p-5 space-y-4">
-            <div className="space-y-1">
+          <div className="card-glass rounded-2xl sm:rounded-3xl p-3.5 space-y-2.5">
+            <div className="space-y-0.5">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--nexus-ink)]">
                 <Sparkles className="w-4 h-4 text-[var(--nexus-accent)]" strokeWidth={1.75} />
                 <span>Validador de requisitos</span>
               </div>
-              <p className="text-xs text-[var(--nexus-ink)]/70">
+              <p className="text-xs text-[var(--nexus-ink)]/70 leading-snug">
                 Verifica o agrega requisitos previos entre cursos. El sistema
                 evita dependencias circulares automáticamente.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div className="space-y-1">
-                <label className="text-[var(--nexus-ink)]/80 font-semibold block">Curso destino</label>
+                <label className="text-[11px] text-[var(--nexus-ink)]/80 font-semibold block">Curso destino</label>
                 <select
                   value={testTargetId}
                   onChange={(e) => setTestTargetId(e.target.value)}
-                  className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] font-mono px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                  className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] font-mono px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                 >
                   <option value="">Seleccionar curso...</option>
                   {courses.map((c) => (
@@ -1520,13 +1644,13 @@ export function CatalogDagExplorerClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[var(--nexus-ink)]/80 font-semibold block">
+                <label className="text-[11px] text-[var(--nexus-ink)]/80 font-semibold block">
                   Requisito previo propuesto
                 </label>
                 <select
                   value={testRequiredId}
                   onChange={(e) => setTestRequiredId(e.target.value)}
-                  className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] font-mono px-3 py-2 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                  className="w-full bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] font-mono px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 focus:outline-none focus:border-[var(--nexus-ink)]/40"
                 >
                   <option value="">Seleccionar requisito...</option>
                   {courses.map((c) => (
@@ -1539,14 +1663,14 @@ export function CatalogDagExplorerClient({
             </div>
 
             {!testTargetId || !testRequiredId ? (
-              <div className="p-3.5 rounded-xl bg-[var(--nexus-surface)]/80 border border-[var(--nexus-ink)]/10 flex items-center gap-2.5 text-xs text-[var(--nexus-ink)]/70">
+              <div className="p-2.5 rounded-xl bg-[var(--nexus-surface)]/80 border border-[var(--nexus-ink)]/10 flex items-center gap-2 text-xs text-[var(--nexus-ink)]/70">
                 <GitBranch className="w-4 h-4 shrink-0 text-[var(--nexus-ink)]/60" strokeWidth={1.75} />
                 <span>
                   Selecciona un curso destino y un requisito previo para validar la relación.
                 </span>
               </div>
             ) : isCycleDetected ? (
-              <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 flex items-start gap-2.5 text-xs text-[var(--nexus-ink)]">
+              <div className="p-2.5 rounded-xl bg-red-500/15 border border-red-500/30 flex items-start gap-2 text-xs text-[var(--nexus-ink)]">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-red-500" strokeWidth={2} />
                 <div>
                   <span className="font-bold block">
@@ -1559,7 +1683,7 @@ export function CatalogDagExplorerClient({
                 </div>
               </div>
             ) : (
-              <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-[var(--nexus-ink)] font-medium">
+              <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2 text-xs text-[var(--nexus-ink)] font-medium">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" strokeWidth={2} />
                 <span>
                   Relación válida: cumple con el orden del plan de estudio.
@@ -1568,16 +1692,16 @@ export function CatalogDagExplorerClient({
             )}
 
             {canManageCurriculum && (
-              <div className="space-y-3 pt-2 border-t border-[var(--nexus-ink)]/10">
+              <div className="space-y-2.5 pt-2 border-t border-[var(--nexus-ink)]/10">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <label className="text-[var(--nexus-ink)]/80 font-semibold">Nota mín.:</label>
+                  <label className="text-[11px] text-[var(--nexus-ink)]/80 font-semibold">Nota mín.:</label>
                   <input
                     type="number"
                     min={0}
                     max={100}
                     value={minGradeRequired}
                     onChange={(e) => setMinGradeRequired(Number(e.target.value))}
-                    className="w-20 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 font-mono focus:outline-none focus:border-[var(--nexus-ink)]/40"
+                    className="w-20 bg-[var(--nexus-bg)]/80 text-[var(--nexus-ink)] px-2.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-xl border border-[var(--nexus-ink)]/15 font-mono focus:outline-none focus:border-[var(--nexus-ink)]/40"
                   />
                   <button
                     type="button"
@@ -1589,7 +1713,7 @@ export function CatalogDagExplorerClient({
                       !testRequiredId ||
                       isCycleDetected
                     }
-                    className="ml-auto btn-obsidian px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    className="ml-auto btn-obsidian px-3.5 min-h-10 sm:min-h-0 sm:py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Guardar requisito</span>

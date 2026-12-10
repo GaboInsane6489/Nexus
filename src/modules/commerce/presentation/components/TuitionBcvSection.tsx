@@ -322,13 +322,13 @@ export function BcvHeaderStrip({ latestBcvRate, isStaff }: BcvHeaderStripProps) 
   return (
     <section
       aria-label="Taquilla BCV del Día"
-      className="card-glass rounded-2xl p-4 sm:p-5 space-y-3"
+      className="card-glass rounded-2xl p-3 sm:p-3.5 space-y-2.5"
     >
-      <div className="flex flex-col gap-4 @3xl/workspace:flex-row @3xl/workspace:items-center @3xl/workspace:justify-between">
+      <div className="flex flex-col gap-3 @3xl/workspace:flex-row @3xl/workspace:items-center @3xl/workspace:justify-between">
         {/* Tasa oficial vigente */}
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)]">
-            <Landmark className="h-5 w-5" strokeWidth={1.65} />
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--nexus-ink)] text-[var(--nexus-surface)]">
+            <Landmark className="h-4 w-4" strokeWidth={1.65} />
           </div>
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -341,7 +341,7 @@ export function BcvHeaderStrip({ latestBcvRate, isStaff }: BcvHeaderStripProps) 
                 </span>
               ) : null}
             </div>
-            <p className="font-mono text-lg sm:text-xl font-bold text-[var(--nexus-ink)] tabular-nums">
+            <p className="font-mono text-base sm:text-lg font-bold text-[var(--nexus-ink)] tabular-nums">
               {latestBcvRate
                 ? `${formatRate(latestBcvRate.usdToBs)} Bs./USD`
                 : 'Tasa BCV pendiente por registrar'}
@@ -350,8 +350,8 @@ export function BcvHeaderStrip({ latestBcvRate, isStaff }: BcvHeaderStripProps) 
         </div>
 
         {/* Conversor rápido USD <-> Bs. */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--nexus-ink)]/12 bg-[var(--nexus-surface)]/90 px-3 py-1.5 min-h-11 sm:min-h-10">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--nexus-ink)]/12 bg-[var(--nexus-surface)]/90 px-2.5 py-1 min-h-10 sm:min-h-9">
             <span className="font-mono text-[11px] font-semibold text-[var(--nexus-ink)]/70">
               USD
             </span>
@@ -364,17 +364,17 @@ export function BcvHeaderStrip({ latestBcvRate, isStaff }: BcvHeaderStripProps) 
               disabled={activeRate <= 0}
               aria-label="Monto en dólares para convertir"
               placeholder="50.00"
-              className="w-24 bg-transparent font-mono text-xs font-semibold text-[var(--nexus-ink)] tabular-nums focus:outline-none disabled:opacity-50"
+              className="w-20 bg-transparent font-mono text-xs font-semibold text-[var(--nexus-ink)] tabular-nums focus:outline-none disabled:opacity-50"
             />
           </div>
 
           <ArrowLeftRight
-            className="h-4 w-4 shrink-0 text-[var(--nexus-accent)]"
+            className="h-3.5 w-3.5 shrink-0 text-[var(--nexus-accent)]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--nexus-ink)]/12 bg-[var(--nexus-surface)]/90 px-3 py-1.5 min-h-11 sm:min-h-10">
+          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--nexus-ink)]/12 bg-[var(--nexus-surface)]/90 px-2.5 py-1 min-h-10 sm:min-h-9">
             <span className="font-mono text-[11px] font-semibold text-[var(--nexus-ink)]/70">
               Bs.
             </span>
@@ -387,7 +387,7 @@ export function BcvHeaderStrip({ latestBcvRate, isStaff }: BcvHeaderStripProps) 
               disabled={activeRate <= 0}
               aria-label="Monto en bolívares para convertir"
               placeholder="0.00"
-              className="w-28 bg-transparent font-mono text-xs font-semibold text-[var(--nexus-ink)] tabular-nums focus:outline-none disabled:opacity-50"
+              className="w-24 bg-transparent font-mono text-xs font-semibold text-[var(--nexus-ink)] tabular-nums focus:outline-none disabled:opacity-50"
             />
           </div>
         </div>
@@ -407,12 +407,12 @@ export function BcvHeaderStrip({ latestBcvRate, isStaff }: BcvHeaderStripProps) 
               onChange={(e) => setNewRateInput(e.target.value)}
               aria-label="Nueva tasa oficial BCV en bolívares por dólar"
               placeholder="Ej. 58.50"
-              className="min-h-11 sm:min-h-10 w-32 rounded-xl border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)] px-3 font-mono text-xs font-semibold text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 focus:border-[var(--nexus-ink)] focus:outline-none"
+              className="min-h-10 sm:min-h-9 w-28 rounded-xl border border-[var(--nexus-ink)]/15 bg-[var(--nexus-surface)] px-2.5 font-mono text-xs font-semibold text-[var(--nexus-ink)] placeholder:text-[var(--nexus-ink)]/45 focus:border-[var(--nexus-ink)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={isUpdatingRate}
-              className="btn-obsidian inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="btn-obsidian inline-flex min-h-10 sm:min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isUpdatingRate ? 'animate-spin' : ''}`}
@@ -804,7 +804,7 @@ export function TuitionBcvWorkspace({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 sm:space-y-4">
       {/* Filtro de estudiante para representante con varios representados */}
       {!isStaff && billingOptions.linkedStudents.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -814,7 +814,7 @@ export function TuitionBcvWorkspace({
           <button
             type="button"
             onClick={() => setSelectedGuardianStudentId('all')}
-            className={`min-h-11 sm:min-h-9 rounded-full border px-3.5 text-xs font-medium transition cursor-pointer ${
+            className={`min-h-10 sm:min-h-8 rounded-full border px-3 text-xs font-medium transition cursor-pointer ${
               selectedGuardianStudentId === 'all'
                 ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] border-[var(--nexus-ink)]'
                 : 'bg-[var(--nexus-surface)]/85 text-[var(--nexus-ink)] border-[var(--nexus-ink)]/15 hover:border-[var(--nexus-ink)]/30'
@@ -827,7 +827,7 @@ export function TuitionBcvWorkspace({
               key={st.studentId}
               type="button"
               onClick={() => setSelectedGuardianStudentId(st.studentId)}
-              className={`min-h-11 sm:min-h-9 rounded-full border px-3.5 text-xs font-medium transition cursor-pointer ${
+              className={`min-h-10 sm:min-h-8 rounded-full border px-3 text-xs font-medium transition cursor-pointer ${
                 selectedGuardianStudentId === st.studentId
                   ? 'bg-[var(--nexus-ink)] text-[var(--nexus-surface)] border-[var(--nexus-ink)]'
                   : 'bg-[var(--nexus-surface)]/85 text-[var(--nexus-ink)] border-[var(--nexus-ink)]/15 hover:border-[var(--nexus-ink)]/30'
@@ -840,12 +840,12 @@ export function TuitionBcvWorkspace({
       ) : null}
 
       {/* Resumen de solvencia (limpio, sin saturación visual) */}
-      <div className="grid grid-cols-2 @2xl/workspace:grid-cols-4 gap-3.5">
-        <div className="card-glass rounded-2xl p-4 space-y-1">
-          <span className="text-xs font-medium text-[var(--nexus-ink)]/65 block">
+      <div className="grid grid-cols-2 @2xl/workspace:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="card-glass rounded-2xl p-2.5 sm:p-3 space-y-0.5">
+          <span className="text-[11px] font-medium text-[var(--nexus-ink)]/65 block">
             Recibos solventes
           </span>
-          <p className="font-mono text-2xl font-bold text-[var(--nexus-ink)] tabular-nums">
+          <p className="font-mono text-lg sm:text-xl font-bold text-[var(--nexus-ink)] tabular-nums">
             {solvency.paidCount}
           </p>
           <span className="font-mono text-[11px] text-[var(--nexus-ink)]/70 tabular-nums block">
@@ -853,11 +853,11 @@ export function TuitionBcvWorkspace({
           </span>
         </div>
 
-        <div className="card-glass rounded-2xl p-4 space-y-1">
-          <span className="text-xs font-medium text-[var(--nexus-ink)]/65 block">
+        <div className="card-glass rounded-2xl p-2.5 sm:p-3 space-y-0.5">
+          <span className="text-[11px] font-medium text-[var(--nexus-ink)]/65 block">
             Por pagar
           </span>
-          <p className="font-mono text-2xl font-bold text-[var(--nexus-ink)] tabular-nums">
+          <p className="font-mono text-lg sm:text-xl font-bold text-[var(--nexus-ink)] tabular-nums">
             {solvency.pendingCount + solvency.failedCount}
           </p>
           <span className="font-mono text-[11px] text-[var(--nexus-ink)]/70 tabular-nums block">
@@ -868,11 +868,11 @@ export function TuitionBcvWorkspace({
           </span>
         </div>
 
-        <div className="card-glass rounded-2xl p-4 space-y-1">
-          <span className="text-xs font-medium text-[var(--nexus-ink)]/65 block">
+        <div className="card-glass rounded-2xl p-2.5 sm:p-3 space-y-0.5">
+          <span className="text-[11px] font-medium text-[var(--nexus-ink)]/65 block">
             En revisión
           </span>
-          <p className="font-mono text-2xl font-bold text-[var(--nexus-ink)] tabular-nums">
+          <p className="font-mono text-lg sm:text-xl font-bold text-[var(--nexus-ink)] tabular-nums">
             {solvency.underReviewCount}
           </p>
           <span className="font-mono text-[11px] text-[var(--nexus-ink)]/70 tabular-nums block">
@@ -880,8 +880,8 @@ export function TuitionBcvWorkspace({
           </span>
         </div>
 
-        <div className="card-glass rounded-2xl p-4 space-y-1">
-          <span className="text-xs font-medium text-[var(--nexus-ink)]/65 block">
+        <div className="card-glass rounded-2xl p-2.5 sm:p-3 space-y-0.5">
+          <span className="text-[11px] font-medium text-[var(--nexus-ink)]/65 block">
             Estado de solvencia
           </span>
           <div className="flex items-center gap-1.5 pt-0.5">
@@ -892,20 +892,20 @@ export function TuitionBcvWorkspace({
             ) : solvency.isSolvent ? (
               <>
                 <ShieldCheck
-                  className="h-5 w-5 shrink-0 text-emerald-600"
+                  className="h-4 w-4 shrink-0 text-emerald-600"
                   strokeWidth={1.75}
                 />
-                <span className="text-base font-bold text-[var(--nexus-ink)]">
+                <span className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
                   Al día
                 </span>
               </>
             ) : (
               <>
                 <Clock
-                  className="h-5 w-5 shrink-0 text-[var(--nexus-accent)]"
+                  className="h-4 w-4 shrink-0 text-[var(--nexus-accent)]"
                   strokeWidth={1.75}
                 />
-                <span className="text-base font-bold text-[var(--nexus-ink)]">
+                <span className="text-sm sm:text-base font-bold text-[var(--nexus-ink)]">
                   {solvency.pendingCount + solvency.failedCount > 0
                     ? 'Con saldo pendiente'
                     : 'En verificación'}
@@ -935,10 +935,10 @@ export function TuitionBcvWorkspace({
 
       {/* STAFF: Emisión de mensualidad/inscripción + Bandeja de Revisión */}
       {isStaff ? (
-        <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-3.5 sm:gap-4">
           {/* Bandeja de Revisión (under_review) */}
-          <section className="@3xl/workspace:col-span-7 card-glass rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--nexus-ink)]/10 pb-3">
+          <section className="@3xl/workspace:col-span-7 card-glass rounded-2xl p-3 sm:p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--nexus-ink)]/10 pb-2.5">
               <div className="flex items-center gap-2">
                 <BadgeCheck
                   className="h-4 w-4 text-[var(--nexus-accent)]"
@@ -1027,8 +1027,8 @@ export function TuitionBcvWorkspace({
           </section>
 
           {/* Emitir recibo de mensualidad / inscripción */}
-          <section className="@3xl/workspace:col-span-5 card-glass rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--nexus-ink)]/10 pb-3">
+          <section className="@3xl/workspace:col-span-5 card-glass rounded-2xl p-3 sm:p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--nexus-ink)]/10 pb-2.5">
               <div className="flex items-center gap-2">
                 <PlusCircle
                   className="h-4 w-4 text-[var(--nexus-accent)]"
@@ -1253,10 +1253,10 @@ export function TuitionBcvWorkspace({
 
       {/* FAMILIA / REPRESENTANTE / ESTUDIANTE: Reporte directo en 1 paso + Lista de recibos */}
       {!isStaff ? (
-        <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 @3xl/workspace:grid-cols-12 gap-3.5 sm:gap-4">
           {/* Lista de recibos con CTA directo */}
-          <section className="@3xl/workspace:col-span-7 card-glass rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--nexus-ink)]/10 pb-3">
+          <section className="@3xl/workspace:col-span-7 card-glass rounded-2xl p-3 sm:p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--nexus-ink)]/10 pb-2.5">
               <div className="flex items-center gap-2">
                 <Receipt
                   className="h-4 w-4 text-[var(--nexus-accent)]"
@@ -1369,8 +1369,8 @@ export function TuitionBcvWorkspace({
           </section>
 
           {/* Portal de reporte en 1 paso (sin WhatsApp) */}
-          <section className="@3xl/workspace:col-span-5 card-glass rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2 border-b border-[var(--nexus-ink)]/10 pb-3">
+          <section className="@3xl/workspace:col-span-5 card-glass rounded-2xl p-3 sm:p-3.5 space-y-3">
+            <div className="flex items-center gap-2 border-b border-[var(--nexus-ink)]/10 pb-2.5">
               <Smartphone
                 className="h-4 w-4 text-[var(--nexus-accent)]"
                 strokeWidth={1.75}
