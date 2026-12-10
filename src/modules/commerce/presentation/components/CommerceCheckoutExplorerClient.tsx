@@ -1058,7 +1058,7 @@ export function CommerceCheckoutExplorerClient({
                       ${order.totalAmount.toFixed(2)} {order.currency}
                     </span>
                     <span className="text-[10px] font-mono text-[var(--nexus-ink)]/70">
-                      {new Date(order.createdAt).toLocaleDateString('es-VE')}
+                      {order.createdAt.slice(0, 10).split('-').reverse().join('/')}
                     </span>
                   </div>
                 </div>

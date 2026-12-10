@@ -156,50 +156,96 @@ const CONCEPT_OPTIONS: Array<{ value: TuitionConcept; label: string }> = [
   { value: 'constancia', label: 'Constancia de estudios' },
 ];
 
+const VE_SHORT_MONTHS = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+] as const;
+
+const VE_LONG_MONTHS = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+] as const;
+
+function formatVeDecimal(
+  value: number,
+  minDecimals: number,
+  maxDecimals: number
+): string {
+  if (!Number.isFinite(value)) return '0,00';
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+  const fixed = abs.toFixed(maxDecimals);
+  const [rawInt, rawDec = ''] = fixed.split('.');
+  let trimmedDec = rawDec.replace(/0+$/, '');
+  while (trimmedDec.length < minDecimals) {
+    trimmedDec += '0';
+  }
+  const intWithSep = (rawInt ?? '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return trimmedDec.length > 0
+    ? `${sign}${intWithSep},${trimmedDec}`
+    : `${sign}${intWithSep}`;
+}
+
 function formatBs(value: number): string {
-  return new Intl.NumberFormat('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  return formatVeDecimal(value, 2, 2);
 }
 
 function formatUsd(value: number): string {
-  return new Intl.NumberFormat('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  return formatVeDecimal(value, 2, 2);
 }
 
 function formatRate(value: number): string {
-  return new Intl.NumberFormat('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  }).format(value);
+  return formatVeDecimal(value, 2, 4);
 }
 
 function formatIsoDateVe(isoDate: string): string {
-  const normalized = isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`;
-  const parsed = new Date(normalized);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('es-VE', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(parsed);
+  const datePart = isoDate.slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (!match) return isoDate;
+  const year = match[1];
+  const monthIdx = Number(match[2]) - 1;
+  const day = match[3];
+  const monthLabel = VE_SHORT_MONTHS[monthIdx];
+  if (!monthLabel) return isoDate;
+  return `${day} ${monthLabel} ${year}`;
 }
 
-function defaultDueDateIso(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 5);
-  return date.toISOString().slice(0, 10);
+function addDaysToIsoDate(isoDate: string, days: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.slice(0, 10));
+  if (!match) return isoDate;
+  const utc = Date.UTC(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]) + days
+  );
+  return new Date(utc).toISOString().slice(0, 10);
 }
 
-function defaultBillingMonthLabel(): string {
-  const formatted = new Intl.DateTimeFormat('es-VE', {
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date());
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+function monthLabelFromIsoDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.slice(0, 10));
+  if (!match) return 'Mensualidad';
+  const monthLabel = VE_LONG_MONTHS[Number(match[2]) - 1] ?? 'Mensualidad';
+  return `${monthLabel} ${match[1]}`;
 }
 
 export function BcvHeaderStrip({ latestBcvRate, isStaff }: BcvHeaderStripProps) {
@@ -495,11 +541,14 @@ export function TuitionBcvWorkspace({
   );
   const [emitSectionId, setEmitSectionId] = useState('');
   const [emitConcept, setEmitConcept] = useState<TuitionConcept>('mensualidad');
-  const [emitBillingMonth, setEmitBillingMonth] = useState(
-    defaultBillingMonthLabel
+  const seedAnchorDate = latestBcvRate?.rateDate?.slice(0, 10) ?? '2026-12-10';
+  const [emitBillingMonth, setEmitBillingMonth] = useState(() =>
+    monthLabelFromIsoDate(seedAnchorDate)
   );
   const [emitAmountUsd, setEmitAmountUsd] = useState('45.00');
-  const [emitDueDate, setEmitDueDate] = useState(defaultDueDateIso);
+  const [emitDueDate, setEmitDueDate] = useState(() =>
+    addDaysToIsoDate(seedAnchorDate, 5)
+  );
   const [emitNotes, setEmitNotes] = useState('');
   const [staffFeedback, setStaffFeedback] = useState<{
     type: 'ok' | 'err';
